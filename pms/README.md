@@ -25,3 +25,9 @@ night audit, and guest Wi-Fi through Zuma Connect.
 - `tests/` – service and web tests, wired end to end through Zuma Connect and a simulated MikroTik
 
 Room type mix and rates in `app/seed.py` are placeholders until Reservations confirms them.
+
+## Screens
+
+![Today](docs/dashboard.png)
+![Check-in](docs/check-in.png)
+![Room board](docs/room-board.png)
