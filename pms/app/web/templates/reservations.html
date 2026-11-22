@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Reservations{% endblock %}{% block body %}
+<h1>Reservations</h1>
+<form class="panel actions" method="get"><div style="flex:2"><label for="q">Search name, phone or booking number</label><input id="q" name="q" value="{{ q }}"></div>
+<div style="flex:1"><label for="s">Status</label><select id="s" name="status"><option value="">Any</option>
+{% for s in ResStatus %}<option value="{{ s.value }}" {{ 'selected' if s.value == status }}>{{ s.value.replace('_',' ') }}</option>{% endfor %}</select></div>
+<button>Search</button></form>
+<section class="panel">{% if rows %}<table><tr><th>Booking</th><th>Guest</th><th>Room</th><th class="hide">Stay</th><th>Status</th></tr>
+{% for r in rows %}{% include "_res_row.html" %}{% endfor %}</table>{% else %}<p class="muted">No bookings match.</p>{% endif %}</section>
+{% endblock %}

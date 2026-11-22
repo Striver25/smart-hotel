@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% block title %}{{ r.code }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px">
+<h1 style="margin:0">{{ r.code }} · {{ r.guest.full_name }} <span class="tag {{ r.status.value }}">{{ r.status.value.replace('_',' ') }}</span></h1>
+<span class="muted">Balance <b>{{ r.balance_kobo|naira }}</b></span></div>
+<div class="grid g2">
+<section class="panel"><h2>Stay</h2><table>
+<tr><th>Dates</th><td>{{ r.arrival.strftime('%a %d %b %Y') }} → {{ r.departure.strftime('%a %d %b %Y') }} ({{ r.nights }} night{{ 's' if r.nights != 1 }})</td></tr>
+<tr><th>Room</th><td>{{ r.room.number ~ ' · ' if r.room }}{{ r.room_type.name }}</td></tr>
+<tr><th>Guests</th><td>{{ r.adults }} adult{{ 's' if r.adults != 1 }}{{ ', %d child'|format(r.children) ~ ('ren' if r.children > 1 else '') if r.children }}</td></tr>
+<tr><th>Rate</th><td>{{ r.rate_kobo|naira }} / night · source {{ r.source }}</td></tr>
+<tr><th>Contact</th><td>{{ r.guest.phone or '—' }} · {{ r.guest.email or '—' }}</td></tr>
+<tr><th>ID</th><td>{{ (r.guest.id_type ~ ' ' ~ r.guest.id_number) if r.guest.id_number else 'Not captured' }}</td></tr>
+{% if r.hold_until %}<tr><th>Hold until</th><td>{{ r.hold_until.strftime('%d %b %H:%M') }} UTC</td></tr>{% endif %}
+{% if r.notes %}<tr><th>Notes</th><td>{{ r.notes }}</td></tr>{% endif %}</table></section>
+
+<section class="panel"><h2>Actions</h2>
+{% if r.status.value in ('tentative','confirmed') %}
+ {% if r.arrival <= today %}<form method="post" action="/reservations/{{ r.id }}/checkin"><input type="hidden" name="csrf" value="{{ csrf }}">
+ <h2 style="font-size:15px">Check in</h2><div class="row">
+ <div><label for="room">Room (clean or inspected)</label><select id="room" name="room_id" required>
+ {% for x in rooms %}<option value="{{ x.id }}" {{ 'selected' if loop.first }}>{{ x.number }} · {{ x.room_type.name }} · {{ x.status.value }}</option>{% else %}<option value="" disabled>No clean room free</option>{% endfor %}</select></div>
+ <div><label for="idt">ID type</label><select id="idt" name="id_type">{% for t in ['NIN','Passport',"Driver's licence",'Voter card'] %}<option {{ 'selected' if r.guest.id_type == t }}>{{ t }}</option>{% endfor %}</select></div>
+ <div><label for="idn">ID number</label><input id="idn" name="id_number" value="{{ r.guest.id_number or '' }}" required></div></div>
+ <button>Check in{{ ' and issue Wi-Fi' if wifi_enabled }}</button></form><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+ {% else %}<p class="muted">Check-in opens on {{ r.arrival.strftime('%d %b') }}.</p>{% endif %}
+ <div class="actions">
+ {% if r.status.value == 'tentative' %}<form method="post" action="/reservations/{{ r.id }}/confirm"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Confirm without deposit</button></form>{% endif %}
+ <form method="post" action="/reservations/{{ r.id }}/cancel" onsubmit="return confirm('Cancel {{ r.code }}?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">Cancel booking</button></form></div>
+{% elif r.status.value == 'checked_in' %}
+ <form method="post" action="/reservations/{{ r.id }}/checkout" onsubmit="return confirm('Check out {{ r.guest.full_name }}?')"><input type="hidden" name="csrf" value="{{ csrf }}">
+ <p>Unposted room nights are added at check-out. The balance must be zero.</p><button>Check out</button></form>
+ <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+ <div class="actions"><form method="post" action="/reservations/{{ r.id }}/move" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}">
+ <div><label for="mv">Move to room</label><select id="mv" name="room_id">{% for x in rooms %}<option value="{{ x.id }}">{{ x.number }} · {{ x.room_type.name }}</option>{% endfor %}</select></div><button class="ghost">Move</button></form></div>
+{% else %}<p class="muted">No actions: booking is {{ r.status.value.replace('_',' ') }}.</p>{% endif %}
+{% if r.status.value in ('tentative','confirmed','checked_in') %}
+ <form method="post" action="/reservations/{{ r.id }}/extend" class="actions" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
+ <div><label for="dep">Change departure</label><input id="dep" type="date" name="departure" value="{{ r.departure }}"></div><button class="ghost">Save date</button></form>{% endif %}
+</section></div>
+
+{% if r.status.value == 'checked_in' and wifi_enabled %}<section class="panel"><h2>Guest Wi-Fi</h2>
+{% if wifi %}<div class="wifi"><div>Network <b>ZumaRock-Guest</b><br>User <code>{{ wifi.username }}</code><br>Password <code>{{ wifi.password }}</code></div>
+<div class="actions"><a class="btn" target="_blank" href="/reservations/{{ r.id }}/wifi-card?print=1">Print Wi-Fi card</a>
+<a class="btn ghost" target="_blank" href="/reservations/{{ r.id }}/wifi-card">Show QR</a></div></div>
+{% else %}<p class="muted">No active Wi-Fi code. Issue one from the Wi-Fi page if the service was down at check-in.</p>{% endif %}</section>{% endif %}
+
+<section class="panel"><h2>Folio</h2><table><tr><th>Date</th><th>Type</th><th>Description</th><th class="hide">By</th><th class="num">Amount</th></tr>
+{% for l in r.folio %}<tr><td>{{ (l.service_date or l.posted_at).strftime('%d %b') }}</td><td>{{ l.kind }}</td><td>{{ l.description }}{{ ' · ' ~ l.method if l.method }}</td><td class="hide">{{ l.posted_by }}</td><td class="num">{{ l.amount_kobo|naira }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No entries yet.</td></tr>{% endfor %}
+<tr><th colspan="4">Balance (positive = guest owes)</th><th class="num">{{ r.balance_kobo|naira }}</th></tr></table>
+{% if r.status.value in ('tentative','confirmed','checked_in') %}<div class="grid g2" style="margin-top:16px">
+<form method="post" action="/reservations/{{ r.id }}/payment"><input type="hidden" name="csrf" value="{{ csrf }}"><h2 style="font-size:15px">Take payment</h2>
+<div class="row"><div><label for="pk">Type</label><select id="pk" name="kind">{% if r.status.value != 'checked_in' %}<option value="deposit">Deposit (confirms booking)</option>{% endif %}<option value="payment">Payment</option><option value="refund">Refund</option></select></div>
+<div><label for="pa">Amount (₦)</label><input id="pa" name="amount" inputmode="decimal" required></div>
+<div><label for="pm">Method</label><select id="pm" name="method">{% for m in ['card','transfer','paystack','cash','city_ledger'] %}<option>{{ m }}</option>{% endfor %}</select></div></div>
+<button>Record</button></form>
+{% if r.status.value in ('confirmed','checked_in') %}<form method="post" action="/reservations/{{ r.id }}/charge"><input type="hidden" name="csrf" value="{{ csrf }}"><h2 style="font-size:15px">Post charge</h2>
+<div class="row"><div><label for="ck">Outlet</label><select id="ck" name="kind">{% for k in charge_kinds %}<option>{{ k }}</option>{% endfor %}</select></div>
+<div><label for="ca">Amount (₦)</label><input id="ca" name="amount" inputmode="decimal" required></div>
+<div><label for="cd">Description</label><input id="cd" name="description"></div></div><button class="ghost">Post</button></form>{% endif %}
+</div>{% endif %}</section>
+{% endblock %}

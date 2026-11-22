@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Today{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Today, {{ today.strftime('%A %d %B %Y') }}</h1>
+{% if user.role.value in ('admin','manager') %}<form method="post" action="/night-audit" onsubmit="return confirm('Run night audit now?')">
+<input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Run night audit</button></form>{% endif %}</div>
+<div class="kpis">
+<div class="kpi"><b>{{ d.arrivals|length }}</b><span>Arrivals due</span></div>
+<div class="kpi"><b>{{ d.departures|length }}</b><span>Departures due</span></div>
+<div class="kpi"><b>{{ d.in_house|length }}</b><span>In house</span></div>
+<div class="kpi"><b>{{ d.occupancy }}%</b><span>Occupancy of {{ d.rooms_total }} rooms</span></div>
+<div class="kpi"><b>{{ d.by_status[RoomStatus.CLEAN] + d.by_status[RoomStatus.INSPECTED] }}</b><span>Rooms ready</span></div>
+<div class="kpi"><b>{{ d.by_status[RoomStatus.DIRTY] }}</b><span>Rooms dirty</span></div></div>
+<div class="grid g2">
+<section class="panel"><h2>Arrivals</h2>{% if d.arrivals %}<table><tr><th>Booking</th><th>Guest</th><th>Room</th><th class="hide">Stay</th><th>Status</th></tr>
+{% for r in d.arrivals %}{% include "_res_row.html" %}{% endfor %}</table>{% else %}<p class="muted">No arrivals left today.</p>{% endif %}</section>
+<section class="panel"><h2>Departures</h2>{% if d.departures %}<table><tr><th>Booking</th><th>Guest</th><th>Room</th><th class="hide">Stay</th><th>Status</th></tr>
+{% for r in d.departures %}{% include "_res_row.html" %}{% endfor %}</table>{% else %}<p class="muted">No departures left today.</p>{% endif %}</section></div>
+<section class="panel"><h2>In house</h2>{% if d.in_house %}<table><tr><th>Booking</th><th>Guest</th><th>Room</th><th class="hide">Stay</th><th>Status</th></tr>
+{% for r in d.in_house %}{% include "_res_row.html" %}{% endfor %}</table>{% else %}<p class="muted">No guests in house.</p>{% endif %}</section>
+{% endblock %}

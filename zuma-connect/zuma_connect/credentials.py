@@ -1,0 +1,42 @@
+"""Username/password generation and the QR login link."""
+from __future__ import annotations
+
+import io
+import re
+import secrets
+from urllib.parse import urlencode
+
+import segno
+
+# No 0/O, 1/l/I: guests type these from a printed card.
+ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def _rand(n: int) -> str:
+    return "".join(secrets.choice(ALPHABET) for _ in range(n))
+
+
+def make_username(room: str | None, kind: str = "stay") -> str:
+    prefix = re.sub(r"[^A-Za-z0-9]", "", room or "").upper() if kind == "stay" else kind[:3].upper()
+    return f"{prefix or 'G'}-{_rand(4)}"
+
+
+def make_password() -> str:
+    return _rand(8)
+
+
+def login_url(hotspot_dns: str, username: str, password: str) -> str:
+    # Requires the hotspot server profile to allow login-by=http-pap (see deploy/router-setup.rsc).
+    return f"http://{hotspot_dns}/login?" + urlencode({"username": username, "password": password})
+
+
+def qr_svg(data: str) -> str:
+    buf = io.BytesIO()
+    segno.make(data, error="m").save(buf, kind="svg", scale=6, border=2)
+    return buf.getvalue().decode()
+
+
+def qr_png(data: str) -> bytes:
+    buf = io.BytesIO()
+    segno.make(data, error="m").save(buf, kind="png", scale=8, border=2)
+    return buf.getvalue()

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Wi-Fi{% endblock %}{% block body %}
+<h1>Wi-Fi day passes</h1>
+{% if not wifi_enabled %}<div class="flash warn">The Wi-Fi service is not connected (PMS_WIFI_URL not set).</div>{% endif %}
+<div class="grid g2"><form class="panel" method="post" action="/wifi"><input type="hidden" name="csrf" value="{{ csrf }}">
+<h2>Issue a pass</h2><p class="muted">For golf visitors, day guests and conference delegates. Hotel guests get their code automatically at check-in.</p>
+<div class="row"><div><label for="k">Type</label><select id="k" name="kind"><option value="daypass">Day pass</option><option value="conference">Conference</option></select></div>
+<div><label for="h">Valid for (hours)</label><input id="h" type="number" name="hours" value="8" min="1" max="168"></div></div>
+<div class="row"><div><label for="g">Guest name</label><input id="g" name="guest_name" required></div>
+<div><label for="ref">Reference (golf booking, event code)</label><input id="ref" name="reference" required></div></div>
+<button>Issue pass</button></form>
+{% if issued %}<section class="panel"><h2>Pass issued</h2><div class="wifi"><div>{{ issued.guest_name }}<br>User <code>{{ issued.username }}</code><br>Password <code>{{ issued.password }}</code></div></div>
+<p><a class="btn" target="_blank" href="/wifi/card/{{ issued.reference }}">Print card with QR</a></p></section>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+<tr><td class="nw"><a href="/reservations/{{ r.id }}">{{ r.code }}</a></td><td><a href="/reservations/{{ r.id }}">{{ r.guest.full_name }}</a></td>
+<td>{{ r.room.number if r.room else r.room_type.name }}</td><td class="hide nw">{{ r.arrival.strftime('%d %b') }} → {{ r.departure.strftime('%d %b') }}</td>
+<td><span class="tag {{ r.status.value }}">{{ r.status.value.replace('_',' ') }}</span></td></tr>
