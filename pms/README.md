@@ -5,8 +5,14 @@ night audit, and guest Wi-Fi through Zuma Connect.
 
 ## Try it (no router needed)
 
+Needs Python 3.11 or newer. Run one command per line (Windows PowerShell 5.1 does not accept `&&`):
+
+    cd pms
     pip install -r requirements.txt -r ../zuma-connect/requirements.txt
-    python scripts/demo.py     # http://127.0.0.1:8000 · users desk / manager / hk · password demo-password
+    python scripts/demo.py
+
+Open http://127.0.0.1:8000 · users `desk`, `manager`, `hk` · password `demo-password` · Ctrl+C to stop.
+`tzdata` is in the requirements because Windows has no built-in time-zone database.
 
 ## Run for real
 
