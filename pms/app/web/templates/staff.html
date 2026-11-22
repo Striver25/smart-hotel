@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Staff{% endblock %}{% block body %}
+<h1>Staff accounts</h1>
+<section class="panel"><table><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Reset password</th></tr>
+{% for s in people %}<tr><td>{{ s.full_name }}</td><td>{{ s.username }}</td>
+<td><form method="post" action="/staff/{{ s.id }}/role"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="role" aria-label="Role of {{ s.username }}" onchange="this.form.submit()" {{ 'disabled' if s.id == user.id }}>
+{% for r in roles %}<option value="{{ r.value }}" {{ 'selected' if r == s.role }}>{{ r.value.replace('_',' ') }}</option>{% endfor %}</select></form></td>
+<td>{% if s.id != user.id %}<form method="post" action="/staff/{{ s.id }}/active"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="active" value="{{ '0' if s.active else '1' }}">
+<button class="small {{ 'ghost' if s.active else '' }}">{{ 'Deactivate' if s.active else 'Reactivate' }}</button></form>{% else %}you{% endif %}{% if not s.active %} <span class="tag cancelled">inactive</span>{% endif %}</td>
+<td><form method="post" action="/staff/{{ s.id }}/password" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="password" name="password" placeholder="new password" aria-label="New password for {{ s.username }}" autocomplete="new-password" style="max-width:180px"><button class="small ghost">Set</button></form></td></tr>{% endfor %}</table></section>
+<form class="panel" method="post" action="/staff/new"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Add staff member</h2><div class="row">
+<div><label for="fn">Full name</label><input id="fn" name="full_name" required></div><div><label for="un">Username</label><input id="un" name="username" required autocomplete="off"></div>
+<div><label for="rl">Role</label><select id="rl" name="role">{% for r in roles %}<option value="{{ r.value }}" {{ 'selected' if r.value == 'front_desk' }}>{{ r.value.replace('_',' ') }}</option>{% endfor %}</select></div>
+<div><label for="pw">First password (10+ characters)</label><input id="pw" type="password" name="password" required autocomplete="new-password"></div></div><button>Create account</button></form>
+<section class="panel"><h2>What each role can open</h2><table><tr><th>Role</th><th>Pages</th></tr>
+<tr><td>admin, manager</td><td>Everything; managers cannot create or change admins</td></tr><tr><td>front desk</td><td>Today, reservations, rooms, restaurant & bar, golf, spa, events, Wi-Fi</td></tr>
+<tr><td>finance</td><td>Today, reservations (payments), reports</td></tr><tr><td>housekeeping</td><td>Rooms</td></tr>
+<tr><td>outlet</td><td>Restaurant & bar, golf, spa</td></tr><tr><td>sales</td><td>Events</td></tr></table></section>
+{% endblock %}

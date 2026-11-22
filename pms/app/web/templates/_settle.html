@@ -1,0 +1,7 @@
+{# expects: action, guests, methods, default_res (optional), label #}
+<form method="post" action="{{ action }}" class="settle"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row"><div><label>Settle by</label><select name="method" onchange="this.form.querySelector('.roomsel').hidden = this.value !== 'room'">
+<option value="room" {{ 'selected' if default_res }}>Charge to room</option>{% for m in methods %}<option value="{{ m }}" {{ 'selected' if not default_res and loop.first }}>{{ m.replace('_',' ') }}</option>{% endfor %}</select></div>
+<div class="roomsel" {{ '' if default_res else 'hidden' }}><label>In-house guest</label><select name="reservation_id"><option value="">Choose room…</option>
+{% for g in guests %}<option value="{{ g.id }}" {{ 'selected' if default_res == g.id }}>{{ g.room.number }} · {{ g.guest.last_name }}, {{ g.guest.first_name }}</option>{% endfor %}</select></div></div>
+<button>{{ label }}</button></form>

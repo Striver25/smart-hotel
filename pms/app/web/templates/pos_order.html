@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}{{ o.number }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">{{ o.number }} · {{ o.label }} <span class="tag {{ 'confirmed' if o.status == 'settled' else 'cancelled' if o.status == 'void' else 'tentative' }}">{{ o.status }}</span></h1>
+<a class="btn ghost" href="/pos?outlet={{ o.outlet_id }}">← {{ o.outlet.name }}</a></div>
+<div class="grid g2">
+<section class="panel">{% if o.status == 'open' %}<h2>Menu</h2>{% for cat, items in menu.items() %}<h3 class="muted" style="font-size:13px;margin:12px 0 6px;text-transform:uppercase">{{ cat }}</h3><div class="menu">
+{% for it in items %}<form method="post" action="/pos/orders/{{ o.id }}/add"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="item_id" value="{{ it.id }}">
+<button class="item"><span>{{ it.name }}</span><small>{{ it.price_kobo|naira }}</small></button></form>{% endfor %}</div>{% endfor %}
+{% else %}<p class="muted">This order is {{ o.status }}{{ ' (' ~ o.settlement.replace('_',' ') ~ ')' if o.settlement }}{{ ': ' ~ o.void_reason if o.void_reason }}.</p>{% endif %}</section>
+<section class="panel"><h2>Bill</h2><table><tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th><th></th></tr>
+{% for l in o.lines %}<tr><td>{{ l.name }}{% if l.note %}<br><small class="muted">{{ l.note }}</small>{% endif %}</td><td class="num">{{ l.qty }}</td><td class="num">{{ (l.qty * l.unit_price_kobo)|naira }}</td>
+<td class="right">{% if o.status == 'open' %}<form method="post" action="/pos/orders/{{ o.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="line_id" value="{{ l.id }}"><button class="small ghost" aria-label="Remove {{ l.name }}">×</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Tap menu items to add them.</td></tr>{% endfor %}
+<tr><th colspan="2">Total</th><th class="num">{{ o.total_kobo|naira }}</th><th></th></tr></table>
+{% if o.status == 'open' and o.lines %}<div style="margin-top:16px">{% with action='/pos/orders/' ~ o.id ~ '/settle', default_res=None, label='Settle ' ~ (o.total_kobo|naira) %}{% include "_settle.html" %}{% endwith %}</div>{% endif %}
+{% if o.status == 'open' %}<form method="post" action="/pos/orders/{{ o.id }}/void" class="actions" style="margin-top:16px"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div style="flex:1"><label for="vr">Void reason</label><input id="vr" name="reason"></div><button class="danger small">Void order</button></form>{% endif %}
+</section></div>{% endblock %}

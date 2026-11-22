@@ -18,6 +18,7 @@ from ..services.frontdesk import CHARGE_KINDS, FrontDesk, FrontDeskError
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 templates.env.filters["naira"] = naira
+templates.env.filters["naira0"] = lambda k: naira(k).rsplit(".", 1)[0]
 templates.env.globals["RoomStatus"] = RoomStatus
 templates.env.globals["ResStatus"] = ResStatus
 router = APIRouter()
@@ -114,7 +115,8 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
         return back("/login")
     request.session.clear()
     request.session.update(uid=user.id, csrf=secrets.token_urlsafe(24))
-    return back("/rooms" if user.role == Role.HOUSEKEEPING else "/")
+    home = {Role.HOUSEKEEPING: "/rooms", Role.OUTLET: "/pos", Role.SALES: "/events"}.get(user.role, "/")
+    return back(home)
 
 
 @router.post("/logout", dependencies=[Depends(csrf)])

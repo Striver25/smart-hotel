@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block title %}{{ e.code }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">{{ e.name }} <span class="tag {{ e.status }}">{{ e.status }}</span></h1>
+<span class="muted">Balance <b>{{ e.balance_kobo|naira }}</b></span></div>
+<div class="grid g2">
+<section class="panel"><h2>Details</h2><table>
+<tr><th>Code</th><td>{{ e.code }}</td></tr><tr><th>Organiser</th><td>{{ e.organiser }} · {{ e.contact_name }}</td></tr>
+<tr><th>Contact</th><td>{{ e.phone or '—' }} · {{ e.email or '—' }}</td></tr>
+<tr><th>Venue</th><td>{{ e.venue.name }} (capacity {{ e.venue.capacity }})</td></tr>
+<tr><th>Dates</th><td>{{ e.start_date.strftime('%a %d %b') }} → {{ e.end_date.strftime('%a %d %b %Y') }} ({{ e.days }} day{{ 's' if e.days != 1 }})</td></tr>
+<tr><th>Attendees</th><td>{{ e.attendees }}</td></tr>{% if e.notes %}<tr><th>Notes</th><td>{{ e.notes }}</td></tr>{% endif %}</table>
+<div class="actions" style="margin-top:12px">{% set moves = {'tentative': [('confirmed','Confirm',''),('cancelled','Cancel event','danger')], 'confirmed': [('closed','Close (account settled)','ghost'),('cancelled','Cancel event','danger')]} %}
+{% for s, label, cls in moves.get(e.status, []) %}
+<form method="post" action="/events/{{ e.id }}/status"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ s }}"><button class="small {{ cls }}">{{ label }}</button></form>{% endfor %}</div></section>
+
+<section class="panel"><h2>Room block</h2>{% if e.reservations %}<table><tr><th>Booking</th><th>Name</th><th>Room</th><th>Status</th></tr>
+{% for r in e.reservations %}<tr><td class="nw"><a href="/reservations/{{ r.id }}">{{ r.code }}</a></td><td>{{ r.guest.last_name }}</td><td>{{ r.room.number if r.room else r.room_type.name }}</td><td><span class="tag {{ r.status.value }}">{{ r.status.value.replace('_',' ') }}</span></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No rooms blocked.</p>{% endif %}
+{% if e.status in ('tentative','confirmed') %}<form method="post" action="/events/{{ e.id }}/block" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="rt">Room type</label><select id="rt" name="room_type_id">{% for t in room_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
+<div><label for="cn">Rooms</label><input id="cn" type="number" name="count" min="1" max="60" value="5"></div>
+<div><label for="ar">Arrival</label><input id="ar" type="date" name="arrival" value="{{ e.start_date }}"></div>
+<div><label for="dp">Departure</label><input id="dp" type="date" name="departure" value="{{ e.end_date.fromordinal(e.end_date.toordinal() + 1) }}"></div></div><button class="ghost">Block rooms</button></form>{% endif %}</section></div>
+
+<div class="grid g2">
+<section class="panel"><h2>Event account</h2><table><tr><th>Type</th><th>Description</th><th class="num">Amount</th></tr>
+{% for l in e.lines %}<tr><td>{{ l.kind }}</td><td>{{ l.description }}{{ ' · ' ~ l.method if l.method }}</td><td class="num">{{ l.amount_kobo|naira }}</td></tr>{% else %}<tr><td colspan="3" class="muted">No charges yet.</td></tr>{% endfor %}
+<tr><th colspan="2">Balance (positive = organiser owes)</th><th class="num">{{ e.balance_kobo|naira }}</th></tr></table>
+{% if e.status in ('tentative','confirmed') %}<div class="grid g2" style="margin-top:12px">
+<form method="post" action="/events/{{ e.id }}/charge"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="k">Charge</label><select id="k" name="kind"><option value="venue_hire">Venue hire ({{ e.days }} × {{ e.venue.day_rate_kobo|naira }})</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></div></div>
+<div class="row"><div><label for="ds">Description</label><input id="ds" name="description"></div><div><label for="am">Amount (₦)</label><input id="am" name="amount" inputmode="decimal" placeholder="blank for venue hire"></div></div><button class="ghost">Add charge</button></form>
+<form method="post" action="/events/{{ e.id }}/payment"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="pa">Payment (₦)</label><input id="pa" name="amount" inputmode="decimal" required></div><div><label for="pm">Method</label><select id="pm" name="method">{% for m in methods %}<option>{{ m }}</option>{% endfor %}</select></div></div><button>Record payment</button></form></div>{% endif %}</section>
+
+<section class="panel"><h2>Delegate Wi-Fi</h2><p class="muted">One pass per delegate, valid for the event days (max 7).</p>
+{% if e.status in ('tentative','confirmed') %}<form method="post" action="/events/{{ e.id }}/wifi" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div><label for="wn">Passes</label><input id="wn" type="number" name="count" min="1" max="300" value="{{ e.attendees }}"></div><button class="ghost">Issue passes</button></form>{% endif %}
+{% if passes %}<table style="margin-top:12px"><tr><th>#</th><th>User</th><th>Password</th></tr>{% for p in passes %}<tr><td>{{ loop.index }}</td><td><code>{{ p.u }}</code></td><td><code>{{ p.p }}</code></td></tr>{% endfor %}</table>
+<p><button class="ghost no-print" onclick="window.print()">Print list</button></p>{% endif %}</section></div>
+{% endblock %}

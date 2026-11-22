@@ -45,3 +45,15 @@ button.small{padding:4px 10px;font-size:13px}
 @media (max-width:640px){th.hide,td.hide{display:none}}
 @media print{header,.no-print{display:none}}
 .nw{white-space:nowrap}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.menu form{margin:0}.menu .item{width:100%;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:10px;min-height:64px;display:flex;flex-direction:column;justify-content:space-between}
+.menu .item:hover{border-color:var(--brand)}.menu .item small{color:var(--muted);font-weight:400}
+details summary{cursor:pointer;list-style:none}details[open]{min-width:260px}
+.tag.booked{background:var(--warn-bg);color:var(--warn)}.tag.closed{background:var(--line)}
+/* compact nav for many modules */
+.bar{gap:12px}.bar strong{margin-right:4px;white-space:nowrap}.bar nav{gap:2px}
+.bar nav a{padding:6px 8px;font-size:14px;white-space:nowrap}.bar .me{white-space:nowrap}
+@media (max-width:1100px){.bar .me .role{display:none}}
+.actions input,.actions select{width:auto}
+.kpi b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap{text-transform:capitalize}

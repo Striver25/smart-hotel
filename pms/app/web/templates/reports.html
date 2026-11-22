@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Reports{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Daily report · {{ r.date.strftime('%a %d %b %Y') }}</h1>
+<form class="actions no-print" method="get"><input type="date" name="d" value="{{ r.date }}" aria-label="Date"><button class="ghost">Go</button>
+<a class="btn ghost" href="/reports/payments.csv?d={{ r.date }}">Payments CSV</a><button type="button" class="ghost" onclick="window.print()">Print</button></form></div>
+<div class="kpis">
+<div class="kpi"><b>{{ r.occupancy }}%</b><span>Occupancy ({{ r.occupied }} of {{ r.sellable }} rooms)</span></div>
+<div class="kpi"><b>{{ r.adr|naira0 }}</b><span>ADR (average rate)</span></div>
+<div class="kpi"><b>{{ r.revpar|naira0 }}</b><span>RevPAR</span></div>
+<div class="kpi"><b>{{ r.total_revenue|naira0 }}</b><span>Total revenue</span></div>
+<div class="kpi"><b>{{ r.payments_total|naira0 }}</b><span>Money received</span></div>
+<div class="kpi"><b>{{ r.arrivals }} / {{ r.departures }}</b><span>Check-ins / check-outs</span></div></div>
+<p class="muted">Room figures count nights posted for this date by check-out or night audit. Run the night audit before reading today's room numbers.</p>
+<div class="grid g2">
+<section class="panel"><h2>Revenue by outlet</h2><table><tr><th>Outlet</th><th class="num">To rooms</th><th class="num">Paid direct</th><th class="num hide">Event a/c</th><th class="num">Total</th></tr>
+<tr><td>Rooms</td><td class="num">—</td><td class="num">—</td><td class="num hide">—</td><td class="num">{{ r.room_revenue|naira }}</td></tr>
+{% for name, o in r.outlets.items() %}<tr><td class="cap">{{ name }}</td><td class="num">{{ o.room|naira }}</td><td class="num">{{ o.direct|naira }}</td><td class="num hide">{{ o.event|naira }}</td><td class="num">{{ o.total|naira }}</td></tr>{% endfor %}
+<tr><th>Total</th><th></th><th></th><th class="hide"></th><th class="num">{{ r.total_revenue|naira }}</th></tr></table></section>
+<section class="panel"><h2>Money received by method</h2><table><tr><th>Method</th><th class="num">Amount</th></tr>
+{% for m, a in r.payments_by_method.items() %}<tr><td class="cap">{{ m.replace('_',' ') }}</td><td class="num">{{ a|naira }}</td></tr>{% else %}<tr><td colspan="2" class="muted">No payments.</td></tr>{% endfor %}
+<tr><th>Total</th><th class="num">{{ r.payments_total|naira }}</th></tr></table></section></div>
+<section class="panel"><h2>Cash-up by staff member</h2>{% if cash %}<table><tr><th>Staff</th>{% set ms = r.payments_by_method.keys()|list %}{% for m in ms %}<th class="num">{{ m.replace('_',' ') }}</th>{% endfor %}<th class="num">Total</th></tr>
+{% for u, by in cash.items() %}<tr><td>{{ u }}</td>{% for m in ms %}<td class="num">{{ by.get(m, 0)|naira }}</td>{% endfor %}<td class="num">{{ by.values()|sum|naira }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No payments taken.</p>{% endif %}</section>
+{% endblock %}

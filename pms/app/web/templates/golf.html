@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Golf{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Golf tee sheet · {{ day.strftime('%a %d %b %Y') }}</h1>
+<form class="actions" method="get"><input type="date" name="d" value="{{ day }}" aria-label="Date"><button class="ghost">Go</button></form></div>
+<div class="grid g2">
+<form class="panel" method="post" action="/golf/book"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="play_date" value="{{ day }}">
+<h2>Book a tee time</h2><div class="row">
+<div><label for="st">Tee time</label><select id="st" name="start">{% for slot, rows in sheet.items() %}{% set used = rows|sum(attribute='players') %}{% if used < max_players %}<option value="{{ slot.strftime('%H:%M') }}">{{ slot.strftime('%H:%M') }} · {{ max_players - used }} free</option>{% endif %}{% endfor %}</select></div>
+<div><label for="pl">Players</label><input id="pl" type="number" name="players" min="1" max="{{ max_players }}" value="2"></div>
+<div><label for="ho">Holes</label><select id="ho" name="holes">{% for h, fee in fees.items() %}<option value="{{ h }}">{{ h }} holes · {{ fee|naira }} each</option>{% endfor %}</select></div></div>
+<div class="row"><div><label for="ln">Lead player</label><input id="ln" name="lead_name" required></div><div><label for="ph">Phone</label><input id="ph" name="phone" inputmode="tel"></div>
+<div><label for="rg">Hotel guest (optional)</label><select id="rg" name="reservation_id"><option value="">Visitor</option>{% for g in guests %}<option value="{{ g.id }}">{{ g.room.number }} · {{ g.guest.last_name }}</option>{% endfor %}</select></div></div>
+<button>Book</button></form>
+<section class="panel"><h2>Bookings</h2>{% set booked = [] %}{% for slot, rows in sheet.items() %}{% for t in rows %}{% set _ = booked.append(t) %}{% endfor %}{% endfor %}
+{% if booked %}<table><tr><th>Time</th><th>Lead</th><th class="num">Players</th><th class="num">Fees</th><th>Status</th></tr>
+{% for t in booked %}<tr><td>{{ t.start.strftime('%H:%M') }}</td><td>{{ t.lead_name }}{{ ' · ' ~ t.reservation.room.number if t.reservation and t.reservation.room }}<br><small class="muted">{{ t.number }} · {{ t.holes }} holes</small></td>
+<td class="num">{{ t.players }}</td><td class="num">{{ t.fee_kobo|naira }}</td><td>{% if t.status == 'booked' %}
+<details><summary class="tag tentative">booked</summary>{% with action='/golf/' ~ t.id ~ '/checkin', default_res=t.reservation_id, label='Check in and settle' %}{% include "_settle.html" %}{% endwith %}
+<form method="post" action="/golf/{{ t.id }}/cancel" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small danger">Cancel</button></form></details>
+{% else %}<span class="tag confirmed">{{ t.status.replace('_',' ') }}</span>{% endif %}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No tee times booked.</p>{% endif %}</section></div>
+{% endblock %}

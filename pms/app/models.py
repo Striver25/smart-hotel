@@ -4,7 +4,9 @@ from __future__ import annotations
 import enum
 from datetime import date, datetime, timezone
 
-from sqlalchemy import (Date, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint)
+from sqlalchemy import (Boolean, Date, DateTime, Enum, ForeignKey, Integer, String, Text, Time,
+                        UniqueConstraint)
+from datetime import time
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -38,6 +40,8 @@ class Role(str, enum.Enum):
     FRONT_DESK = "front_desk"
     HOUSEKEEPING = "housekeeping"
     FINANCE = "finance"
+    OUTLET = "outlet"            # restaurant, bar, golf, spa staff
+    SALES = "sales"              # conferences and events
 
 
 class Block(Base):
@@ -98,6 +102,7 @@ class Reservation(Base):
     adults: Mapped[int] = mapped_column(Integer, default=1)
     children: Mapped[int] = mapped_column(Integer, default=0)
     rate_kobo: Mapped[int] = mapped_column(Integer)                     # per night
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id"))  # conference room block
     status: Mapped[ResStatus] = mapped_column(Enum(ResStatus), default=ResStatus.TENTATIVE)
     source: Mapped[str] = mapped_column(String(30), default="direct")   # direct, phone, whatsapp, walk-in, ota, corporate
     hold_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -110,6 +115,7 @@ class Reservation(Base):
     room_type: Mapped[RoomType] = relationship()
     room: Mapped[Room | None] = relationship()
     folio: Mapped[list["FolioLine"]] = relationship(back_populates="reservation", order_by="FolioLine.id")
+    event: Mapped["Event | None"] = relationship(foreign_keys=[event_id], overlaps="reservations")
 
     @property
     def nights(self) -> int:
@@ -156,3 +162,196 @@ class AuditLog(Base):
     entity: Mapped[str] = mapped_column(String(40))
     entity_id: Mapped[str] = mapped_column(String(40))
     detail: Mapped[str | None] = mapped_column(Text)
+
+
+# --- Revenue ledger shared by all outlets ---------------------------------------------
+class Sale(Base):
+    """Every non-room sale, whether charged to a room or paid on the spot. Reports read this."""
+    __tablename__ = "sales"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    outlet: Mapped[str] = mapped_column(String(20))          # restaurant, bar, golf, spa, conference, wifi
+    business_date: Mapped[date] = mapped_column(Date)
+    amount_kobo: Mapped[int] = mapped_column(Integer)
+    settlement: Mapped[str] = mapped_column(String(20))      # room, cash, card, transfer, paystack, event
+    description: Mapped[str] = mapped_column(String(200))
+    reference: Mapped[str] = mapped_column(String(40))       # e.g. POS-000012, GOLF-000003
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id"))
+    posted_by: Mapped[str] = mapped_column(String(60))
+    posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+# --- Restaurant & bar ---------------------------------------------------------------
+class Outlet(Base):
+    __tablename__ = "outlets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True)   # restaurant, bar, pool-bar
+    name: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[str] = mapped_column(String(20))                # restaurant | bar (ledger outlet name)
+    items: Mapped[list["MenuItem"]] = relationship(back_populates="outlet",
+                                                   order_by="(MenuItem.category, MenuItem.name)")
+
+
+class MenuItem(Base):
+    __tablename__ = "menu_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    outlet_id: Mapped[int] = mapped_column(ForeignKey("outlets.id"))
+    category: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(80))
+    price_kobo: Mapped[int] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    outlet: Mapped[Outlet] = relationship(back_populates="items")
+
+
+class PosOrder(Base):
+    __tablename__ = "pos_orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    outlet_id: Mapped[int] = mapped_column(ForeignKey("outlets.id"))
+    label: Mapped[str] = mapped_column(String(40))               # table 4, pool, room service B2-110
+    status: Mapped[str] = mapped_column(String(12), default="open")   # open | settled | void
+    opened_by: Mapped[str] = mapped_column(String(60))
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    settlement: Mapped[str | None] = mapped_column(String(20))
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
+    void_reason: Mapped[str | None] = mapped_column(String(200))
+    outlet: Mapped[Outlet] = relationship()
+    reservation: Mapped["Reservation | None"] = relationship()
+    lines: Mapped[list["PosLine"]] = relationship(back_populates="order", order_by="PosLine.id",
+                                                  cascade="all, delete-orphan")
+
+    @property
+    def number(self) -> str:
+        return f"POS-{self.id:06d}"
+
+    @property
+    def total_kobo(self) -> int:
+        return sum(l.qty * l.unit_price_kobo for l in self.lines)
+
+
+class PosLine(Base):
+    __tablename__ = "pos_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("pos_orders.id"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"))
+    name: Mapped[str] = mapped_column(String(80))                # copied: menu changes do not alter old bills
+    qty: Mapped[int] = mapped_column(Integer)
+    unit_price_kobo: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(120))
+    order: Mapped[PosOrder] = relationship(back_populates="lines")
+
+
+# --- Golf and spa -------------------------------------------------------------------
+class TeeTime(Base):
+    __tablename__ = "tee_times"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    play_date: Mapped[date] = mapped_column(Date)
+    start: Mapped[time] = mapped_column(Time)
+    holes: Mapped[int] = mapped_column(Integer, default=18)
+    players: Mapped[int] = mapped_column(Integer)
+    lead_name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
+    fee_kobo: Mapped[int] = mapped_column(Integer)               # total green fees
+    status: Mapped[str] = mapped_column(String(12), default="booked")  # booked | checked_in | cancelled
+    settlement: Mapped[str | None] = mapped_column(String(20))
+    created_by: Mapped[str] = mapped_column(String(60))
+    reservation: Mapped["Reservation | None"] = relationship()
+
+    @property
+    def number(self) -> str:
+        return f"GOLF-{self.id:06d}"
+
+
+class Therapist(Base):
+    __tablename__ = "therapists"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Treatment(Base):
+    __tablename__ = "treatments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    minutes: Mapped[int] = mapped_column(Integer)
+    price_kobo: Mapped[int] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class SpaAppointment(Base):
+    __tablename__ = "spa_appointments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime)        # resort local time, naive
+    ends_at: Mapped[datetime] = mapped_column(DateTime)
+    treatment_id: Mapped[int] = mapped_column(ForeignKey("treatments.id"))
+    therapist_id: Mapped[int] = mapped_column(ForeignKey("therapists.id"))
+    guest_name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
+    price_kobo: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(12), default="booked")  # booked | completed | cancelled
+    settlement: Mapped[str | None] = mapped_column(String(20))
+    created_by: Mapped[str] = mapped_column(String(60))
+    treatment: Mapped[Treatment] = relationship()
+    therapist: Mapped[Therapist] = relationship()
+    reservation: Mapped["Reservation | None"] = relationship()
+
+    @property
+    def number(self) -> str:
+        return f"SPA-{self.id:06d}"
+
+
+# --- Conferences and events ---------------------------------------------------------
+class Venue(Base):
+    __tablename__ = "venues"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    capacity: Mapped[int] = mapped_column(Integer)
+    day_rate_kobo: Mapped[int] = mapped_column(Integer)
+
+
+class Event(Base):
+    __tablename__ = "events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    organiser: Mapped[str] = mapped_column(String(120))
+    contact_name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(120))
+    venue_id: Mapped[int] = mapped_column(ForeignKey("venues.id"))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)                 # inclusive
+    attendees: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(12), default="tentative")  # tentative|confirmed|cancelled|closed
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(String(60))
+    venue: Mapped[Venue] = relationship()
+    lines: Mapped[list["EventLine"]] = relationship(back_populates="event", order_by="EventLine.id")
+    reservations: Mapped[list["Reservation"]] = relationship(foreign_keys="Reservation.event_id")
+
+    @property
+    def code(self) -> str:
+        return f"EVT-{self.id:05d}"
+
+    @property
+    def days(self) -> int:
+        return (self.end_date - self.start_date).days + 1
+
+    @property
+    def balance_kobo(self) -> int:
+        return sum(l.amount_kobo for l in self.lines)
+
+
+class EventLine(Base):
+    """Event master account: charges positive, payments negative."""
+    __tablename__ = "event_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
+    kind: Mapped[str] = mapped_column(String(20))                # venue, catering, av, other, payment
+    description: Mapped[str] = mapped_column(String(200))
+    amount_kobo: Mapped[int] = mapped_column(Integer)
+    method: Mapped[str | None] = mapped_column(String(20))
+    posted_by: Mapped[str] = mapped_column(String(60))
+    posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    event: Mapped[Event] = relationship(back_populates="lines")

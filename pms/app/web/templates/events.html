@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Events{% endblock %}{% block body %}
+<h1>Conferences & events</h1>
+<section class="panel"><h2>Upcoming</h2>{% if events %}<table><tr><th>Event</th><th>Organiser</th><th>Venue</th><th class="hide">Dates</th><th class="num hide">Guests</th><th>Status</th></tr>
+{% for e in events %}<tr><td><a href="/events/{{ e.id }}">{{ e.name }}</a><br><small class="muted">{{ e.code }}</small></td><td>{{ e.organiser }}</td><td>{{ e.venue.name }}</td>
+<td class="hide nw">{{ e.start_date.strftime('%d %b') }}{{ ' → ' ~ e.end_date.strftime('%d %b') if e.end_date != e.start_date }}</td><td class="num hide">{{ e.attendees }}</td><td><span class="tag {{ e.status }}">{{ e.status }}</span></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No upcoming events.</p>{% endif %}</section>
+<form class="panel" method="post" action="/events/new"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>New event</h2>
+<div class="row"><div><label for="n">Event name</label><input id="n" name="name" required></div><div><label for="o">Organiser (company)</label><input id="o" name="organiser" required></div>
+<div><label for="c">Contact person</label><input id="c" name="contact_name" required></div></div>
+<div class="row"><div><label for="ph">Phone</label><input id="ph" name="phone" inputmode="tel"></div><div><label for="em">Email</label><input id="em" type="email" name="email"></div>
+<div><label for="v">Venue</label><select id="v" name="venue_id">{% for v in venues %}<option value="{{ v.id }}">{{ v.name }} · up to {{ v.capacity }} · {{ v.day_rate_kobo|naira }}/day</option>{% endfor %}</select></div></div>
+<div class="row"><div><label for="sd">Start</label><input id="sd" type="date" name="start_date" value="{{ today }}" required></div><div><label for="ed">End</label><input id="ed" type="date" name="end_date" value="{{ today }}" required></div>
+<div><label for="at">Attendees</label><input id="at" type="number" name="attendees" min="1" value="50"></div></div>
+<div class="row"><div><label for="nt">Notes (set-up, catering, AV)</label><textarea id="nt" name="notes" rows="2"></textarea></div></div>
+<button>Create event</button></form>
+{% endblock %}

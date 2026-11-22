@@ -22,7 +22,7 @@ from tests.mock_router_zc import MockRouter                    # noqa: E402
 from app.config import Settings                                # noqa: E402
 from app.main import create_app                                # noqa: E402
 from app.models import Role, RoomType                          # noqa: E402
-from app.seed import create_user, seed                         # noqa: E402
+from app.seed import create_user, seed, seed_leisure                         # noqa: E402
 from app.services.frontdesk import FrontDesk                   # noqa: E402
 from app.services.wifi import WifiGateway                      # noqa: E402
 from sqlalchemy import select                                  # noqa: E402
@@ -40,8 +40,11 @@ app = create_app(s, wifi=wifi)
 
 with app.state.Session() as db:
     seed(db)
+    seed_leisure(db)
     for u, role, name in [("desk", Role.FRONT_DESK, "Ada Front Desk"), ("manager", Role.MANAGER, "Musa Manager"),
-                          ("hk", Role.HOUSEKEEPING, "Hope Housekeeping")]:
+                          ("hk", Role.HOUSEKEEPING, "Hope Housekeeping"), ("admin", Role.ADMIN, "IT Admin"),
+                          ("waiter", Role.OUTLET, "Wale Outlet"), ("sales", Role.SALES, "Sade Sales"),
+                          ("finance", Role.FINANCE, "Femi Finance")]:
         create_user(db, u, "demo-password", role, name)
     fd = FrontDesk(db, wifi, actor="demo")
     today = __import__("datetime").datetime.now(s.timezone).date()
@@ -62,6 +65,46 @@ with app.state.Session() as db:
         x.status = __import__("app.models", fromlist=["RoomStatus"]).RoomStatus.DIRTY
     db.commit()
 
+    # Outlets, golf, spa and an event so every page has something to show.
+    from datetime import datetime as _dt, time as _t
+    from app.models import Outlet, Therapist, Treatment, Venue
+    from app.services.events import Events
+    from app.services.leisure import Golf, Spa
+    from app.services.pos import Pos
+    house = [x for x in fd.dashboard(today)["in_house"]]
+    pos = Pos(db, "waiter")
+    rest = db.scalar(select(Outlet).where(Outlet.code == "restaurant"))
+    bar = db.scalar(select(Outlet).where(Outlet.code == "bar"))
+    o = pos.open(rest.id, "Table 3")
+    pos.add(o, rest.items[0].id, 2); pos.add(o, rest.items[3].id, 1)
+    o2 = pos.open(rest.id, f"Room service {house[0].room.number}")
+    pos.add(o2, rest.items[1].id, 1)
+    pos.settle(o2, "room", today, house[0].id)
+    o3 = pos.open(bar.id, "Clubhouse")
+    pos.add(o3, bar.items[0].id, 4); pos.add(o3, bar.items[-1].id, 1)
+    pos.settle(o3, "cash", today)
+    g = Golf(db, "waiter")
+    g.book(play_date=today, start=_t(7, 0), players=4, holes=18, lead_name="Abuja Golf Society")
+    t = g.book(play_date=today, start=_t(8, 30), players=2, holes=18, lead_name=house[1].guest.last_name,
+               reservation_id=house[1].id)
+    g.check_in(t, "room", today)
+    g.book(play_date=today, start=_t(9, 10), players=1, holes=9, lead_name="Visitor")
+    spa = Spa(db, "waiter")
+    tr, th = list(db.scalars(select(Treatment))), list(db.scalars(select(Therapist)))
+    spa.book(starts_at=_dt.combine(today, _t(10)), treatment_id=tr[0].id, therapist_id=th[0].id,
+             guest_name=house[0].guest.full_name, reservation_id=house[0].id)
+    a = spa.book(starts_at=_dt.combine(today, _t(11, 30)), treatment_id=tr[2].id, therapist_id=th[1].id,
+                 guest_name="Walk-in visitor")
+    spa.complete(a, "card", today)
+    ev = Events(db, "sales", wifi)
+    hall = db.scalar(select(Venue).where(Venue.name == "Main Conference Hall"))
+    e = ev.create(name="Energy Sector Summit", organiser="Demo Energy Ltd", contact_name="Mrs Bello",
+                  phone="+2348000000001", email=None, venue_id=hall.id, start_date=today + timedelta(days=3),
+                  end_date=today + timedelta(days=4), attendees=180)
+    ev.charge_venue_hire(e, today)
+    ev.payment(e, 1_500_000_00, "transfer")
+    ev.block_rooms(e, fd, rt["standard"].id, 4, today + timedelta(days=3), today + timedelta(days=5))
+
 if __name__ == "__main__":
-    print("Open http://127.0.0.1:8000  users: desk / manager / hk, password: demo-password")
+    print("Open http://127.0.0.1:8000  users: admin, manager, desk, finance, waiter, sales, hk  password: demo-password")
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")

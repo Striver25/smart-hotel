@@ -1,13 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Front desk{% endblock %} · Zuma Rock PMS</title><link rel="stylesheet" href="/static/app.css"></head><body>
 {% if user %}<header><div class="bar"><strong>Zuma Rock PMS</strong>
-<nav>{% set p = request.url.path %}
-{% if user.role.value != 'housekeeping' %}<a href="/" class="{{ 'on' if p == '/' }}">Today</a>
-<a href="/reservations" class="{{ 'on' if p.startswith('/reservations') and p != '/reservations/new' }}">Reservations</a>
-<a href="/reservations/new" class="{{ 'on' if p == '/reservations/new' }}">New booking</a>{% endif %}
-<a href="/rooms" class="{{ 'on' if p == '/rooms' }}">Rooms</a>
-{% if user.role.value != 'housekeeping' %}<a href="/wifi" class="{{ 'on' if p == '/wifi' }}">Wi-Fi</a>{% endif %}</nav>
-<div class="me">{{ user.full_name }} · {{ user.role.value.replace('_',' ') }}
+<nav>{% set p = request.url.path %}{% set myrole = user.role.value %}
+{% set items = [
+  ('/', 'Today', ['admin','manager','front_desk','finance']),
+  ('/reservations', 'Reservations', ['admin','manager','front_desk','finance']),
+  ('/reservations/new', 'New booking', ['admin','manager','front_desk']),
+  ('/rooms', 'Rooms', ['admin','manager','front_desk','housekeeping']),
+  ('/pos', 'Restaurant & bar', ['admin','manager','front_desk','outlet']),
+  ('/golf', 'Golf', ['admin','manager','front_desk','outlet']),
+  ('/spa', 'Spa', ['admin','manager','front_desk','outlet']),
+  ('/events', 'Events', ['admin','manager','front_desk','sales']),
+  ('/wifi', 'Wi-Fi', ['admin','manager','front_desk']),
+  ('/reports', 'Reports', ['admin','manager','finance']),
+  ('/staff', 'Staff', ['admin','manager']) ] %}
+{% for href, label, roles in items if myrole in roles %}<a href="{{ href }}" class="{{ 'on' if (p == href) or (href not in ('/', '/reservations') and p.startswith(href) and p != '/reservations/new') or (href == '/reservations' and p.startswith('/reservations/') and p != '/reservations/new') }}">{{ label }}</a>{% endfor %}</nav>
+<div class="me"><a href="/account" style="color:inherit">{{ user.full_name }}</a><span class="role"> · {{ user.role.value.replace('_',' ') }}</span>
 <form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Sign out</button></form></div>
 </div></header>{% endif %}
 <main>{% for kind, msg in flashes %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}{% block body %}{% endblock %}</main>

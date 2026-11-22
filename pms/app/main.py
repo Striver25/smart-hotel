@@ -12,6 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .services.wifi import WifiGateway
+from .web.modules import router as modules_router
 from .web.routes import LoginRequired, router
 
 
@@ -27,6 +28,7 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
                        https_only=s.secure_cookies)
     app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "web" / "static")), name="static")
     app.include_router(router)
+    app.include_router(modules_router)
 
     @app.exception_handler(LoginRequired)
     async def _login(request: Request, exc: LoginRequired):

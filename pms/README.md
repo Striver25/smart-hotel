@@ -1,7 +1,21 @@
 # Zuma Rock PMS
 
-In-house property management system: reservations, room board, check-in/out, folios,
-night audit, and guest Wi-Fi through Zuma Connect.
+In-house property management system for Zuma Rock Resort.
+
+| Module | What staff can do |
+| --- | --- |
+| Front desk | Availability, bookings, deposits, check-in/out, room moves, extensions, folios, night audit |
+| Rooms | Room board by block; housekeeping status |
+| Restaurant & bar | Orders by table, menu buttons, settle to room or cash/card/transfer, void with reason |
+| Golf | Tee sheet (10-minute slots, 4 players), green fees to room or paid |
+| Spa | Diary by therapist, double-booking blocked, settle to room or paid |
+| Events | Venues, event account (hire, catering, AV, payments), room blocks, delegate Wi-Fi passes |
+| Reports | Daily occupancy, ADR, RevPAR, revenue by outlet, money received by method, cash-up by staff, CSV |
+| Staff | Add staff, roles, deactivate, reset passwords; everyone can change their own password |
+| Wi-Fi | Codes at check-in via Zuma Connect; day passes for visitors |
+
+Roles: admin, manager, front_desk, finance, housekeeping, outlet (restaurant/bar/golf/spa), sales (events).
+Menus, prices, golf fees, spa list and venues in `app/seed.py` / `app/services/leisure.py` are placeholders.
 
 ## Try it (no router needed)
 
@@ -11,7 +25,7 @@ Needs Python 3.11 or newer. Run one command per line (Windows PowerShell 5.1 doe
     pip install -r requirements.txt -r ../zuma-connect/requirements.txt
     python scripts/demo.py
 
-Open http://127.0.0.1:8000 · users `desk`, `manager`, `hk` · password `demo-password` · Ctrl+C to stop.
+Open http://127.0.0.1:8000 · users `admin`, `manager`, `desk`, `finance`, `waiter`, `sales`, `hk` · password `demo-password` · Ctrl+C to stop.
 `tzdata` is in the requirements because Windows has no built-in time-zone database.
 
 ## Run for real
@@ -37,3 +51,10 @@ Room type mix and rates in `app/seed.py` are placeholders until Reservations con
 ![Today](docs/dashboard.png)
 ![Check-in](docs/check-in.png)
 ![Room board](docs/room-board.png)
+![Restaurant order](docs/restaurant-order.png)
+![Golf](docs/golf.png)
+![Event](docs/event.png)
+![Daily report](docs/daily-report.png)
+
+Note: the database schema is created on first start. Before real data goes in, add Alembic migrations so
+later versions can change tables without losing data.

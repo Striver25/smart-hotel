@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Spa{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Spa diary · {{ day.strftime('%a %d %b %Y') }}</h1>
+<form class="actions" method="get"><input type="date" name="d" value="{{ day }}" aria-label="Date"><button class="ghost">Go</button></form></div>
+<div class="grid g2">
+<form class="panel" method="post" action="/spa/book"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="day" value="{{ day }}">
+<h2>Book a treatment</h2><div class="row">
+<div><label for="tr">Treatment</label><select id="tr" name="treatment_id">{% for t in treatments %}<option value="{{ t.id }}">{{ t.name }} · {{ t.minutes }} min · {{ t.price_kobo|naira }}</option>{% endfor %}</select></div>
+<div><label for="th">Therapist</label><select id="th" name="therapist_id">{% for t in therapists %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
+<div><label for="st">Start</label><input id="st" type="time" name="start" value="10:00" step="900"></div></div>
+<div class="row"><div><label for="gn">Guest name</label><input id="gn" name="guest_name" required></div><div><label for="ph">Phone</label><input id="ph" name="phone" inputmode="tel"></div>
+<div><label for="rg">Hotel guest (optional)</label><select id="rg" name="reservation_id"><option value="">Visitor</option>{% for g in guests %}<option value="{{ g.id }}">{{ g.room.number }} · {{ g.guest.last_name }}</option>{% endfor %}</select></div></div>
+<button>Book</button></form>
+<section class="panel"><h2>Appointments</h2>{% if appts %}<table><tr><th>Time</th><th>Guest</th><th class="hide">Therapist</th><th class="num">Price</th><th>Status</th></tr>
+{% for a in appts %}<tr><td class="nw">{{ a.starts_at.strftime('%H:%M') }}–{{ a.ends_at.strftime('%H:%M') }}</td><td>{{ a.guest_name }}<br><small class="muted">{{ a.treatment.name }}</small></td><td class="hide">{{ a.therapist.name }}</td><td class="num">{{ a.price_kobo|naira }}</td>
+<td>{% if a.status == 'booked' %}<details><summary class="tag tentative">booked</summary>{% with action='/spa/' ~ a.id ~ '/complete', default_res=a.reservation_id, label='Complete and settle' %}{% include "_settle.html" %}{% endwith %}
+<form method="post" action="/spa/{{ a.id }}/cancel" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small danger">Cancel</button></form></details>
+{% else %}<span class="tag confirmed">{{ a.status }}</span>{% endif %}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No appointments.</p>{% endif %}</section></div>
+{% endblock %}
