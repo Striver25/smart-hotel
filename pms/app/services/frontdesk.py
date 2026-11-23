@@ -235,6 +235,16 @@ class FrontDesk:
             night += timedelta(days=1)
         return n
 
+    def unposted_nights(self, r: Reservation, today: date) -> int:
+        """Room nights that check-out today would still add to the folio."""
+        end = max(min(today, r.departure), r.arrival + timedelta(days=1))
+        posted = {l.service_date for l in r.folio if l.kind == "room"}
+        return sum(1 for i in range((end - r.arrival).days) if r.arrival + timedelta(days=i) not in posted)
+
+    def due_at_checkout(self, r: Reservation, today: date) -> int:
+        """What the guest must pay to check out today: balance plus room nights not yet posted."""
+        return r.balance_kobo + self.unposted_nights(r, today) * r.rate_kobo
+
     def night_audit(self, business_date: date) -> dict:
         """Post tonight's room charge for every in-house guest; release expired holds; flag no-shows."""
         posted = 0
@@ -258,7 +268,9 @@ class FrontDesk:
         self.db.flush()
         self.db.refresh(r)
         if r.balance_kobo != 0 and not force:
-            raise FrontDeskError(f"Balance is not zero; settle the folio before check-out")
+            raise FrontDeskError(f"Guest still owes {r.balance_kobo / 100:,.2f} naira; take payment before check-out"
+                                 if r.balance_kobo > 0 else
+                                 f"Guest is in credit by {-r.balance_kobo / 100:,.2f} naira; refund before check-out")
         r.status, r.checked_out_at = ResStatus.CHECKED_OUT, datetime.now(timezone.utc)
         if r.room:
             r.room.status = RoomStatus.DIRTY

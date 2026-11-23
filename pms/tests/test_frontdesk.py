@@ -83,7 +83,7 @@ def test_checkout_requires_zero_balance_then_revokes_wifi(fd, db, router):
     r = book(fd, db, nights=2)
     fd.check_in(r, fd.assignable_rooms(r)[0].id, TODAY, "NIN", "1")
     fd.post_charge(r, "fnb", "Dinner", 25_000_00)
-    with pytest.raises(FrontDeskError, match="Balance is not zero"):
+    with pytest.raises(FrontDeskError, match="still owes"):
         fd.check_out(r, TODAY + timedelta(days=2))
     db.rollback()
     r = fd.get(r.id)
@@ -168,3 +168,15 @@ def test_booked_room_type_listed_first(fd, db):
     r = fd.create_reservation(first_name="A", last_name="B", phone=None, email=None, room_type_id=deluxe.id,
                               arrival=TODAY, departure=TODAY + timedelta(days=1))
     assert fd.assignable_rooms(r, any_type=True)[0].room_type.code == "deluxe"
+
+
+def test_due_at_checkout_includes_unposted_nights(fd, db):
+    r = book(fd, db, arrival=TODAY - timedelta(days=1), nights=1)
+    fd.record_payment(r, r.rate_kobo, "transfer", kind="deposit")
+    fd.check_in(r, fd.assignable_rooms(r)[0].id, TODAY - timedelta(days=1), "NIN", "1")
+    fd.post_charge(r, "golf", "Green fees", 100_000_00)
+    assert r.balance_kobo == 100_000_00 - r.rate_kobo            # looks like credit before the night posts
+    assert fd.due_at_checkout(r, TODAY) == 100_000_00            # what the guest really owes
+    fd.record_payment(r, fd.due_at_checkout(r, TODAY), "card")
+    fd.check_out(r, TODAY)
+    assert r.status == ResStatus.CHECKED_OUT and r.balance_kobo == 0

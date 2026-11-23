@@ -201,7 +201,9 @@ def reservation(request: Request, res_id: int, db=Depends(db_session), user=Depe
     rooms = fd.assignable_rooms(r, any_type=True) if r.status in (
         ResStatus.CONFIRMED, ResStatus.TENTATIVE, ResStatus.CHECKED_IN) else []
     wifi = request.app.state.wifi.voucher(r.code) if r.status == ResStatus.CHECKED_IN else None
-    return render(request, "reservation.html", user, r=r, rooms=rooms, wifi=wifi,
+    due = fd.due_at_checkout(r, today(request)) if r.status == ResStatus.CHECKED_IN else None
+    nights = fd.unposted_nights(r, today(request)) if r.status == ResStatus.CHECKED_IN else 0
+    return render(request, "reservation.html", user, r=r, rooms=rooms, wifi=wifi, due=due, unposted=nights,
                   charge_kinds=sorted(CHARGE_KINDS - {"room"}))
 
 
