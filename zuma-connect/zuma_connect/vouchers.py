@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 from .config import Settings
-from .credentials import login_url, make_password, make_username
+from .credentials import login_url, make_code, make_password, make_username
 from .db import Database, utcnow
 from .mikrotik import RouterOSClient
 
@@ -52,7 +52,10 @@ class VoucherService:
             return self._to_voucher(existing)
         profile = self.s.profile_for(kind if kind != "stay" else room_type).hotspot_profile
         until = valid_until or self._departure_utc(departure or date.today())
-        username, password = make_username(room, kind), make_password()
+        if self.s.code_only:                            # our system: one code, no password
+            username, password = make_code(self.s.code_length), ""
+        else:
+            username, password = make_username(room, kind), make_password()
         user = self.router.create_user(name=username, password=password, profile=profile,
                                        server=self.s.hotspot_server,
                                        comment=f"{COMMENT_PREFIX}{reservation_id}")

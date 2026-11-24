@@ -93,9 +93,13 @@ def wifi_card(code: str, room: str | None, username: str, password: str, login_u
     if room:
         r.center(f"Room {room}  -  {code}")
     r.feed().qr(login_url, size=6 if width >= 42 else 4).feed()
-    r.center("Scan to connect, or log in with")
-    r.pair("User", username, bold=True)
-    r.pair("Password", password, bold=True)
+    if password:
+        r.center("Scan to connect, or log in with")
+        r.pair("User", username, bold=True)
+        r.pair("Password", password, bold=True)
+    else:
+        r.center("Scan to connect, or enter this code")
+        r.title(username)                          # large type: easy to read and type
     r.center(f"Valid until {valid_until}")
     return r.cut()
 
@@ -162,7 +166,11 @@ def guest_card(code: str, room: str | None, guest_name: str, app_url: str, usern
     if wifi_url:
         r.rule().center("1. CONNECT TO WI-FI", bold=True).center("Network: ZumaRock-Guest")
         r.qr(wifi_url, size=size)
-        r.pair("User", username or "", bold=True).pair("Password", password or "", bold=True)
+        if password:
+            r.pair("User", username or "", bold=True).pair("Password", password, bold=True)
+        else:
+            r.center("Wi-Fi code", bold=True)
+            r.title(username or "")
         if valid_until:
             r.center(f"Valid until {valid_until}")
     r.rule().center(("2. " if wifi_url else "") + "YOUR GUEST APP", bold=True)

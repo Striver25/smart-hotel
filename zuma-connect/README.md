@@ -1,6 +1,7 @@
 # Zuma Connect
 
-Bridges the resort PMS to the MikroTik guest hotspot: a Wi-Fi code and QR on check-in,
+Bridges the resort PMS to the MikroTik guest hotspot: a single Wi-Fi code (username only, no password)
+and QR on check-in,
 updated on room move or extension, removed on check-out, with a 15-minute safety sweep.
 
     pip install -r requirements.txt
@@ -9,3 +10,6 @@ updated on room move or extension, removed on check-out, with a 15-minute safety
 
 Layout: `zuma_connect/` service code · `tests/` unit + integration tests with `mock_router.py` ·
 `deploy/` router script, systemd units, env template.
+
+Code-only Wi-Fi is the default (`ZC_CODE_ONLY=1`, 8 characters, `ZC_CODE_LENGTH`). Set `ZC_CODE_ONLY=0` for username + password.
+Upload `deploy/hotspot/login.html` to the router so guests see one "Wi-Fi code" box.

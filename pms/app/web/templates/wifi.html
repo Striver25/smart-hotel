@@ -8,6 +8,6 @@
 <div class="row"><div><label for="g">Guest name</label><input id="g" name="guest_name" required></div>
 <div><label for="ref">Reference (golf booking, event code)</label><input id="ref" name="reference" required></div></div>
 <button>Issue pass</button></form>
-{% if issued %}<section class="panel"><h2>Pass issued</h2><div class="wifi"><div>{{ issued.guest_name }}<br>User <code>{{ issued.username }}</code><br>Password <code>{{ issued.password }}</code></div></div>
+{% if issued %}<section class="panel"><h2>Pass issued</h2><div class="wifi"><div>{{ issued.guest_name }}<br>{% if issued.password %}User <code>{{ issued.username }}</code><br>Password <code>{{ issued.password }}</code>{% else %}Wi-Fi code <code>{{ issued.username }}</code>{% endif %}</div></div>
 <p><a class="btn" target="_blank" href="/wifi/card/{{ issued.reference }}">Print card with QR</a></p></section>{% endif %}</div>
 {% endblock %}

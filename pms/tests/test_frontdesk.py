@@ -67,7 +67,7 @@ def test_checkin_issues_wifi_on_router(fd, db, router):
     res = fd.check_in(r, room.id, TODAY, "NIN", "12345678901")
     assert r.status == ResStatus.CHECKED_IN and res.wifi.ok
     (user,) = router.users.values()
-    assert user["comment"] == f"zc:{r.code}" and user["name"].startswith(room.number.replace("-", ""))
+    assert user["comment"] == f"zc:{r.code}" and len(user["name"]) == 8 and user["password"] == ""   # code only
 
 
 def test_room_taken_cannot_be_given_twice(fd, db):

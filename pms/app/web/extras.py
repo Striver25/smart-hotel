@@ -301,7 +301,9 @@ def guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depen
     wifi_block = ""
     if v:
         wifi_block = (f"<h2>1 · Connect to Wi-Fi</h2>{qr_svg(wifi_login_then_app(v['login_url'], app_url))}"
-                      f"<p>Network <b>ZumaRock-Guest</b><br>User <code>{v['username']}</code> · Password <code>{v['password']}</code></p>")
+                      f"<p>Network <b>ZumaRock-Guest</b><br>"
+                      + (f"User <code>{v['username']}</code> · Password <code>{v['password']}</code>" if v["password"]
+                         else f"Wi-Fi code <code style='font-size:18px;letter-spacing:2px'>{v['username']}</code>") + "</p>")
     html = f"""<!doctype html><meta charset=utf-8><title>Guest card {r.code}</title>
 <style>body{{font-family:sans-serif;width:80mm;margin:6mm auto;text-align:center;color:#14302A}}h1{{font-size:17px;margin:0}}
 h2{{font-size:14px;margin:14px 0 4px}}p{{font-size:12px;margin:4px 0}}code{{font-size:14px}}svg{{width:46mm;height:46mm}}</style>

@@ -9,7 +9,8 @@
 /ip dhcp-server add name=dhcp-guest interface=vlan20-guest address-pool=pool-guest lease-time=1h
 /ip dhcp-server network add address=10.20.0.0/21 gateway=10.20.0.1 dns-server=10.20.0.1
 
-# 2. Hotspot server; http-pap allows the one-scan QR login link
+# 2. Hotspot server; http-pap allows the one-scan QR login link and code-only logins (no password).
+#    Upload deploy/hotspot/login.html into the router's "hotspot" folder (Files) to show a single "Wi-Fi code" box.
 /ip hotspot profile add name=hsprof-guest hotspot-address=10.20.0.1 dns-name=wifi.zumarock.local \
     login-by=http-pap,http-chap html-directory=hotspot
 /ip hotspot add name=hs-guest interface=vlan20-guest address-pool=pool-guest profile=hsprof-guest

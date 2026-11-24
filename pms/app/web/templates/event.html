@@ -35,6 +35,6 @@
 <section class="panel"><h2>Delegate Wi-Fi</h2><p class="muted">One pass per delegate, valid for the event days (max 7).</p>
 {% if e.status in ('tentative','confirmed') %}<form method="post" action="/events/{{ e.id }}/wifi" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}">
 <div><label for="wn">Passes</label><input id="wn" type="number" name="count" min="1" max="300" value="{{ e.attendees }}"></div><button class="ghost">Issue passes</button></form>{% endif %}
-{% if passes %}<table style="margin-top:12px"><tr><th>#</th><th>User</th><th>Password</th></tr>{% for p in passes %}<tr><td>{{ loop.index }}</td><td><code>{{ p.u }}</code></td><td><code>{{ p.p }}</code></td></tr>{% endfor %}</table>
+{% if passes %}{% set with_pw = passes|selectattr('p')|list %}<table style="margin-top:12px"><tr><th>#</th><th>{{ 'User' if with_pw else 'Wi-Fi code' }}</th>{% if with_pw %}<th>Password</th>{% endif %}</tr>{% for p in passes %}<tr><td>{{ loop.index }}</td><td><code>{{ p.u }}</code></td>{% if with_pw %}<td><code>{{ p.p }}</code></td>{% endif %}</tr>{% endfor %}</table>
 <p><button class="ghost no-print" onclick="window.print()">Print list</button></p>{% endif %}</section></div>
 {% endblock %}

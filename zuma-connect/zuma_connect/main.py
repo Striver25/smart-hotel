@@ -107,7 +107,8 @@ def create_app(settings: Settings | None = None, router: RouterOSClient | None =
     @app.get("/api/vouchers/{reservation_id}")
     def get_voucher(reservation_id: str, who: str = Depends(staff)):
         v = _voucher_or_404(reservation_id)
-        return {"username": v.username, "password": v.password, "room": v.room,
+        return {"username": v.username, "password": v.password, "code": v.username, "code_only": not v.password,
+                "room": v.room,
                 "login_url": v.login_url, "valid_until": v.valid_until.isoformat()}
 
     @app.get("/api/vouchers/{reservation_id}/qr.svg")
@@ -122,8 +123,9 @@ def create_app(settings: Settings | None = None, router: RouterOSClient | None =
 <style>body{{font-family:sans-serif;width:80mm;margin:8mm auto;text-align:center}}
 h1{{font-size:18px;margin:0 0 4px}}p{{margin:4px 0}}code{{font-size:20px;letter-spacing:2px}}</style>
 <h1>Zuma Rock Resort Wi-Fi</h1><p>Network: <b>ZumaRock-Guest</b></p>
-{qr_svg(v.login_url)}<p>Scan to connect, or log in with</p>
-<p>User <code>{html.escape(v.username)}</code></p><p>Password <code>{html.escape(v.password)}</code></p>
+{qr_svg(v.login_url)}<p>Scan to connect, or enter</p>
+{f'<p>Wi-Fi code <code>{html.escape(v.username)}</code></p>' if not v.password else
+  f'<p>User <code>{html.escape(v.username)}</code></p><p>Password <code>{html.escape(v.password)}</code></p>'}
 <p style="font-size:12px">Valid until {local}</p>"""
         return Response(page, media_type="text/html")
 

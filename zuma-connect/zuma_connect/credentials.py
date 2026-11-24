@@ -1,4 +1,4 @@
-"""Username/password generation and the QR login link."""
+"""Wi-Fi code generation and the QR login link."""
 from __future__ import annotations
 
 import io
@@ -21,11 +21,22 @@ def make_username(room: str | None, kind: str = "stay") -> str:
     return f"{prefix or 'G'}-{_rand(4)}"
 
 
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"   # capitals and digits, no 0/O, 1/I/L
+
+
+def make_code(length: int = 8) -> str:
+    """Single Wi-Fi code used as the hotspot username, with no password.
+    8 characters = 31^8, about 850 billion combinations, so it cannot practically be guessed."""
+    if length < 8:
+        raise ValueError("Wi-Fi codes must be at least 8 characters when they are the only credential")
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(length))
+
+
 def make_password() -> str:
     return _rand(8)
 
 
-def login_url(hotspot_dns: str, username: str, password: str) -> str:
+def login_url(hotspot_dns: str, username: str, password: str = "") -> str:
     # Requires the hotspot server profile to allow login-by=http-pap (see deploy/router-setup.rsc).
     return f"http://{hotspot_dns}/login?" + urlencode({"username": username, "password": password})
 

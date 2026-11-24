@@ -77,7 +77,7 @@ def test_daypass_page(app, router):
     page = c.get("/wifi")
     r = c.post("/wifi", data={"csrf": csrf_of(page.text), "kind": "daypass", "hours": "8",
                               "guest_name": "Golf Visitor", "reference": "GOLF-77"}, follow_redirects=True)
-    assert "Pass issued" in r.text and "DAY-" in r.text
+    assert "Pass issued" in r.text and "Wi-Fi code" in r.text and "Password" not in r.text
     assert c.get("/wifi/card/daypass:GOLF-77").status_code == 200
 
 

@@ -251,3 +251,10 @@ def test_settle_prints_receipt_and_kitchen_ticket(app, tmp_path):
     assert "Printed on restaurant" in r.text
     files = sorted((tmp_path / "restaurant").glob("*.bin"))
     assert files and DRAWER_KICK in files[-1].read_bytes()           # cash sale opens the drawer
+
+
+def test_code_only_wifi_slip_shows_code_and_no_password():
+    card = docs.wifi_card("ZR-1", "B1-101", "K7QM4XPT", "", "http://wifi/login?username=K7QM4XPT&password=", "25 Nov 2026 14:00", 48).preview()
+    assert "K7QM4XPT" in card and "Password" not in card and "enter this code" in card
+    guest = docs.guest_card("ZR-1", "B1-101", "Amina Bello", "http://g/t", "K7QM4XPT", "", "http://wifi/login?x", "", 48).preview()
+    assert "Wi-Fi code" in guest and "Password" not in guest and guest.count("[QR]") == 2

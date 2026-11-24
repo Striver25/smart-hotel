@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from zuma_connect.credentials import ALPHABET
+from zuma_connect.credentials import ALPHABET, CODE_ALPHABET
 from tests.conftest import STAFF, event, send
 
 
@@ -9,10 +9,11 @@ def test_checkin_creates_router_user_and_sends_code(client, router):
     assert r.status_code == 200, r.text
     data = r.json()
     assert data["status"] == "issued"
-    assert data["username"].startswith("B3114-")
-    assert len(data["password"]) == 8 and set(data["password"]) <= set(ALPHABET)
-    assert "login?username=" in data["login_url"]
+    assert len(data["username"]) == 8 and set(data["username"]) <= set(CODE_ALPHABET)   # one code, no password
+    assert data["password"] == ""
+    assert "login?username=" in data["login_url"] and data["login_url"].endswith("&password=")
     (user,) = router.users.values()
+    assert user["password"] == ""
     assert user["profile"] == "zr-standard" and user["server"] == "hs-guest"
     assert user["comment"] == "zc:R1001"
     assert client.notifier.sent[0]["to"] == "+2348012345678"
@@ -97,12 +98,37 @@ def test_staff_daypass_and_card(client, router):
     r = client.post("/api/vouchers", json={"reference": "GOLF-0042", "kind": "daypass",
                                            "guest_name": "Visitor", "hours": 8}, headers=h)
     assert r.status_code == 200
-    assert r.json()["username"].startswith("DAY-")
+    assert len(r.json()["username"]) == 8 and r.json()["password"] == ""
     (user,) = router.users.values()
     assert user["profile"] == "zr-daypass"
     card = client.get("/api/vouchers/daypass:GOLF-0042/card", headers=h)
     assert card.status_code == 200 and "<svg" in card.text and "ZumaRock-Guest" in card.text
+    assert "Wi-Fi code" in card.text and "Password" not in card.text
 
 
 def test_staff_api_requires_key(client):
     assert client.get("/api/vouchers/R1001").status_code == 401
+
+
+def test_user_and_password_mode_still_available(tmp_path, router):
+    from fastapi.testclient import TestClient
+    from zuma_connect.config import Settings
+    from zuma_connect.main import create_app
+    from zuma_connect.mikrotik import RouterOSClient
+    from zuma_connect.notify import LogNotifier
+    from tests.conftest import send, event
+    s = Settings(router_url="https://router.test", router_password="secret", webhook_secret="test-webhook-secret",
+                 staff_api_key="k", db_path=str(tmp_path / "legacy.db"), code_only=False)
+    c = TestClient(create_app(s, router=RouterOSClient(s.router_url, s.router_user, "secret", transport=router.transport()),
+                              notifier=LogNotifier()))
+    data = send(c, event("e1", "reservation.checked_in")).json()
+    assert data["username"].startswith("B3114-") and len(data["password"]) == 8 and set(data["password"]) <= set(ALPHABET)
+
+
+def test_codes_are_long_enough_and_unique():
+    from zuma_connect.credentials import make_code
+    import pytest
+    codes = {make_code() for _ in range(2000)}
+    assert len(codes) == 2000
+    with pytest.raises(ValueError):
+        make_code(6)

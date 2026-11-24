@@ -36,6 +36,9 @@ class Settings:
     timezone: ZoneInfo = field(default_factory=lambda: ZoneInfo(os.getenv("ZC_TZ", "Africa/Lagos")))
     checkout_hour: int = field(default_factory=lambda: int(os.getenv("ZC_CHECKOUT_HOUR", "12")))
     grace_hours: int = field(default_factory=lambda: int(os.getenv("ZC_GRACE_HOURS", "2")))
+    # Our system: the Wi-Fi code is the username and there is no password. Set ZC_CODE_ONLY=0 for user + password.
+    code_only: bool = field(default_factory=lambda: os.getenv("ZC_CODE_ONLY", "1") == "1")
+    code_length: int = field(default_factory=lambda: int(os.getenv("ZC_CODE_LENGTH", "8")))
     profiles: dict[str, RoomTypeProfile] = field(default_factory=lambda: dict(DEFAULT_PROFILES))
 
     def profile_for(self, room_type: str) -> RoomTypeProfile:

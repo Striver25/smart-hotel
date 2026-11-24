@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zuma Rock Resort Wi-Fi</title>
+<!-- MikroTik hotspot login page for code-only Wi-Fi (the code is the username; no password).
+     Upload to the router's hotspot folder, replacing login.html. Requires login-by=http-pap on the hotspot profile.
+     $(...) variables are filled in by RouterOS. -->
+<style>
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F6F7F5;color:#16221E;display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box}
+.c{width:100%;max-width:380px;background:#fff;border:1px solid #E1E6E3;border-radius:16px;padding:24px}
+small{color:#C9A227;font-weight:700;letter-spacing:.08em}h1{margin:4px 0 14px;font-size:22px;color:#1F5C4A}
+label{display:block;font-size:14px;color:#5F6B66;margin-bottom:6px}
+input[type=text]{width:100%;box-sizing:border-box;font:600 24px/1.2 ui-monospace,monospace;letter-spacing:4px;text-transform:uppercase;text-align:center;padding:12px;border:1.5px solid #B9C4BF;border-radius:12px}
+button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#1F5C4A;color:#fff;font:700 17px system-ui,sans-serif}
+.err{background:#FBE7E7;color:#A32020;padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:14px}p{font-size:14px;color:#5F6B66}
+</style></head><body><div class="c">
+<small>ZUMA ROCK RESORT</small><h1>Guest Wi-Fi</h1>
+$(if error)<div class="err">That code did not work. Check it on your card, or ask the front desk.</div>$(endif)
+<form name="login" action="$(link-login-only)" method="post" onsubmit="this.username.value=this.username.value.trim().toUpperCase()">
+<input type="hidden" name="dst" value="$(link-orig)"><input type="hidden" name="popup" value="true">
+<input type="hidden" name="password" value="">
+<label for="code">Enter the Wi-Fi code on your card</label>
+<input type="text" id="code" name="username" value="$(username)" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+<button type="submit">Connect</button></form>
+<p>Scanning the QR code on your card connects you without typing.</p></div></body></html>
