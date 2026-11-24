@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Requests{% endblock %}{% block body %}
+<h1>Guest requests</h1>
+<section class="panel"><h2>Open ({{ open_reqs|length }})</h2>{% if open_reqs %}<table><tr><th>#</th><th>Room</th><th>Request</th><th class="hide">Sent</th><th>Status</th><th></th></tr>
+{% for q in open_reqs %}<tr><td>{{ q.id }}</td><td class="nw"><a href="/reservations/{{ q.reservation_id }}">{{ q.reservation.room.number if q.reservation.room else q.reservation.code }}</a><br><small class="muted">{{ q.reservation.guest.last_name }}</small></td>
+<td><b>{{ kinds[q.kind] }}</b><br>{{ q.message }}</td><td class="hide nw">{{ (q.created_at|local).strftime('%H:%M') }}</td>
+<td><span class="tag {{ 'tentative' if q.status == 'open' else 'checked_in' }}">{{ q.status.replace('_',' ') }}</span></td>
+<td class="right nw">{% for st, label in [('in_progress','Start'),('done','Done'),('cancelled','Cancel')] if st != q.status %}<form class="inline" method="post" action="/requests/{{ q.id }}/status"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ st }}"><button class="small {{ '' if st == 'done' else 'ghost' }}">{{ label }}</button></form> {% endfor %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No open requests.</p>{% endif %}</section>
+<section class="panel"><h2>Recently closed</h2>{% if done %}<table><tr><th>#</th><th>Room</th><th>Request</th><th>Status</th><th class="hide">By</th></tr>
+{% for q in done %}<tr><td>{{ q.id }}</td><td>{{ q.reservation.room.number if q.reservation.room else '' }}</td><td>{{ kinds[q.kind] }}: {{ q.message }}</td><td>{{ q.status }}</td><td class="hide">{{ q.handled_by }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">None yet.</p>{% endif %}</section>{% endblock %}

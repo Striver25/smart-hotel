@@ -148,3 +148,25 @@ def test_page(printer_name: str, station: str, width: int, when: datetime) -> Re
     r.text("If you can read this, the printer is connected.")
     r.feed().qr("https://zumarock.example/test", size=4).feed()
     return r.cut()
+
+
+def guest_card(code: str, room: str | None, guest_name: str, app_url: str, username: str | None, password: str | None,
+               wifi_url: str | None, valid_until: str, width: int) -> Receipt:
+    """Card handed over at check-in: Wi-Fi QR (opens the guest app after login) and the guest app QR."""
+    r = Receipt(width)
+    r.title("WELCOME")
+    r.center(guest_name, bold=True)
+    if room:
+        r.center(f"Room {room}  -  {code}")
+    size = 5 if width >= 42 else 3
+    if wifi_url:
+        r.rule().center("1. CONNECT TO WI-FI", bold=True).center("Network: ZumaRock-Guest")
+        r.qr(wifi_url, size=size)
+        r.pair("User", username or "", bold=True).pair("Password", password or "", bold=True)
+        if valid_until:
+            r.center(f"Valid until {valid_until}")
+    r.rule().center(("2. " if wifi_url else "") + "YOUR GUEST APP", bold=True)
+    r.center("Bill, room service, spa, golf, requests")
+    r.qr(app_url, size=size)
+    r.center("No download needed. Keep this card private.")
+    return r.cut()

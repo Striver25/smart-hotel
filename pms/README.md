@@ -15,6 +15,8 @@ In-house property management system for Zuma Rock Resort.
 | Wi-Fi | Codes at check-in via Zuma Connect; day passes for visitors |
 | Gym | Plans, members, renewals, day passes, free access for in-house guests, visit log |
 | Printers | ESC/POS network receipt printers: bills, receipts, kitchen tickets, Wi-Fi cards with QR, cash-up, cash drawer |
+| Guest app | QR-code web app per stay, no download: Wi-Fi, live bill, room service to the kitchen, spa and golf booking, gym pass, requests (`../docs/GUEST-APP.md`) |
+| Requests | Staff list of guest requests with status; count on the Today page |
 | POS interface | API for external tills: guest lookup, room charges, paid sales with card-terminal ref, voids (`/api/docs`) |
 
 Roles: admin, manager, front_desk, finance, housekeeping, outlet (restaurant/bar/golf/spa/gym), sales (events).

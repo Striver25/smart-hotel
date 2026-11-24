@@ -129,7 +129,9 @@ def logout(request: Request):
 # --- dashboard ----------------------------------------------------------
 @router.get("/", response_class=HTMLResponse)
 def dashboard(request: Request, db=Depends(db_session), user=Depends(allow(MONEY))):
-    return render(request, "dashboard.html", user, d=desk(request, db, user).dashboard(today(request)))
+    from ..services.guestapp import open_requests
+    return render(request, "dashboard.html", user, d=desk(request, db, user).dashboard(today(request)),
+                  open_reqs=len(open_requests(db)))
 
 
 # --- rooms --------------------------------------------------------------
@@ -203,8 +205,14 @@ def reservation(request: Request, res_id: int, db=Depends(db_session), user=Depe
         ResStatus.CONFIRMED, ResStatus.TENTATIVE, ResStatus.CHECKED_IN) else []
     wifi = request.app.state.wifi.voucher(r.code) if r.status == ResStatus.CHECKED_IN else None
     due = fd.due_at_checkout(r, today(request)) if r.status == ResStatus.CHECKED_IN else None
+    from ..services.guestapp import current_link
+    from .extras import guest_url, qr_svg
+    link = current_link(db, r) if r.status in (ResStatus.CONFIRMED, ResStatus.CHECKED_IN) else None
+    app_url = guest_url(request, link.token) if link else None
+    app_qr = qr_svg(app_url, 4) if app_url else None
     nights = fd.unposted_nights(r, today(request)) if r.status == ResStatus.CHECKED_IN else 0
     return render(request, "reservation.html", user, r=r, rooms=rooms, wifi=wifi, due=due, unposted=nights,
+                  app_url=app_url, app_qr=app_qr,
                   charge_kinds=sorted(CHARGE_KINDS - {"room"}))
 
 
@@ -264,6 +272,10 @@ def checkin(request: Request, res_id: int, room_id: int = Form(...), id_type: st
         return out
     result, r = out
     wifi_flash(request, result.wifi, f"Wi-Fi code issued for {r.room.number}")
+    from ..services.guestapp import create_link, current_link
+    if not current_link(db, r):
+        create_link(db, r, user.username)
+    flash(request, "Guest app ready: print the guest card")
     return back(f"/reservations/{res_id}")
 
 

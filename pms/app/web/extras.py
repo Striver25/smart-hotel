@@ -251,3 +251,98 @@ def print_cashup(request: Request, d: str = Form(""), db=Depends(db_session), us
     print_slip(request, db, user, "frontdesk", "cashup", f"Cash-up {day}",
                lambda w: docs.cashup(rpt.daily(db, day, tz), rpt.cashup(db, day, tz), w, now(request)))
     return back(f"/reports?d={day}")
+
+
+# --- guest app: staff side ------------------------------------------------------------
+import io
+from urllib.parse import quote as _quote
+
+import segno
+
+from ..services import guestapp as ga
+
+
+def guest_url(request: Request, token: str) -> str:
+    base = request.app.state.settings.guest_app_url or str(request.base_url).rstrip("/")
+    return f"{base}/g/{token}"
+
+
+def wifi_login_then_app(login_url: str, app_url: str) -> str:
+    """Hotspot login link that opens the guest app straight after login (MikroTik 'dst' parameter)."""
+    return f"{login_url}&dst={_quote(app_url, safe='')}"
+
+
+def qr_svg(data: str, scale: int = 5) -> str:
+    buf = io.BytesIO()
+    segno.make(data, error="m").save(buf, kind="svg", scale=scale, border=2, dark="#14302A")
+    return buf.getvalue().decode().split("?>", 1)[-1]
+
+
+@router.post("/reservations/{res_id}/guest-link", dependencies=[Depends(csrf)])
+def guest_link(request: Request, res_id: int, db=Depends(db_session), user=Depends(allow(DESK))):
+    r = db.get(Reservation, res_id)
+    if not r:
+        raise HTTPException(404)
+    had = ga.current_link(db, r) is not None
+    ga.create_link(db, r, user.username)
+    flash(request, "New guest app link created; the old QR code no longer works" if had else "Guest app link created")
+    return back(f"/reservations/{res_id}")
+
+
+@router.get("/reservations/{res_id}/guest-card", response_class=HTMLResponse)
+def guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depends(allow(DESK))):
+    """A5/80 mm card for the browser printer: Wi-Fi QR (opens the app after login) and app QR."""
+    r = db.get(Reservation, res_id)
+    link = ga.current_link(db, r) if r else None
+    if not link:
+        raise HTTPException(404, "Create the guest app link first")
+    app_url = guest_url(request, link.token)
+    v = request.app.state.wifi.voucher(r.code)
+    wifi_block = ""
+    if v:
+        wifi_block = (f"<h2>1 · Connect to Wi-Fi</h2>{qr_svg(wifi_login_then_app(v['login_url'], app_url))}"
+                      f"<p>Network <b>ZumaRock-Guest</b><br>User <code>{v['username']}</code> · Password <code>{v['password']}</code></p>")
+    html = f"""<!doctype html><meta charset=utf-8><title>Guest card {r.code}</title>
+<style>body{{font-family:sans-serif;width:80mm;margin:6mm auto;text-align:center;color:#14302A}}h1{{font-size:17px;margin:0}}
+h2{{font-size:14px;margin:14px 0 4px}}p{{font-size:12px;margin:4px 0}}code{{font-size:14px}}svg{{width:46mm;height:46mm}}</style>
+<h1>Zuma Rock Resort</h1><p>{r.guest.full_name} · Room {r.room.number if r.room else ''}</p>{wifi_block}
+<h2>{'2 · ' if v else ''}Your guest app</h2>{qr_svg(app_url)}<p>Bill, room service, spa and golf, requests.<br>No download needed. Keep this card private.</p>
+<script>if(location.search.includes('print'))print()</script>"""
+    return HTMLResponse(html)
+
+
+@router.post("/reservations/{res_id}/print-guest-card", dependencies=[Depends(csrf)])
+def print_guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depends(allow(DESK))):
+    r = db.get(Reservation, res_id)
+    link = ga.current_link(db, r) if r else None
+    if not link:
+        flash(request, "Create the guest app link first", "error")
+        return back(f"/reservations/{res_id}")
+    app_url = guest_url(request, link.token)
+    v = request.app.state.wifi.voucher(r.code)
+    until = (datetime.fromisoformat(v["valid_until"]).astimezone(request.app.state.settings.timezone).strftime("%d %b %Y %H:%M")
+             if v else "")
+    print_slip(request, db, user, "frontdesk", "wifi", f"Guest card {r.code}",
+               lambda w: docs.guest_card(r.code, r.room.number if r.room else None, r.guest.full_name, app_url,
+                                         v and v["username"], v and v["password"],
+                                         v and wifi_login_then_app(v["login_url"], app_url), until, w))
+    return back(f"/reservations/{res_id}")
+
+
+@router.get("/requests", response_class=HTMLResponse)
+def requests_page(request: Request, db=Depends(db_session),
+                  user=Depends(allow(DESK | {Role.HOUSEKEEPING}))):
+    return render(request, "requests.html", user, open_reqs=ga.open_requests(db), done=ga.recent_done(db),
+                  kinds=ga.REQUEST_KINDS)
+
+
+@router.post("/requests/{req_id}/status", dependencies=[Depends(csrf)])
+def request_status(request: Request, req_id: int, status: str = Form(...), db=Depends(db_session),
+                   user=Depends(allow(DESK | {Role.HOUSEKEEPING}))):
+    try:
+        sr = ga.update_request(db, req_id, status, user.username)
+    except ga.GuestAppError as e:
+        flash(request, str(e), "error")
+    else:
+        flash(request, f"Request #{sr.id} marked {status.replace('_', ' ')}")
+    return back("/requests")

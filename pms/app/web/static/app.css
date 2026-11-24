@@ -59,3 +59,6 @@ details summary{cursor:pointer;list-style:none}details[open]{min-width:260px}
 .cap{text-transform:capitalize}
 button:disabled{opacity:.45;cursor:not-allowed}
 .actions > div[style*="flex"] input,.actions > div[style*="flex"] select{width:100%}
+.qrbox svg{width:150px;height:150px;display:block;background:#fff;border-radius:8px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.bar nav a{padding:6px 6px;font-size:13.5px}.bar strong{font-size:16px}

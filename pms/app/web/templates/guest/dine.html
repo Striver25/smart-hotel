@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Room service{% endblock %}{% block heading %}Room service{% endblock %}{% block body %}
+{% if not in_house %}<div class="card"><p class="muted">Room service opens here after check-in.</p></div>{% else %}
+<form method="post" action="/g/{{ token }}/order" class="card"><h2>Order to room {{ r.room.number }}</h2><p class="muted">Set the number of each dish. Charged to your room bill.</p>
+{% for cat, items in menu.items() %}<h3>{{ cat }}</h3>{% for i in items %}<div class="item"><span>{{ i.name }}<br><span class="muted">{{ i.price_kobo|naira }}</span></span>
+<input type="number" name="q_{{ i.id }}" min="0" max="10" value="0" inputmode="numeric" aria-label="Quantity of {{ i.name }}"></div>{% endfor %}{% endfor %}
+<label for="nt">Notes for the kitchen</label><textarea id="nt" name="note" rows="2" maxlength="120" placeholder="e.g. no pepper"></textarea>
+<button>Send order</button></form>{% endif %}
+{% if orders %}<div class="card"><h2>Your orders</h2>{% for o in orders %}<div class="row"><span>{{ o.number }}<br><span class="muted">{% for l in o.lines %}{{ l.qty }} × {{ l.name }}{{ ', ' if not loop.last }}{% endfor %}</span></span>
+<span style="text-align:right"><b>{{ o.total_kobo|naira }}</b><br><span class="tag {{ 'ok' if o.status == 'settled' }}">{{ 'delivered' if o.status == 'settled' else 'with the kitchen' }}</span></span></div>{% endfor %}</div>{% endif %}
+{% endblock %}

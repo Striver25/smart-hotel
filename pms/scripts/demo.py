@@ -128,6 +128,11 @@ with app.state.Session() as db:
                         path=str(tmp / "print-out" / station), width=32 if station == "gym" else 48,
                         cash_drawer=station in ("restaurant", "bar"))
     create_client(db, "admin", "Poolside bar till", "bar")
+    from app.services.guestapp import GuestApp, create_link
+    links = {x.code: create_link(db, x, "desk").token for x in house}
+    GuestApp(db, house[0]).request("housekeeping", "Two extra towels and a bathrobe, please")
+    GuestApp(db, house[1]).request("maintenance", "The AC is making a rattling noise")
+    print("Guest app (in-house guest):", f"http://127.0.0.1:8000/g/{links[house[0].code]}")
 
 if __name__ == "__main__":
     print("Printed slips are saved under", tmp / "print-out")

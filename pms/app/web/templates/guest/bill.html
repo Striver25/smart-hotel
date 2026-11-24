@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}My bill{% endblock %}{% block heading %}My bill{% endblock %}{% block body %}
+<div class="card"><span class="muted">{{ 'To pay at check-out' if in_house else 'Balance' }}</span>
+<div class="big">{{ (due if due > 0 else 0)|naira }}</div>
+{% if in_house %}<p class="muted">Includes tonight's room charge. {% if due < 0 %}You are in credit by {{ (-due)|naira }}.{% endif %}</p>{% endif %}</div>
+<div class="card"><h2>Charges and payments</h2>
+{% for l in r.folio %}<div class="row"><span>{{ l.description }}<br><span class="muted">{{ (l.service_date or l.posted_at).strftime('%d %b') }}</span></span><b>{{ l.amount_kobo|naira }}</b></div>
+{% else %}<p class="muted">Nothing on your bill yet.</p>{% endfor %}
+<div class="row"><b>Current balance</b><b>{{ r.balance_kobo|naira }}</b></div></div>
+<p class="muted">Payments are taken at the front desk by card, transfer or cash. Questions about a charge? Use Help.</p>
+{% endblock %}

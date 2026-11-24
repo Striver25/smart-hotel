@@ -15,4 +15,7 @@ class Settings:
     wifi_url: str = field(default_factory=lambda: os.getenv("PMS_WIFI_URL", ""))
     wifi_webhook_secret: str = field(default_factory=lambda: os.getenv("PMS_WIFI_WEBHOOK_SECRET", ""))
     wifi_staff_key: str = field(default_factory=lambda: os.getenv("PMS_WIFI_STAFF_KEY", ""))
+    # Address guests' phones use to reach the guest app (on the guest Wi-Fi). Empty = the address staff use.
+    guest_app_url: str = field(default_factory=lambda: os.getenv("PMS_GUEST_APP_URL", "").rstrip("/"))
+    desk_whatsapp: str = field(default_factory=lambda: os.getenv("PMS_DESK_WHATSAPP", ""))
     secure_cookies: bool = field(default_factory=lambda: os.getenv("PMS_SECURE_COOKIES", "1") == "1")

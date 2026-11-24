@@ -47,6 +47,13 @@
 <form method="post" action="/reservations/{{ r.id }}/print-wifi"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Thermal print</button></form></div></div>
 {% else %}<p class="muted">No active Wi-Fi code. Issue one from the Wi-Fi page if the service was down at check-in.</p>{% endif %}</section>{% endif %}
 
+{% if r.status.value in ('confirmed','checked_in') %}<section class="panel"><div class="actions" style="justify-content:space-between"><h2>Guest app</h2>
+<form method="post" action="/reservations/{{ r.id }}/guest-link"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost" {% if app_url %}onclick="return confirm('Create a new link? The current QR code will stop working.')"{% endif %}>{{ 'New link (lost card)' if app_url else 'Create guest app link' }}</button></form></div>
+{% if app_url %}<div class="wifi"><div class="qrbox">{{ app_qr|safe }}</div><div><p>The guest scans this to open their app: bill, room service, spa and golf, requests. No download.</p>
+<p class="muted" style="word-break:break-all">{{ app_url }}</p><div class="actions"><a class="btn" target="_blank" href="/reservations/{{ r.id }}/guest-card?print=1">Print guest card</a>
+<form method="post" action="/reservations/{{ r.id }}/print-guest-card"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Thermal print</button></form></div></div></div>
+{% else %}<p class="muted">The link is created automatically at check-in, or now for pre-arrival information.</p>{% endif %}</section>{% endif %}
+
 <section class="panel"><div class="actions" style="justify-content:space-between"><h2>Folio</h2>
 <form method="post" action="/reservations/{{ r.id }}/print-bill"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Print bill</button></form></div><table><tr><th>Date</th><th>Type</th><th>Description</th><th class="hide">By</th><th class="num">Amount</th></tr>
 {% for l in r.folio %}<tr><td>{{ (l.service_date or l.posted_at).strftime('%d %b') }}</td><td>{{ l.kind }}</td><td>{{ l.description }}{{ ' · ' ~ l.method if l.method }}</td><td class="hide">{{ l.posted_by }}</td><td class="num">{{ l.amount_kobo|naira }}</td></tr>

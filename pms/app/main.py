@@ -14,6 +14,7 @@ from .db import make_engine, make_session_factory
 from .services.wifi import WifiGateway
 from .api.pos_interface import router as pos_api_router
 from .web.extras import router as extras_router
+from .web.guest import router as guest_router
 from .web.modules import router as modules_router
 from .web.routes import LoginRequired, router
 
@@ -32,6 +33,7 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
     app.include_router(router)
     app.include_router(modules_router)
     app.include_router(extras_router)
+    app.include_router(guest_router)
     app.include_router(pos_api_router)
 
     @app.exception_handler(LoginRequired)

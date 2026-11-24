@@ -8,7 +8,8 @@
 <div class="kpi"><b>{{ d.in_house|length }}</b><span>In house</span></div>
 <div class="kpi"><b>{{ d.occupancy }}%</b><span>Occupancy of {{ d.rooms_total }} rooms</span></div>
 <div class="kpi"><b>{{ d.by_status[RoomStatus.CLEAN] + d.by_status[RoomStatus.INSPECTED] }}</b><span>Rooms ready</span></div>
-<div class="kpi"><b>{{ d.by_status[RoomStatus.DIRTY] }}</b><span>Rooms dirty</span></div></div>
+<div class="kpi"><b>{{ d.by_status[RoomStatus.DIRTY] }}</b><span>Rooms dirty</span></div>
+<a class="kpi" href="/requests" style="text-decoration:none;color:inherit"><b>{{ open_reqs }}</b><span>Open guest requests</span></a></div>
 <div class="grid g2">
 <section class="panel"><h2>Arrivals</h2>{% if d.arrivals %}<table><tr><th>Booking</th><th>Guest</th><th>Room</th><th class="hide">Stay</th><th>Status</th></tr>
 {% for r in d.arrivals %}{% include "_res_row.html" %}{% endfor %}</table>{% else %}<p class="muted">No arrivals left today.</p>{% endif %}</section>

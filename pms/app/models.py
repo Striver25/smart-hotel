@@ -446,3 +446,31 @@ class ApiClient(Base):
     created_by: Mapped[str] = mapped_column(String(60))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --- Guest app ------------------------------------------------------------------------
+class GuestAccess(Base):
+    """Private link to the guest web app for one stay. The token is the whole credential."""
+    __tablename__ = "guest_access"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True)
+    reservation_id: Mapped[int] = mapped_column(ForeignKey("reservations.id"))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reservation: Mapped["Reservation"] = relationship()
+
+
+class ServiceRequest(Base):
+    __tablename__ = "service_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reservation_id: Mapped[int] = mapped_column(ForeignKey("reservations.id"))
+    kind: Mapped[str] = mapped_column(String(20))          # housekeeping | maintenance | late_checkout | other
+    message: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(12), default="open")   # open | in_progress | done | cancelled
+    source: Mapped[str] = mapped_column(String(12), default="guest_app")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    handled_by: Mapped[str | None] = mapped_column(String(60))
+    reservation: Mapped["Reservation"] = relationship()

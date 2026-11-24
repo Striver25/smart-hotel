@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block body %}
+{% if not in_house %}<div class="card"><h2>We look forward to welcoming you</h2><p class="muted">Your room, Wi-Fi and ordering open here as soon as you check in at the front desk. Check-in from 14:00.</p></div>{% endif %}
+{% if wifi %}<div class="card"><h2>Wi-Fi</h2><div class="row"><span class="muted">Network</span><b>ZumaRock-Guest</b></div>
+<div class="row"><span class="muted">User</span><span class="code">{{ wifi.username }}</span></div><div class="row"><span class="muted">Password</span><span class="code">{{ wifi.password }}</span></div>
+<p class="muted">Up to the device limit for your room. Valid until check-out.</p></div>{% endif %}
+<div class="tiles">
+<a class="tile" href="/g/{{ token }}/dine"><b>Room service</b><span>Order to your room</span></a>
+<a class="tile" href="/g/{{ token }}/bill"><b>My bill</b><span>Live charges and payments</span></a>
+<a class="tile" href="/g/{{ token }}/book"><b>Spa and golf</b><span>Book a time</span></a>
+<a class="tile" href="/g/{{ token }}/help"><b>Requests</b><span>{{ open_req ~ ' open' if open_req else 'Towels, repairs, late check-out' }}</span></a></div>
+{% if in_house %}<div class="card" style="margin-top:12px"><h2>Gym</h2><p>Free for hotel guests. Show this screen at the gym desk.</p>
+<div class="row"><span class="muted">Guest</span><b>{{ r.guest.full_name }}</b></div><div class="row"><span class="muted">Room</span><b>{{ r.room.number }}</b></div></div>{% endif %}
+{% if bookings.spa or bookings.golf %}<div class="card"><h2>Your bookings</h2>
+{% for a in bookings.spa %}<div class="row"><span>{{ a.treatment.name }}</span><span class="muted">{{ a.starts_at.strftime('%a %d %b %H:%M') }}</span></div>{% endfor %}
+{% for t in bookings.golf %}<div class="row"><span>Golf, {{ t.players }} × {{ t.holes }} holes</span><span class="muted">{{ t.play_date.strftime('%a %d %b') }} {{ t.start.strftime('%H:%M') }}</span></div>{% endfor %}</div>{% endif %}
+<div class="card"><h2>Good to know</h2><div class="row"><span class="muted">Check-out</span><b>12:00, {{ r.departure.strftime('%a %d %b') }}</b></div>
+<div class="row"><span class="muted">Rock View Restaurant</span><span>06:30 – 22:30</span></div><div class="row"><span class="muted">Clubhouse Bar</span><span>11:00 – 00:00</span></div>
+<div class="row"><span class="muted">Spa</span><span>09:00 – 20:00</span></div><div class="row"><span class="muted">Golf</span><span>first tee 06:30</span></div>
+{% if desk_whatsapp %}<a class="btn ghost" href="https://wa.me/{{ desk_whatsapp|replace('+','') }}">WhatsApp the front desk</a>{% endif %}</div>
+{% endblock %}

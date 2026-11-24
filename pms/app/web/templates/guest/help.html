@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Requests{% endblock %}{% block heading %}How can we help?{% endblock %}{% block body %}
+{% if in_house %}<form method="post" action="/g/{{ token }}/request" class="card"><h2>New request</h2>
+<label for="k">What do you need?</label><select id="k" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+<label for="m">Details</label><textarea id="m" name="message" rows="3" maxlength="500" placeholder="e.g. two extra towels, the AC is noisy, check out at 14:00"></textarea>
+<button>Send request</button></form>{% else %}<div class="card"><p class="muted">Requests open here after check-in.</p></div>{% endif %}
+{% if reqs %}<div class="card"><h2>Your requests</h2>{% for q in reqs %}<div class="row"><span>{{ kinds[q.kind] }}<br><span class="muted">{{ q.message }}</span></span>
+<span class="tag {{ 'ok' if q.status == 'done' }}">{{ q.status.replace('_',' ') }}</span></div>{% endfor %}</div>{% endif %}
+<div class="card"><h2>Urgent?</h2><p class="muted">Dial 0 from your room phone or come to the front desk, open 24 hours.</p>
+{% if desk_whatsapp %}<a class="btn ghost" href="https://wa.me/{{ desk_whatsapp|replace('+','') }}">WhatsApp the front desk</a>{% endif %}</div>
+{% endblock %}
