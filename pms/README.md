@@ -31,6 +31,11 @@ Needs Python 3.11 or newer. Run one command per line (Windows PowerShell 5.1 doe
     pip install -r requirements.txt -r ../zuma-connect/requirements.txt
     python scripts/demo.py
 
+To test from phones and other PCs on the same network, start it with `python scripts/demo.py --lan`. It prints the
+staff address, the guest app link and a QR code to scan; QR codes in the app then use this PC's network address.
+If the automatic address is wrong, add `--ip 192.168.x.y`. Windows may ask to allow Python through the firewall:
+choose **Private networks**.
+
 Open http://127.0.0.1:8000 · users `admin`, `manager`, `desk`, `finance`, `waiter`, `sales`, `hk` · password `demo-password` · Ctrl+C to stop.
 `tzdata` is in the requirements because Windows has no built-in time-zone database.
 

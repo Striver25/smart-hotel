@@ -51,6 +51,14 @@ guest.zumarock.local {
 }
 ```
 
+## Testing on the office network (before the guest VLAN is set up)
+
+1. On the PMS PC: `python pms\scripts\demo.py --lan` (allow Python on **Private networks** if Windows asks).
+2. Connect a phone to the same office Wi-Fi and scan the QR code printed in the console, or open a booking page on the
+   PC and scan the guest app QR there.
+3. QR 1 (Wi-Fi) on the guest card points at the simulated hotspot in the demo, so only QR 2 opens on a phone until the
+   real MikroTik is connected.
+
 ## To verify in the lab (stage 7)
 
 - The installed hotspot login page honours `dst` after an HTTP-PAP login on iPhone and Android captive portals.

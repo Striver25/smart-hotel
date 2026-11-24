@@ -1,7 +1,13 @@
 """Run the PMS locally with demo data and a simulated MikroTik router (no hardware needed).
 
-    cd pms && python scripts/demo.py          # then open http://127.0.0.1:8000  (desk / demo-password)
+    python scripts/demo.py                    # this PC only: http://127.0.0.1:8000
+    python scripts/demo.py --lan              # whole local network, so phones can scan the guest app QR
+    python scripts/demo.py --lan --port 8080  # another port
+
+Users: admin, manager, desk, finance, waiter, sales, hk - password: demo-password.
 """
+import argparse
+import socket
 import sys
 import tempfile
 from datetime import timedelta
@@ -27,13 +33,32 @@ from app.services.frontdesk import FrontDesk                   # noqa: E402
 from app.services.wifi import WifiGateway                      # noqa: E402
 from sqlalchemy import select                                  # noqa: E402
 
+ap = argparse.ArgumentParser(description="Zuma Rock PMS demo")
+ap.add_argument("--lan", action="store_true", help="listen on the local network so phones and other PCs can connect")
+ap.add_argument("--port", type=int, default=8000)
+ap.add_argument("--ip", help="this PC's address on the network, if the automatic guess is wrong")
+args, _ = ap.parse_known_args()
+
+
+def lan_ip() -> str:
+    """The address other devices use to reach this PC (no traffic is sent)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sk:
+            sk.connect(("10.255.255.255", 1))
+            return sk.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+
+
+HOST = "0.0.0.0" if args.lan else "127.0.0.1"
+PUBLIC = f"http://{(args.ip or lan_ip()) if args.lan else '127.0.0.1'}:{args.port}"
 tmp = Path(tempfile.mkdtemp())
 router = MockRouter()
 zs = ZcSettings(router_url="https://sim", router_password="secret", webhook_secret="demo", staff_api_key="demo",
                 db_path=str(tmp / "zc.db"))
 zc = create_zc(zs, router=RouterOSClient(zs.router_url, zs.router_user, "secret", transport=router.transport()),
                notifier=LogNotifier())
-s = Settings(database_url=f"sqlite:///{tmp / 'pms.db'}", secret_key="demo", secure_cookies=False,
+s = Settings(database_url=f"sqlite:///{tmp / 'pms.db'}", secret_key="demo", secure_cookies=False, guest_app_url=PUBLIC,
              wifi_url="http://zc", wifi_webhook_secret="demo", wifi_staff_key="demo")
 wifi = WifiGateway(s, client=TestClient(zc, base_url="http://zc"))
 app = create_app(s, wifi=wifi)
@@ -132,9 +157,25 @@ with app.state.Session() as db:
     links = {x.code: create_link(db, x, "desk").token for x in house}
     GuestApp(db, house[0]).request("housekeeping", "Two extra towels and a bathrobe, please")
     GuestApp(db, house[1]).request("maintenance", "The AC is making a rattling noise")
-    print("Guest app (in-house guest):", f"http://127.0.0.1:8000/g/{links[house[0].code]}")
+    GUEST_LINK = f"{PUBLIC}/g/{links[house[0].code]}"
 
 if __name__ == "__main__":
-    print("Printed slips are saved under", tmp / "print-out")
-    print("Open http://127.0.0.1:8000  users: admin, manager, desk, finance, waiter, sales, hk  password: demo-password")
-    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+    print()
+    print("  Zuma Rock PMS demo")
+    print(f"  Staff:       {PUBLIC}   (admin, manager, desk, finance, waiter, sales, hk / demo-password)")
+    print(f"  Guest app:   {GUEST_LINK}")
+    print(f"  Slips saved: {tmp / 'print-out'}")
+    if args.lan:
+        print()
+        print("  Scan with a phone on the same Wi-Fi to open the guest app:")
+        import segno
+        try:
+            segno.make(GUEST_LINK, error="l").terminal(compact=True)
+        except UnicodeEncodeError:
+            print("  (this console cannot draw the QR; open the booking page of Grace Eze and scan it there)")
+        print()
+        print("  Phone cannot connect? Allow the port in Windows Firewall (PowerShell as administrator):")
+        print(f"  New-NetFirewallRule -DisplayName 'Zuma PMS test' -Direction Inbound -Protocol TCP -LocalPort {args.port} -Action Allow -Profile Private")
+        print("  Demo passwords are public: use --lan only on a trusted network, and stop it with Ctrl+C after testing.")
+    print()
+    uvicorn.run(app, host=HOST, port=args.port, log_level="warning")
