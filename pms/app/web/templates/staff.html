@@ -12,7 +12,7 @@
 <div><label for="rl">Role</label><select id="rl" name="role">{% for r in roles %}<option value="{{ r.value }}" {{ 'selected' if r.value == 'front_desk' }}>{{ r.value.replace('_',' ') }}</option>{% endfor %}</select></div>
 <div><label for="pw">First password (10+ characters)</label><input id="pw" type="password" name="password" required autocomplete="new-password"></div></div><button>Create account</button></form>
 <section class="panel"><h2>What each role can open</h2><table><tr><th>Role</th><th>Pages</th></tr>
-<tr><td>admin, manager</td><td>Everything; managers cannot create or change admins</td></tr><tr><td>front desk</td><td>Today, reservations, rooms, restaurant & bar, golf, spa, events, Wi-Fi</td></tr>
+<tr><td>admin, manager</td><td>Everything, including printers and POS integrations; managers cannot create or change admins</td></tr><tr><td>front desk</td><td>Today, reservations, rooms, restaurant & bar, golf, spa, events, Wi-Fi</td></tr>
 <tr><td>finance</td><td>Today, reservations (payments), reports</td></tr><tr><td>housekeeping</td><td>Rooms</td></tr>
-<tr><td>outlet</td><td>Restaurant & bar, golf, spa</td></tr><tr><td>sales</td><td>Events</td></tr></table></section>
+<tr><td>outlet</td><td>Restaurant & bar, golf, spa, gym</td></tr><tr><td>sales</td><td>Events</td></tr></table></section>
 {% endblock %}

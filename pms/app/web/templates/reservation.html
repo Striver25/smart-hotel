@@ -43,10 +43,12 @@
 {% if r.status.value == 'checked_in' and wifi_enabled %}<section class="panel"><h2>Guest Wi-Fi</h2>
 {% if wifi %}<div class="wifi"><div>Network <b>ZumaRock-Guest</b><br>User <code>{{ wifi.username }}</code><br>Password <code>{{ wifi.password }}</code></div>
 <div class="actions"><a class="btn" target="_blank" href="/reservations/{{ r.id }}/wifi-card?print=1">Print Wi-Fi card</a>
-<a class="btn ghost" target="_blank" href="/reservations/{{ r.id }}/wifi-card">Show QR</a></div></div>
+<a class="btn ghost" target="_blank" href="/reservations/{{ r.id }}/wifi-card">Show QR</a>
+<form method="post" action="/reservations/{{ r.id }}/print-wifi"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Thermal print</button></form></div></div>
 {% else %}<p class="muted">No active Wi-Fi code. Issue one from the Wi-Fi page if the service was down at check-in.</p>{% endif %}</section>{% endif %}
 
-<section class="panel"><h2>Folio</h2><table><tr><th>Date</th><th>Type</th><th>Description</th><th class="hide">By</th><th class="num">Amount</th></tr>
+<section class="panel"><div class="actions" style="justify-content:space-between"><h2>Folio</h2>
+<form method="post" action="/reservations/{{ r.id }}/print-bill"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Print bill</button></form></div><table><tr><th>Date</th><th>Type</th><th>Description</th><th class="hide">By</th><th class="num">Amount</th></tr>
 {% for l in r.folio %}<tr><td>{{ (l.service_date or l.posted_at).strftime('%d %b') }}</td><td>{{ l.kind }}</td><td>{{ l.description }}{{ ' · ' ~ l.method if l.method }}</td><td class="hide">{{ l.posted_by }}</td><td class="num">{{ l.amount_kobo|naira }}</td></tr>
 {% else %}<tr><td colspan="5" class="muted">No entries yet.</td></tr>{% endfor %}
 <tr><th colspan="4">Balance (positive = guest owes)</th><th class="num">{{ r.balance_kobo|naira }}</th></tr></table>
@@ -54,7 +56,8 @@
 <form method="post" action="/reservations/{{ r.id }}/payment"><input type="hidden" name="csrf" value="{{ csrf }}"><h2 style="font-size:15px">Take payment</h2>
 <div class="row"><div><label for="pk">Type</label><select id="pk" name="kind">{% if r.status.value != 'checked_in' %}<option value="deposit">Deposit (confirms booking)</option>{% endif %}<option value="payment">Payment</option><option value="refund">Refund</option></select></div>
 <div><label for="pa">Amount (₦)</label><input id="pa" name="amount" inputmode="decimal" required value="{{ '%.2f'|format(due / 100) if due and due > 0 else '' }}"></div>
-<div><label for="pm">Method</label><select id="pm" name="method">{% for m in ['card','transfer','paystack','cash','city_ledger'] %}<option>{{ m }}</option>{% endfor %}</select></div></div>
+<div><label for="pm">Method</label><select id="pm" name="method">{% for m in ['card','transfer','paystack','cash','city_ledger'] %}<option>{{ m }}</option>{% endfor %}</select></div>
+<div><label for="tr">Card terminal ref</label><input id="tr" name="terminal_ref" placeholder="approval code"></div></div>
 <button>Record</button></form>
 {% if r.status.value in ('confirmed','checked_in') %}<form method="post" action="/reservations/{{ r.id }}/charge"><input type="hidden" name="csrf" value="{{ csrf }}"><h2 style="font-size:15px">Post charge</h2>
 <div class="row"><div><label for="ck">Outlet</label><select id="ck" name="kind">{% for k in charge_kinds %}<option>{{ k }}</option>{% endfor %}</select></div>

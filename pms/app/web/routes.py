@@ -18,10 +18,11 @@ from ..services.frontdesk import CHARGE_KINDS, FrontDesk, FrontDeskError
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 templates.env.filters["naira"] = naira
+templates.env.filters["local"] = lambda dt: (dt if dt.tzinfo else dt.replace(tzinfo=__import__("datetime").timezone.utc)).astimezone(__import__("app.config", fromlist=["Settings"]).Settings().timezone)
 templates.env.filters["naira0"] = lambda k: naira(k).rsplit(".", 1)[0]
 templates.env.globals["RoomStatus"] = RoomStatus
 templates.env.globals["ResStatus"] = ResStatus
-router = APIRouter()
+router = APIRouter(include_in_schema=False)
 
 DESK = {Role.ADMIN, Role.MANAGER, Role.FRONT_DESK}
 MONEY = DESK | {Role.FINANCE}
@@ -221,7 +222,10 @@ def _action(request: Request, res_id: int, db, user, fn, ok: str):
 
 @router.post("/reservations/{res_id}/payment", dependencies=[Depends(csrf)])
 def payment(request: Request, res_id: int, amount: str = Form(...), method: str = Form(...),
-            kind: str = Form("payment"), note: str = Form(""), db=Depends(db_session), user=Depends(allow(MONEY))):
+            kind: str = Form("payment"), note: str = Form(""), terminal_ref: str = Form(""), db=Depends(db_session),
+            user=Depends(allow(MONEY))):
+    if terminal_ref.strip() and method == "card":
+        note = f"{note or kind.capitalize()} \u00b7 terminal ref {terminal_ref.strip()[:30]}"
     out = _action(request, res_id, db, user,
                   lambda fd, r: fd.record_payment(r, to_kobo(amount), method, kind, note),
                   "{r.code}: " + kind + " recorded")
@@ -290,6 +294,11 @@ def checkout(request: Request, res_id: int, db=Depends(db_session), user=Depends
     if isinstance(out, RedirectResponse):
         return out
     wifi_flash(request, out[0], "Wi-Fi access removed")
+    from ..printing import documents as docs
+    from .extras import now, print_slip
+    r = out[1]
+    print_slip(request, db, user, "frontdesk", "folio", f"Final bill {r.code}",
+               lambda w: docs.folio(r, w, now(request), "FINAL BILL"), quiet_if_none=True)
     return back(f"/reservations/{res_id}")
 
 

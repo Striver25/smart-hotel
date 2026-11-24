@@ -13,8 +13,12 @@ In-house property management system for Zuma Rock Resort.
 | Reports | Daily occupancy, ADR, RevPAR, revenue by outlet, money received by method, cash-up by staff, CSV |
 | Staff | Add staff, roles, deactivate, reset passwords; everyone can change their own password |
 | Wi-Fi | Codes at check-in via Zuma Connect; day passes for visitors |
+| Gym | Plans, members, renewals, day passes, free access for in-house guests, visit log |
+| Printers | ESC/POS network receipt printers: bills, receipts, kitchen tickets, Wi-Fi cards with QR, cash-up, cash drawer |
+| POS interface | API for external tills: guest lookup, room charges, paid sales with card-terminal ref, voids (`/api/docs`) |
 
-Roles: admin, manager, front_desk, finance, housekeeping, outlet (restaurant/bar/golf/spa), sales (events).
+Roles: admin, manager, front_desk, finance, housekeeping, outlet (restaurant/bar/golf/spa/gym), sales (events).
+See `../docs/PROJECT-STAGES.md` for the plan and `../docs/POS-INTERFACE.md` for till vendors.
 Menus, prices, golf fees, spa list and venues in `app/seed.py` / `app/services/leisure.py` are placeholders.
 
 ## Try it (no router needed)

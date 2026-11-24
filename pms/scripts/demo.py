@@ -105,6 +105,31 @@ with app.state.Session() as db:
     ev.payment(e, 1_500_000_00, "transfer")
     ev.block_rooms(e, fd, rt["standard"].id, 4, today + timedelta(days=3), today + timedelta(days=5))
 
+    # Gym members, printers (saved to files so no hardware is needed), and one POS integration.
+    from app.models import GymPlan
+    from app.printing.service import PrintService
+    from app.services.gym import Gym
+    from app.services.integrations import create_client
+    gym = Gym(db, "waiter")
+    plans = {p.days: p for p in db.scalars(select(GymPlan))}
+    m1 = gym.join(full_name="Kemi Adebayo", phone="+2348031112222", email=None, plan_id=plans[30].id,
+                  starts=today - timedelta(days=12), method="card", business_date=today)
+    gym.join(full_name="Yusuf Garba", phone="+2348033334444", email=None, plan_id=plans[365].id,
+             starts=today - timedelta(days=100), method="transfer", business_date=today)
+    old = gym.join(full_name="Bola Johnson", phone=None, email=None, plan_id=plans[30].id,
+                   starts=today - timedelta(days=45), method="cash", business_date=today)
+    gym.check_in_member(m1.id, today)
+    gym.check_in_guest(house[0].id, today)
+    gym.day_pass("Golf visitor", "cash", today)
+    ps = PrintService(db, "admin")
+    for name, station in [("Front desk Epson TM-T20III", "frontdesk"), ("Restaurant cashier", "restaurant"),
+                          ("Kitchen printer", "restaurant-kitchen"), ("Clubhouse bar", "bar"), ("Gym desk 58 mm", "gym")]:
+        ps.save_printer(name=name, station=station, connection="file", host=None, port=9100,
+                        path=str(tmp / "print-out" / station), width=32 if station == "gym" else 48,
+                        cash_drawer=station in ("restaurant", "bar"))
+    create_client(db, "admin", "Poolside bar till", "bar")
+
 if __name__ == "__main__":
+    print("Printed slips are saved under", tmp / "print-out")
     print("Open http://127.0.0.1:8000  users: admin, manager, desk, finance, waiter, sales, hk  password: demo-password")
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")

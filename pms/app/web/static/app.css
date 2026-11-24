@@ -58,3 +58,4 @@ details summary{cursor:pointer;list-style:none}details[open]{min-width:260px}
 .kpi b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cap{text-transform:capitalize}
 button:disabled{opacity:.45;cursor:not-allowed}
+.actions > div[style*="flex"] input,.actions > div[style*="flex"] select{width:100%}

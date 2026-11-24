@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}Printers & POS{% endblock %}{% block body %}
+<h1>Printers & POS integrations</h1>
+<section class="panel"><h2>Thermal printers</h2>
+<p class="muted">Any ESC/POS receipt printer with a network port (Epson TM-T20/T88, Xprinter, Rongta, Bixolon…). Give each a fixed IP and add it here. The <b>station</b> decides what it prints: <code>frontdesk</code> (bills, Wi-Fi cards, cash-up), an outlet code such as <code>restaurant</code> or <code>bar</code> (bills and receipts), <code>restaurant-kitchen</code> or <code>bar-kitchen</code> (order tickets), <code>golf</code>, <code>spa</code>, <code>gym</code>.</p>
+{% if printers %}<table><tr><th>Station</th><th>Name</th><th>Connection</th><th>Paper</th><th>Drawer</th><th></th></tr>
+{% for p in printers %}<tr><td><code>{{ p.station }}</code></td><td>{{ p.name }}</td><td>{{ p.host ~ ':' ~ p.port if p.connection == 'network' else 'file: ' ~ p.path }}</td><td>{{ '80 mm' if p.width >= 42 else '58 mm' }}</td><td>{{ 'yes' if p.cash_drawer else '—' }}</td>
+<td class="right"><form method="post" action="/printers/{{ p.station }}/test"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Test print</button></form></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No printers yet.</p>{% endif %}
+<form method="post" action="/printers/save" style="margin-top:16px"><input type="hidden" name="csrf" value="{{ csrf }}"><h2 style="font-size:15px">Add or update a printer</h2>
+<div class="row"><div><label for="pn">Name</label><input id="pn" name="name" placeholder="Front desk Epson TM-T20III" required></div>
+<div><label for="ps">Station</label><input id="ps" name="station" list="stations" required><datalist id="stations">{% for s in ['frontdesk','restaurant','restaurant-kitchen','bar','bar-kitchen','golf','spa','gym'] %}<option value="{{ s }}">{% endfor %}</datalist></div>
+<div><label for="pc">Connection</label><select id="pc" name="connection"><option value="network">Network (TCP 9100)</option><option value="file">File (testing)</option></select></div></div>
+<div class="row"><div><label for="ph">IP address</label><input id="ph" name="host" placeholder="10.10.40.21"></div><div><label for="pp">Port</label><input id="pp" type="number" name="port" value="9100"></div>
+<div><label for="pw">Paper</label><select id="pw" name="width"><option value="48">80 mm (48 characters)</option><option value="32">58 mm (32 characters)</option></select></div>
+<div><label for="pd">Cash drawer attached</label><select id="pd" name="cash_drawer"><option value="">No</option><option value="1">Yes</option></select></div>
+<div><label for="pf">Folder (file only)</label><input id="pf" name="path"></div></div>
+<p class="muted">Saving a station that already exists replaces its settings only if you edit that printer; otherwise you get a clash warning.</p><button>Save printer</button></form></section>
+
+<section class="panel"><h2>Recent print jobs</h2>{% if jobs %}<table><tr><th>#</th><th>Printer</th><th>What</th><th class="hide">By</th><th>Status</th><th></th></tr>
+{% for j in jobs %}<tr><td>{{ j.id }}</td><td>{{ j.printer.name }}</td><td>{{ j.kind }} · {{ j.title }}</td><td class="hide">{{ j.created_by }}</td>
+<td><span class="tag {{ 'confirmed' if j.status == 'printed' else 'cancelled' }}">{{ j.status }}</span>{% if j.error %}<br><small class="muted">{{ j.error }}</small>{% endif %}</td>
+<td class="right nw"><a class="btn ghost small" target="_blank" href="/printers/jobs/{{ j.id }}/preview">Preview</a>
+<form class="inline" method="post" action="/printers/jobs/{{ j.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">{{ 'Reprint' if j.status == 'printed' else 'Retry' }}</button></form></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Nothing printed yet.</p>{% endif %}</section>
+
+<section class="panel" id="integrations"><h2>External POS systems</h2>
+<p class="muted">Lets another till (restaurant POS software, a card-terminal app) look up in-house guests and post room charges or paid sales into the PMS. Developer reference: <a href="/api/docs" target="_blank">/api/docs</a>.</p>
+{% if new_key %}<div class="flash warn"><b>API key for {{ new_key.name }}</b> (copy it now; it is not shown again):<br><code style="word-break:break-all">{{ new_key.key }}</code></div>{% endif %}
+{% if clients %}<table><tr><th>System</th><th>Sales count as</th><th>Key starts</th><th>Last used</th><th></th></tr>
+{% for c in clients %}<tr><td>{{ c.name }}</td><td>{{ c.outlet }}</td><td><code>zr_{{ c.key_prefix }}_…</code></td><td>{{ c.last_used_at.strftime('%d %b %H:%M') if c.last_used_at else 'never' }}</td>
+<td class="right"><form method="post" action="/integrations/{{ c.id }}/active"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="active" value="{{ '0' if c.active else '1' }}"><button class="small {{ 'ghost' if c.active else '' }}">{{ 'Disable' if c.active else 'Enable' }}</button></form></td></tr>{% endfor %}</table>{% endif %}
+<form method="post" action="/integrations/new" class="actions" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div><label for="in">System name</label><input id="in" name="name" placeholder="Poolside bar till"></div>
+<div><label for="io">Its sales count as</label><select id="io" name="outlet">{% for o in outlets %}<option>{{ o }}</option>{% endfor %}</select></div><button>Create API key</button></form></section>
+{% endblock %}

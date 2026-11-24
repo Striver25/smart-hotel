@@ -72,18 +72,28 @@ class Pos:
                              detail=f"{line.qty} x {line.name}"))
         self.db.commit()
 
-    def settle(self, o: PosOrder, method: str, business_date: date, reservation_id: int | None = None) -> None:
+    def settle(self, o: PosOrder, method: str, business_date: date, reservation_id: int | None = None,
+               terminal_ref: str | None = None) -> None:
         self._editable(o)
         if not o.lines:
             raise PosError("Order is empty")
         try:
             settle(self.db, actor=self.actor, outlet=o.outlet.kind, amount_kobo=o.total_kobo,
                    description=f"{o.outlet.name} · {o.label}", reference=o.number, method=method,
-                   business_date=business_date, reservation_id=reservation_id)
+                   business_date=business_date, reservation_id=reservation_id,
+                   terminal_ref=terminal_ref)
         except BillingError as e:
             raise PosError(str(e)) from e
         o.status, o.settlement, o.closed_at = "settled", method, datetime.now(timezone.utc)
         o.reservation_id = reservation_id if method == "room" else None
+        self.db.commit()
+
+    def unsent(self, o: PosOrder) -> list[tuple[int, str, str | None]]:
+        return [(l.qty - l.sent_qty, l.name, l.note) for l in o.lines if l.qty > l.sent_qty]
+
+    def mark_sent(self, o: PosOrder) -> None:
+        for l in o.lines:
+            l.sent_qty = l.qty
         self.db.commit()
 
     def void(self, o: PosOrder, reason: str) -> None:

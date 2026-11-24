@@ -11,7 +11,10 @@
 <td class="right">{% if o.status == 'open' %}<form method="post" action="/pos/orders/{{ o.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="line_id" value="{{ l.id }}"><button class="small ghost" aria-label="Remove {{ l.name }}">×</button></form>{% endif %}</td></tr>
 {% else %}<tr><td colspan="4" class="muted">Tap menu items to add them.</td></tr>{% endfor %}
 <tr><th colspan="2">Total</th><th class="num">{{ o.total_kobo|naira }}</th><th></th></tr></table>
-{% if o.status == 'open' and o.lines %}<div style="margin-top:16px">{% with action='/pos/orders/' ~ o.id ~ '/settle', default_res=None, label='Settle ' ~ (o.total_kobo|naira) %}{% include "_settle.html" %}{% endwith %}</div>{% endif %}
+{% if o.status == 'open' and o.lines %}<div class="actions" style="margin-top:12px">
+<form method="post" action="/pos/orders/{{ o.id }}/kitchen"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Send to {{ 'kitchen' if o.outlet.kind == 'restaurant' else 'bar' }}{% set n = o.lines|sum(attribute='qty') - o.lines|sum(attribute='sent_qty') %}{{ ' (' ~ n ~ ' new)' if n > 0 }}</button></form>
+<form method="post" action="/pos/orders/{{ o.id }}/bill"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Print bill</button></form></div>
+<div style="margin-top:16px">{% with action='/pos/orders/' ~ o.id ~ '/settle', default_res=None, label='Settle ' ~ (o.total_kobo|naira) %}{% include "_settle.html" %}{% endwith %}</div>{% endif %}
 {% if o.status == 'open' %}<form method="post" action="/pos/orders/{{ o.id }}/void" class="actions" style="margin-top:16px"><input type="hidden" name="csrf" value="{{ csrf }}">
 <div style="flex:1"><label for="vr">Void reason</label><input id="vr" name="reason"></div><button class="danger small">Void order</button></form>{% endif %}
 </section></div>{% endblock %}

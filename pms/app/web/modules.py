@@ -19,7 +19,7 @@ from ..services.pos import Pos, PosError
 from ..services.staff import StaffAdmin, StaffError, change_own_password
 from .routes import back, csrf, current_user, db_session, desk, flash, render, today, allow
 
-router = APIRouter()
+router = APIRouter(include_in_schema=False)
 MANAGERS = {Role.ADMIN, Role.MANAGER}
 OUTLETS = MANAGERS | {Role.FRONT_DESK, Role.OUTLET}
 EVENTS = MANAGERS | {Role.SALES, Role.FRONT_DESK}
@@ -42,6 +42,15 @@ def _or_404(obj):
     if obj is None:
         raise HTTPException(404)
     return obj
+
+
+def _receipt(request, db, user, station, title, ref, lines, method, reservation):
+    from .extras import now, print_slip
+    from ..printing import documents as docs
+    room = reservation.room.number if reservation is not None and reservation.room else None
+    print_slip(request, db, user, station, "receipt", f"Receipt {ref}",
+               lambda w: docs.sale_receipt(title, ref, lines, method, user.username, w, now(request), room),
+               quiet_if_none=True)
 
 
 def _res_id(v: str) -> int | None:
@@ -94,15 +103,20 @@ def pos_remove(request: Request, order_id: int, line_id: int = Form(...), db=Dep
 
 @router.post("/pos/orders/{order_id}/settle", dependencies=[Depends(csrf)])
 def pos_settle(request: Request, order_id: int, method: str = Form(...), reservation_id: str = Form(""),
-               db=Depends(db_session), user=Depends(allow(OUTLETS))):
+               terminal_ref: str = Form(""), db=Depends(db_session), user=Depends(allow(OUTLETS))):
+    from .extras import now, print_slip
+    from ..printing import documents as docs
     p = Pos(db, user.username)
     o = p.get(order_id)
     try:
-        p.settle(o, method, today(request), _res_id(reservation_id))
+        p.settle(o, method, today(request), _res_id(reservation_id), terminal_ref or None)
     except PosError as e:
         flash(request, str(e), "error")
         return back(f"/pos/orders/{order_id}")
     flash(request, f"{o.number} settled ({'room charge' if method == 'room' else method})")
+    room = o.reservation.room.number if o.reservation and o.reservation.room else None
+    print_slip(request, db, user, o.outlet.code, "receipt", f"Receipt {o.number}",
+               lambda w: docs.pos_receipt(o, w, now(request), room), quiet_if_none=True)
     return back(f"/pos?outlet={o.outlet_id}")
 
 
@@ -143,8 +157,12 @@ def golf_book(request: Request, play_date: date = Form(...), start: str = Form(.
 def golf_checkin(request: Request, tee_id: int, method: str = Form(...), reservation_id: str = Form(""),
                  db=Depends(db_session), user=Depends(allow(OUTLETS))):
     t = _or_404(db.get(TeeTime, tee_id))
-    return _try(request, lambda: Golf(db, user.username).check_in(t, method, today(request), _res_id(reservation_id)),
+    resp = _try(request, lambda: Golf(db, user.username).check_in(t, method, today(request), _res_id(reservation_id)),
                 f"{t.number}: players checked in, fees settled", f"/golf?d={t.play_date}")
+    if t.status == "checked_in":
+        _receipt(request, db, user, "golf", "GOLF", t.number, [(f"Green fees {t.players} x {t.holes} holes", t.fee_kobo)],
+                 method, t.reservation)
+    return resp
 
 
 @router.post("/golf/{tee_id}/cancel", dependencies=[Depends(csrf)])
@@ -177,8 +195,11 @@ def spa_book(request: Request, day: date = Form(...), start: str = Form(...), tr
 def spa_complete(request: Request, appt_id: int, method: str = Form(...), reservation_id: str = Form(""),
                  db=Depends(db_session), user=Depends(allow(OUTLETS))):
     a = _or_404(db.get(SpaAppointment, appt_id))
-    return _try(request, lambda: Spa(db, user.username).complete(a, method, today(request), _res_id(reservation_id)),
+    resp = _try(request, lambda: Spa(db, user.username).complete(a, method, today(request), _res_id(reservation_id)),
                 f"{a.number} completed and settled", f"/spa?d={a.starts_at.date()}")
+    if a.status == "completed":
+        _receipt(request, db, user, "spa", "SPA", a.number, [(a.treatment.name, a.price_kobo)], method, a.reservation)
+    return resp
 
 
 @router.post("/spa/{appt_id}/cancel", dependencies=[Depends(csrf)])

@@ -4,7 +4,7 @@ from __future__ import annotations
 import enum
 from datetime import date, datetime, timezone
 
-from sqlalchemy import (Boolean, Date, DateTime, Enum, ForeignKey, Integer, String, Text, Time,
+from sqlalchemy import (Boolean, Date, DateTime, Enum, ForeignKey, Integer, LargeBinary, String, Text, Time,
                         UniqueConstraint)
 from datetime import time
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -238,6 +238,7 @@ class PosLine(Base):
     qty: Mapped[int] = mapped_column(Integer)
     unit_price_kobo: Mapped[int] = mapped_column(Integer)
     note: Mapped[str | None] = mapped_column(String(120))
+    sent_qty: Mapped[int] = mapped_column(Integer, default=0)    # already printed on a kitchen ticket
     order: Mapped[PosOrder] = relationship(back_populates="lines")
 
 
@@ -355,3 +356,93 @@ class EventLine(Base):
     posted_by: Mapped[str] = mapped_column(String(60))
     posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     event: Mapped[Event] = relationship(back_populates="lines")
+
+
+# --- Gym ------------------------------------------------------------------------------
+class GymPlan(Base):
+    __tablename__ = "gym_plans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    days: Mapped[int] = mapped_column(Integer)                   # 1 = day pass, 30 = monthly ...
+    price_kobo: Mapped[int] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class GymMember(Base):
+    __tablename__ = "gym_members"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(120))
+    plan_id: Mapped[int] = mapped_column(ForeignKey("gym_plans.id"))
+    starts: Mapped[date] = mapped_column(Date)
+    expires: Mapped[date] = mapped_column(Date)                  # last valid day, inclusive
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    plan: Mapped[GymPlan] = relationship()
+
+    @property
+    def number(self) -> str:
+        return f"GYM-{self.id:05d}"
+
+
+class GymVisit(Base):
+    __tablename__ = "gym_visits"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    business_date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(12))                # member | hotel_guest | day_pass
+    name: Mapped[str] = mapped_column(String(80))
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("gym_members.id"))
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
+    checked_in_by: Mapped[str] = mapped_column(String(60))
+
+
+# --- Thermal printers -------------------------------------------------------------------
+class Printer(Base):
+    """An ESC/POS receipt printer. 'station' says what it prints for: frontdesk, restaurant,
+    restaurant-kitchen, bar, golf, spa, gym ..."""
+    __tablename__ = "printers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    station: Mapped[str] = mapped_column(String(40), unique=True)
+    connection: Mapped[str] = mapped_column(String(10), default="network")   # network | file
+    host: Mapped[str | None] = mapped_column(String(80))         # IP of a network printer
+    port: Mapped[int] = mapped_column(Integer, default=9100)
+    path: Mapped[str | None] = mapped_column(String(200))        # folder, for connection=file
+    width: Mapped[int] = mapped_column(Integer, default=48)      # characters per line: 48 (80 mm) or 32 (58 mm)
+    cash_drawer: Mapped[bool] = mapped_column(Boolean, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class PrintJob(Base):
+    __tablename__ = "print_jobs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    printer_id: Mapped[int] = mapped_column(ForeignKey("printers.id"))
+    kind: Mapped[str] = mapped_column(String(20))                # receipt, kitchen, bill, folio, wifi, cashup, test
+    title: Mapped[str] = mapped_column(String(120))
+    payload: Mapped[bytes] = mapped_column(LargeBinary)
+    preview: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="queued")   # queued | printed | failed
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(String(300))
+    created_by: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    printed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    printer: Mapped[Printer] = relationship()
+
+
+# --- External POS interface ------------------------------------------------------------
+class ApiClient(Base):
+    """A third-party system (outlet POS, card terminal software) allowed to use the POS interface API."""
+    __tablename__ = "api_clients"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    outlet: Mapped[str] = mapped_column(String(20))              # ledger outlet its sales count under
+    key_prefix: Mapped[str] = mapped_column(String(12), unique=True)
+    key_hash: Mapped[str] = mapped_column(String(128))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

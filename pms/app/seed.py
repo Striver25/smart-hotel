@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 from .config import Settings
 from .db import make_engine, make_session_factory
-from .models import Block, MenuItem, Outlet, Role, Room, RoomType, StaffUser, Therapist, Treatment, Venue
+from .models import Block, GymPlan, MenuItem, Outlet, Role, Room, RoomType, StaffUser, Therapist, Treatment, Venue
 from .security import hash_password
 
 ROOM_TYPES = [  # code, name, rate in naira (placeholder), max guests
@@ -59,6 +59,7 @@ OUTLETS = {
 TREATMENTS = [("Swedish massage", 60, 45_000), ("Deep tissue massage", 60, 55_000), ("Facial", 45, 35_000),
               ("Manicure & pedicure", 60, 25_000)]
 THERAPISTS = ["Therapist 1", "Therapist 2", "Therapist 3"]
+GYM_PLANS = [("Day pass", 1, 10_000), ("Monthly", 30, 60_000), ("Quarterly", 90, 160_000), ("Annual", 365, 550_000)]
 VENUES = [("Main Conference Hall", 300, 1_500_000), ("Boardroom", 20, 250_000), ("Garden Marquee", 500, 2_000_000)]
 
 
@@ -73,6 +74,8 @@ def seed_leisure(session) -> None:
     if not session.scalar(select(Treatment)):
         session.add_all(Treatment(name=n, minutes=m, price_kobo=p * 100) for n, m, p in TREATMENTS)
         session.add_all(Therapist(name=n) for n in THERAPISTS)
+    if not session.scalar(select(GymPlan)):
+        session.add_all(GymPlan(name=n, days=d, price_kobo=p * 100) for n, d, p in GYM_PLANS)
     if not session.scalar(select(Venue)):
         session.add_all(Venue(name=n, capacity=c, day_rate_kobo=r * 100) for n, c, r in VENUES)
     session.commit()

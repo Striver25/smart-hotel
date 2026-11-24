@@ -12,13 +12,15 @@ from starlette.middleware.sessions import SessionMiddleware
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .services.wifi import WifiGateway
+from .api.pos_interface import router as pos_api_router
+from .web.extras import router as extras_router
 from .web.modules import router as modules_router
 from .web.routes import LoginRequired, router
 
 
 def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None) -> FastAPI:
     s = settings or Settings()
-    app = FastAPI(title="Zuma Rock PMS", version="0.1.0", docs_url=None, redoc_url=None)
+    app = FastAPI(title="Zuma Rock PMS", version="0.2.0", docs_url="/api/docs", redoc_url=None)
     engine = make_engine(s.database_url)
     app.state.settings, app.state.engine = s, engine
     app.state.Session = make_session_factory(engine)
@@ -29,6 +31,8 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
     app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "web" / "static")), name="static")
     app.include_router(router)
     app.include_router(modules_router)
+    app.include_router(extras_router)
+    app.include_router(pos_api_router)
 
     @app.exception_handler(LoginRequired)
     async def _login(request: Request, exc: LoginRequired):

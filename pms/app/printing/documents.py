@@ -1,0 +1,150 @@
+"""What each printed slip looks like. Every function returns an escpos.Receipt."""
+from __future__ import annotations
+
+from datetime import datetime
+
+from .escpos import Receipt, naira_plain
+
+RESORT = "ZUMA ROCK RESORT"
+ADDRESS = "KM6 Abuja-Kaduna Expressway, Suleja"
+
+
+def _header(r: Receipt, subtitle: str) -> Receipt:
+    r.title(RESORT)
+    r.center(ADDRESS)
+    r.center(subtitle, bold=True)
+    return r.rule()
+
+
+def _footer(r: Receipt, by: str, when: datetime) -> Receipt:
+    r.rule()
+    r.text(f"Served by {by}  {when:%d %b %Y %H:%M}")
+    r.center("Thank you for staying with us")
+    return r.cut()
+
+
+def pos_bill(order, width: int, when: datetime) -> Receipt:
+    """Pre-bill for the guest to check before paying."""
+    r = _header(Receipt(width), f"{order.outlet.name} - BILL")
+    r.pair(order.number, order.label)
+    r.rule()
+    for l in order.lines:
+        r.pair(f"{l.qty} x {l.name}", naira_plain(l.qty * l.unit_price_kobo))
+    r.rule()
+    r.pair("TOTAL NGN", naira_plain(order.total_kobo), bold=True)
+    r.feed().center("Not a receipt. Room charge needs guest signature.")
+    r.feed().text("Room no: ________  Signature: ____________")
+    return _footer(r, order.opened_by, when)
+
+
+def pos_receipt(order, width: int, when: datetime, guest_room: str | None = None) -> Receipt:
+    r = _header(Receipt(width), f"{order.outlet.name} - RECEIPT")
+    r.pair(order.number, order.label)
+    r.rule()
+    for l in order.lines:
+        r.pair(f"{l.qty} x {l.name}", naira_plain(l.qty * l.unit_price_kobo))
+    r.rule()
+    r.pair("TOTAL NGN", naira_plain(order.total_kobo), bold=True)
+    how = f"Charged to room {guest_room}" if order.settlement == "room" else f"Paid by {order.settlement}"
+    r.text(how)
+    if order.settlement == "cash":
+        r.open_drawer()
+    return _footer(r, order.opened_by, when)
+
+
+def kitchen_ticket(order, items: list[tuple[int, str, str | None]], width: int, when: datetime, station: str) -> Receipt:
+    """Kitchen or bar order ticket: large type, no prices."""
+    r = Receipt(width)
+    r.title(station.upper())
+    r.center(f"{order.number}  {order.label}", bold=True)
+    r.center(f"{when:%H:%M}  by {order.opened_by}")
+    r.rule("=")
+    for qty, name, note in items:
+        r.text(f"{qty} x {name}", bold=True)
+        if note:
+            r.text(f"   >> {note}")
+    r.rule("=")
+    return r.cut()
+
+
+def folio(res, width: int, when: datetime, title: str = "GUEST BILL") -> Receipt:
+    r = _header(Receipt(width), title)
+    g = res.guest
+    r.pair("Guest", g.full_name)
+    r.pair("Booking", res.code)
+    if res.room:
+        r.pair("Room", res.room.number)
+    r.pair("Stay", f"{res.arrival:%d %b} - {res.departure:%d %b %Y}")
+    r.rule()
+    for l in res.folio:
+        d = (l.service_date or l.posted_at).strftime("%d/%m")
+        r.pair(f"{d} {l.description}", naira_plain(l.amount_kobo))
+    r.rule()
+    r.pair("BALANCE NGN", naira_plain(res.balance_kobo), bold=True)
+    r.text("Positive balance = amount owed by guest")
+    return _footer(r, "Front desk", when)
+
+
+def wifi_card(code: str, room: str | None, username: str, password: str, login_url: str,
+              valid_until: str, width: int) -> Receipt:
+    r = Receipt(width)
+    r.title("GUEST WI-FI")
+    r.center("Network: ZumaRock-Guest", bold=True)
+    if room:
+        r.center(f"Room {room}  -  {code}")
+    r.feed().qr(login_url, size=6 if width >= 42 else 4).feed()
+    r.center("Scan to connect, or log in with")
+    r.pair("User", username, bold=True)
+    r.pair("Password", password, bold=True)
+    r.center(f"Valid until {valid_until}")
+    return r.cut()
+
+
+def sale_receipt(outlet_name: str, reference: str, lines: list[tuple[str, int]], method: str,
+                 by: str, width: int, when: datetime, guest_room: str | None = None) -> Receipt:
+    """Generic receipt for golf, spa and gym sales."""
+    r = _header(Receipt(width), f"{outlet_name} - RECEIPT")
+    r.pair("Ref", reference)
+    r.rule()
+    total = 0
+    for desc, kobo in lines:
+        r.pair(desc, naira_plain(kobo))
+        total += kobo
+    r.rule()
+    r.pair("TOTAL NGN", naira_plain(total), bold=True)
+    r.text(f"Charged to room {guest_room}" if method == "room" else f"Paid by {method}")
+    if method == "cash":
+        r.open_drawer()
+    return _footer(r, by, when)
+
+
+def cashup(report: dict, cash: dict[str, dict[str, int]], width: int, when: datetime) -> Receipt:
+    r = _header(Receipt(width), f"DAILY CASH-UP {report['date']:%d %b %Y}")
+    r.pair("Occupancy", f"{report['occupancy']}%")
+    r.pair("Room revenue", naira_plain(report["room_revenue"]))
+    for name, o in report["outlets"].items():
+        r.pair(name.capitalize(), naira_plain(o["total"]))
+    r.pair("TOTAL REVENUE", naira_plain(report["total_revenue"]), bold=True)
+    r.rule()
+    r.text("Money received", bold=True)
+    for m, a in report["payments_by_method"].items():
+        r.pair(m.replace("_", " "), naira_plain(a))
+    r.rule()
+    for user, by in cash.items():
+        r.text(user, bold=True)
+        for m, a in by.items():
+            r.pair(f"  {m}", naira_plain(a))
+    r.feed().text("Counted by: ______________  Checked by: ______________")
+    return r.cut()
+
+
+def test_page(printer_name: str, station: str, width: int, when: datetime) -> Receipt:
+    r = Receipt(width)
+    r.title("TEST PRINT")
+    r.center(printer_name, bold=True)
+    r.center(f"Station: {station}  Width: {width}")
+    r.rule()
+    r.pair("Left text", "1,234.56")
+    r.text("If you can read this, the printer is connected.")
+    r.feed().qr("https://zumarock.example/test", size=4).feed()
+    return r.cut()

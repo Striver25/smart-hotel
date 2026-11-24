@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 from ..models import AuditLog, FolioLine, Reservation, ResStatus, Room, Sale
 
 PAY_METHODS = ("cash", "card", "transfer", "paystack")
-FOLIO_KIND = {"restaurant": "fnb", "bar": "fnb", "golf": "golf", "spa": "spa", "conference": "conference"}
+FOLIO_KIND = {"restaurant": "fnb", "bar": "fnb", "golf": "golf", "spa": "spa", "conference": "conference", "gym": "gym"}
 
 
 class BillingError(ValueError):
@@ -23,7 +23,8 @@ def in_house(db: Session) -> list[Reservation]:
 
 
 def settle(db: Session, *, actor: str, outlet: str, amount_kobo: int, description: str, reference: str,
-           method: str, business_date: date, reservation_id: int | None = None) -> Sale:
+           method: str, business_date: date, reservation_id: int | None = None,
+           terminal_ref: str | None = None) -> Sale:
     """Record the sale; for room charges also post to the guest folio. Caller commits."""
     if amount_kobo <= 0:
         raise BillingError("Nothing to settle")
@@ -36,6 +37,8 @@ def settle(db: Session, *, actor: str, outlet: str, amount_kobo: int, descriptio
                          description=f"{description} ({reference})", posted_by=actor))
     elif method not in PAY_METHODS:
         raise BillingError("Choose a payment method")
+    if terminal_ref and method == "card":
+        description = f"{description} (terminal ref {terminal_ref.strip()[:30]})"
     sale = Sale(outlet=outlet, business_date=business_date, amount_kobo=amount_kobo, settlement=method,
                 description=description, reference=reference, reservation_id=res.id if res else None,
                 posted_by=actor)

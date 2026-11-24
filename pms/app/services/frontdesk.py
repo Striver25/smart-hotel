@@ -12,7 +12,7 @@ from .wifi import WifiGateway, WifiResult
 
 ACTIVE = (ResStatus.TENTATIVE, ResStatus.CONFIRMED, ResStatus.CHECKED_IN)
 PAYMENT_KINDS = {"payment", "deposit", "refund"}
-CHARGE_KINDS = {"room", "fnb", "golf", "spa", "laundry", "wifi", "conference", "other"}
+CHARGE_KINDS = {"room", "fnb", "golf", "spa", "gym", "laundry", "wifi", "conference", "other"}
 
 
 class FrontDeskError(ValueError):
