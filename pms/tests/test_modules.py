@@ -265,7 +265,7 @@ def test_price_list_rates_loaded(db):
     rates = {t.code: t.base_rate_kobo // 100 for t in db.scalars(select(RoomType))}
     assert rates == {"classic": 130_000, "deluxe-view": 135_000, "deluxe-balcony": 145_000, "executive-suite": 300_000,
                      "executive-suite-balcony": 320_000, "penthouse-1br": 200_000, "penthouse-2br": 330_000,
-                     "penthouse-3br": 475_000}
+                     "penthouse-3br": 475_000, "standard": 0, "junior-suite": 0}
     venues = {v.name: v.day_rate_kobo // 100 for v in db.scalars(select(Venue))}
     assert venues["Gazebo Clubhouse"] == 200_000 and venues["Bonfire"] == 200_000
 
@@ -291,9 +291,16 @@ def test_golf_green_fee_and_annual_member(fd, db):
 def test_room_setup(fd, db):
     from app.services import roomsetup as rs
     pent = db.scalar(select(RoomType).where(RoomType.code == "penthouse-3br"))
-    room = db.scalar(select(Room).where(Room.number == "B7-122"))
+    room = db.scalar(select(Room).where(Room.number == "B8-121"))
     rs.set_room_type(db, "boss", room.id, pent.id)
-    assert room.room_type == pent and dict((t.code, n) for t, n in rs.room_types(db))["penthouse-3br"] == 1
+    assert room.room_type == pent and dict((t.code, n) for t, n in rs.room_types(db))["penthouse-3br"] == 5
+    js = db.scalar(select(RoomType).where(RoomType.code == "junior-suite"))
+    with pytest.raises(rs.SetupError, match="rate above zero"):
+        rs.save_type(db, "boss", name="Junior Suite", rate_kobo=0, max_guests=2, type_id=js.id, sellable=True)
+    rs.save_type(db, "boss", name="Junior Suite", rate_kobo=250_000_00, max_guests=2, type_id=js.id, sellable=True)
+    assert "junior-suite" in {a["room_type"].code for a in fd.availability(TODAY, TODAY + timedelta(days=1))}
+    rs.set_room_sellable(db, "boss", room.id, False)
+    assert not room.sellable
     t = rs.save_type(db, "boss", name="Chalet", rate_kobo=250_000_00, max_guests=4)
     assert t.code == "chalet"
     rs.save_type(db, "boss", name="Classic Room", rate_kobo=140_000_00, max_guests=2,

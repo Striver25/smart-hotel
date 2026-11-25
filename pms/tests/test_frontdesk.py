@@ -19,9 +19,26 @@ def book(fd, db, arrival=TODAY, nights=3, **kw):
                                  departure=arrival + timedelta(days=nights), **kw)
 
 
-def test_seed_matches_confirmed_inventory(db):
-    assert len(list(db.scalars(select(Room)))) == 154
-    assert db.scalar(select(Room).where(Room.number == "B7-122")) is not None
+def test_seed_matches_handwritten_room_list(fd, db):
+    from app.models import Block
+    rooms = list(db.scalars(select(Room)))
+    assert len(rooms) == 129                                         # bookable units; penthouses count once
+    assert sum(r.room_type.bedrooms for r in rooms) == 144           # list total 146 (Block 6 written 19, counts 17)
+    per_block = {b.code: len(b.rooms) for b in db.scalars(select(Block))}
+    assert per_block == {"B1": 18, "B2": 18, "B3": 21, "B4": 18, "B5": 19, "B6": 14, "B8": 21}
+    on_sale = [r for r in rooms if r.sellable and r.room_type.sellable]
+    assert len(on_sale) == 129 - 8 - 2 - 1                           # minus 8 Standard, 2 Junior Suite (no rate), B6 3-bed
+    assert sum(a["total"] for a in fd.availability(TODAY, TODAY + timedelta(days=1))) == len(on_sale)
+
+
+def test_standard_rooms_never_offered(fd, db):
+    standard = db.scalar(select(RoomType).where(RoomType.code == "standard"))
+    assert standard.code not in {a["room_type"].code for a in fd.availability(TODAY, TODAY + timedelta(days=1))}
+    with pytest.raises(FrontDeskError, match="not for sale"):
+        fd.create_reservation(first_name="A", last_name="B", phone=None, email=None, room_type_id=standard.id,
+                              arrival=TODAY, departure=TODAY + timedelta(days=1))
+    r = book(fd, db)
+    assert all(x.room_type.sellable and x.sellable for x in fd.assignable_rooms(r, any_type=True))
 
 
 def test_new_booking_is_tentative_with_code_and_hold(fd, db):
@@ -44,7 +61,7 @@ def test_availability_counts_overlaps_only(fd, db):
 
 
 def test_overbooking_refused(fd, db):
-    for _ in range(84):                                              # 12 classic rooms x 7 blocks (placeholder mix)
+    for _ in range(67):                                              # classic rooms on the room list
         book(fd, db, nights=1)
     with pytest.raises(FrontDeskError, match="No Classic Room rooms free"):
         book(fd, db, nights=1)

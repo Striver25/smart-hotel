@@ -2,9 +2,8 @@
 
     python -m app.seed --admin-user admin --admin-password '...'
 
-Inventory (confirmed Nov 2026): 7 blocks x 22 rooms = 154 rooms. Block 8 (30 rooms) and chalets
-are added later with --add-block. The type mix and rates below are PLACEHOLDERS for Reservations
-to correct before go-live.
+Inventory: the resort's handwritten room list (Nov 2026), loaded block by block in INVENTORY below.
+Room numbers (B1-101 ...) are placeholders until the real door numbers are confirmed.
 """
 from __future__ import annotations
 
@@ -17,38 +16,50 @@ from .db import make_engine, make_session_factory
 from .models import Block, GymPlan, MenuItem, Outlet, Role, Room, RoomType, StaffUser, Therapist, Treatment, Venue
 from .security import hash_password
 
-ROOM_TYPES = [  # code, name, rate in naira (resort price list, Nov 2026), max guests (placeholder)
-    ("classic", "Classic Room", 130_000, 2),
-    ("deluxe-view", "Deluxe View", 135_000, 2),
-    ("deluxe-balcony", "Deluxe Balcony", 145_000, 2),
-    ("executive-suite", "Executive Suite", 300_000, 3),
-    ("executive-suite-balcony", "Executive Suite Balcony", 320_000, 3),
-    ("penthouse-1br", "1 Bedroom Penthouse", 200_000, 2),
-    ("penthouse-2br", "2 Bedroom Penthouse", 330_000, 4),
-    ("penthouse-3br", "3 Bedroom Penthouse", 475_000, 6),
+ROOM_TYPES = [  # code, name, rate in naira (resort price list, Nov 2026), max guests (placeholder), bedrooms, for sale
+    ("classic", "Classic Room", 130_000, 2, 1, True),
+    ("deluxe-view", "Deluxe View", 135_000, 2, 1, True),
+    ("deluxe-balcony", "Deluxe Balcony", 145_000, 2, 1, True),
+    ("executive-suite", "Executive Suite", 300_000, 3, 1, True),
+    ("executive-suite-balcony", "Executive Suite Balcony", 320_000, 3, 1, True),
+    ("penthouse-1br", "1 Bedroom Penthouse", 200_000, 2, 1, True),
+    ("penthouse-2br", "2 Bedroom Penthouse", 330_000, 4, 2, True),
+    ("penthouse-3br", "3 Bedroom Penthouse", 475_000, 6, 3, True),
+    # Not on the price list:
+    ("standard", "Standard Room", 0, 2, 1, False),          # list note: "not given to guests"
+    ("junior-suite", "Junior Suite", 0, 2, 1, False),       # no rate yet: goes on sale once a manager sets one
 ]
-# Which room is which type is NOT on the price list. This starting mix is a PLACEHOLDER: managers set the real
-# type of every room on Rooms > Room set-up. Penthouses get no rooms until they are assigned there.
-LAYOUT = ["classic"] * 12 + ["deluxe-view"] * 4 + ["deluxe-balcony"] * 3 + ["executive-suite"] * 2 + ["executive-suite-balcony"]
+
+# Rooms per block, from the handwritten list. Each penthouse is ONE bookable unit (the list counts its bedrooms).
+INVENTORY: dict[str, list[tuple[str, int]]] = {
+    "B1": [("classic", 10), ("deluxe-view", 4), ("deluxe-balcony", 2), ("penthouse-2br", 1), ("penthouse-3br", 1)],
+    "B2": [("classic", 8), ("deluxe-view", 4), ("deluxe-balcony", 2), ("standard", 2), ("penthouse-2br", 1), ("penthouse-3br", 1)],
+    "B3": [("classic", 8), ("deluxe-view", 4), ("deluxe-balcony", 1), ("standard", 6), ("penthouse-1br", 1), ("penthouse-2br", 1)],
+    "B4": [("classic", 10), ("deluxe-view", 4), ("deluxe-balcony", 2), ("penthouse-2br", 1), ("penthouse-3br", 1)],
+    "B5": [("classic", 10), ("deluxe-view", 4), ("deluxe-balcony", 2), ("penthouse-1br", 1), ("penthouse-2br", 2)],
+    "B6": [("junior-suite", 2), ("executive-suite", 6), ("executive-suite-balcony", 4), ("penthouse-2br", 1), ("penthouse-3br", 1)],
+    "B8": [("classic", 21)],
+}
+NOT_FOR_SALE = {("B6", "penthouse-3br")}                  # list note: Block 6's 3-bedroom is not given out
 
 
-def seed(session, blocks: int = 7, rooms_per_block: int = 22) -> None:
+def seed(session, inventory: dict[str, list[tuple[str, int]]] | None = None) -> None:
     types = {}
-    for code, name, rate, mx in ROOM_TYPES:
+    for code, name, rate, mx, beds, sellable in ROOM_TYPES:
         rt = session.scalar(select(RoomType).where(RoomType.code == code))
         if not rt:
-            rt = RoomType(code=code, name=name, base_rate_kobo=rate * 100, max_guests=mx)
+            rt = RoomType(code=code, name=name, base_rate_kobo=rate * 100, max_guests=mx, bedrooms=beds, sellable=sellable)
             session.add(rt)
         types[code] = rt
-    for b in range(1, blocks + 1):
-        code = f"B{b}"
+    for code, mix in (inventory or INVENTORY).items():
         if session.scalar(select(Block).where(Block.code == code)):
             continue
-        block = Block(code=code, name=f"Block {b}")
+        block = Block(code=code, name=f"Block {code[1:]}")
         session.add(block)
-        layout = LAYOUT if rooms_per_block == len(LAYOUT) else ["classic"] * rooms_per_block
+        layout = [t for t, n in mix for _ in range(n)]
         for i, t in enumerate(layout, start=1):
-            session.add(Room(number=f"{code}-{100 + i}", block=block, room_type=types[t]))
+            session.add(Room(number=f"{code}-{100 + i}", block=block, room_type=types[t],
+                             sellable=(code, t) not in NOT_FOR_SALE))
     session.commit()
 
 

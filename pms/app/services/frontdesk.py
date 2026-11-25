@@ -51,9 +51,9 @@ class FrontDesk:
         if departure <= arrival:
             raise FrontDeskError("Departure must be after arrival")
         out = []
-        for rt in self.db.scalars(select(RoomType).order_by(RoomType.base_rate_kobo)):
+        for rt in self.db.scalars(select(RoomType).where(RoomType.sellable).order_by(RoomType.base_rate_kobo)):
             total = self.db.scalar(select(func.count(Room.id)).where(
-                Room.room_type_id == rt.id, Room.status != RoomStatus.OUT_OF_ORDER)) or 0
+                Room.room_type_id == rt.id, Room.sellable, Room.status != RoomStatus.OUT_OF_ORDER)) or 0
             booked = self.db.scalar(select(func.count(Reservation.id)).where(
                 Reservation.room_type_id == rt.id, Reservation.status.in_(ACTIVE),
                 self._overlap(arrival, departure))) or 0
@@ -68,8 +68,8 @@ class FrontDesk:
             Reservation.room_id.is_not(None), Reservation.id != r.id,
             or_(and_(Reservation.status.in_(ACTIVE), self._overlap(r.arrival, r.departure)),
                 Reservation.status == ResStatus.CHECKED_IN))
-        q = select(Room).options(joinedload(Room.room_type)).where(
-            Room.status.in_([RoomStatus.CLEAN, RoomStatus.INSPECTED]), Room.id.not_in(taken))
+        q = select(Room).join(RoomType).options(joinedload(Room.room_type)).where(RoomType.sellable,
+            Room.status.in_([RoomStatus.CLEAN, RoomStatus.INSPECTED]), Room.id.not_in(taken), Room.sellable)
         if not any_type:
             q = q.where(Room.room_type_id == r.room_type_id)
         rooms = list(self.db.scalars(q))
@@ -87,6 +87,8 @@ class FrontDesk:
         rt = self.db.get(RoomType, room_type_id)
         if not rt:
             raise FrontDeskError("Unknown room type")
+        if not rt.sellable:
+            raise FrontDeskError(f"{rt.name} is not for sale")
         if adults + children > rt.max_guests + 1:
             raise FrontDeskError(f"{rt.name} takes at most {rt.max_guests} guests (+1 child)")
         avail = next(a for a in self.availability(arrival, departure) if a["room_type"].id == rt.id)
@@ -293,8 +295,8 @@ class FrontDesk:
         arrivals = res(Reservation.arrival == today, Reservation.status.in_([ResStatus.CONFIRMED, ResStatus.TENTATIVE]))
         departures = res(Reservation.departure <= today, Reservation.status == ResStatus.CHECKED_IN)
         in_house = res(Reservation.status == ResStatus.CHECKED_IN)
-        rooms = list(self.db.scalars(select(Room)))
-        sellable = [x for x in rooms if x.status != RoomStatus.OUT_OF_ORDER]
+        rooms = list(self.db.scalars(select(Room).options(joinedload(Room.room_type))))
+        sellable = [x for x in rooms if x.status != RoomStatus.OUT_OF_ORDER and x.sellable and x.room_type.sellable]
         by_status = {s: sum(1 for x in rooms if x.status == s) for s in RoomStatus}
         return {"arrivals": arrivals, "departures": departures, "in_house": in_house,
                 "rooms_total": len(rooms), "occupancy": round(100 * len(in_house) / len(sellable)) if sellable else 0,

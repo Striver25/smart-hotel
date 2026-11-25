@@ -1,20 +1,33 @@
 {% extends "base.html" %}{% block title %}Room set-up{% endblock %}{% block body %}
 <div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Room set-up</h1><a class="btn ghost" href="/rooms">← Room board</a></div>
 <section class="panel"><h2>Room types and rates</h2><p class="muted">Rates are the standard nightly rate offered at booking; staff can still type an agreed rate on a booking.</p>
-<table><tr><th>Room type</th><th class="num">Rate / night (₦)</th><th class="num">Max guests</th><th class="num">Rooms</th><th></th></tr>
-{% for t, n in types %}<tr><td colspan="5" style="padding:0"><form method="post" action="/rooms/setup/type" class="actions" style="padding:6px;flex-wrap:nowrap">
+<p class="muted">Untick <b>For sale</b> for a type that is never offered to guests (e.g. Standard). A type needs a rate before it goes on sale.</p>
+<div class="actions" style="padding:6px;flex-wrap:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.04em" class="muted">
+<span style="flex:2">Room type</span><span style="width:140px;text-align:right">Rate / night (₦)</span><span style="width:80px">Max guests</span>
+<span style="width:70px">Bedrooms</span><span style="width:96px">For sale</span><span style="width:50px;text-align:right">Rooms</span><span style="width:58px"></span></div>
+<table>
+{% for t, n in types %}<tr><td style="padding:0"><form method="post" action="/rooms/setup/type" class="actions" style="padding:6px;flex-wrap:nowrap">
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="type_id" value="{{ t.id }}">
 <input name="name" value="{{ t.name }}" aria-label="Name" style="flex:2">
-<input name="rate" value="{{ '%.0f'|format(t.base_rate_kobo / 100) }}" inputmode="decimal" aria-label="Rate for {{ t.name }}" style="flex:1;text-align:right">
-<input type="number" name="max_guests" value="{{ t.max_guests }}" min="1" max="12" aria-label="Max guests" style="width:80px">
-<span class="num" style="width:70px;text-align:right">{{ n }}</span><button class="small ghost">Save</button></form></td></tr>{% endfor %}</table>
+<input name="rate" value="{{ '%.0f'|format(t.base_rate_kobo / 100) }}" inputmode="decimal" aria-label="Rate for {{ t.name }}" style="width:140px;flex:none;text-align:right">
+<input type="number" name="max_guests" value="{{ t.max_guests }}" min="1" max="12" aria-label="Max guests" style="width:80px;flex:none">
+<input type="number" name="bedrooms" value="{{ t.bedrooms }}" min="1" max="10" aria-label="Bedrooms in {{ t.name }}" style="width:70px;flex:none">
+<label style="display:flex;gap:4px;align-items:center;margin:0;white-space:nowrap;width:96px;flex:none"><input type="checkbox" name="sellable" value="1" {{ 'checked' if t.sellable }} style="width:auto">For sale</label>
+<span class="num" style="width:50px;flex:none;text-align:right">{{ n }}</span><button class="small ghost">Save</button></form></td></tr>{% endfor %}</table>
 <form method="post" action="/rooms/setup/type" class="actions" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
 <div style="flex:2"><label for="nn">New room type</label><input id="nn" name="name" placeholder="e.g. Chalet"></div>
 <div><label for="nr">Rate (₦)</label><input id="nr" name="rate" inputmode="decimal"></div>
-<div><label for="ng">Max guests</label><input id="ng" type="number" name="max_guests" value="2" min="1" max="12"></div><button>Add type</button></form></section>
+<div><label for="ng">Max guests</label><input id="ng" type="number" name="max_guests" value="2" min="1" max="12"></div>
+<div><label for="nb">Bedrooms</label><input id="nb" type="number" name="bedrooms" value="1" min="1" max="10"></div>
+<input type="hidden" name="sellable" value="1"><button>Add type</button></form></section>
 <section class="panel"><h2>Type of each room</h2><p class="muted">Choose a room's type; it saves straight away. Occupied rooms can change type only after check-out.</p>
 {% for b in blocks %}<h3 style="font-size:15px;margin:16px 0 8px">{{ b.name }}</h3><div class="board">
 {% for room in b.rooms %}<form id="{{ room.id }}" class="room" method="post" action="/rooms/{{ room.id }}/type"><input type="hidden" name="csrf" value="{{ csrf }}"><b>{{ room.number }}</b>
 <select name="type_id" aria-label="Type of {{ room.number }}" onchange="this.form.submit()">{% for t, n in types %}<option value="{{ t.id }}" {{ 'selected' if t.id == room.room_type_id }}>{{ t.name }}</option>{% endfor %}</select>
 <noscript><button class="small">Save</button></noscript></form>{% endfor %}</div>{% endfor %}</section>
+<section class="panel"><h2>Rooms kept off sale</h2><p class="muted">A room off sale is never offered at booking or check-in, even if its type is for sale (e.g. Block 6's 3-bedroom penthouse).</p>
+{% for b in blocks %}<div class="actions" style="margin:6px 0"><b style="width:70px">{{ b.code }}</b>
+{% for room in b.rooms %}<form method="post" action="/rooms/{{ room.id }}/sellable" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="sellable" value="{{ '' if room.sellable else '1' }}">
+<button class="small {{ 'ghost' if room.sellable }}" title="{{ room.room_type.name }}: click to {{ 'take off sale' if room.sellable else 'put on sale' }}">{{ room.number[3:] }}{{ '' if room.sellable else ' ✕' }}</button></form>{% endfor %}</div>{% endfor %}</section>
 {% endblock %}

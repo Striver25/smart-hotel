@@ -259,7 +259,7 @@ def event(request: Request, event_id: int, db=Depends(db_session), user=Depends(
         e = _events(request, db, user).get(event_id)
     except EventError:
         raise HTTPException(404)
-    room_types = list(db.scalars(select(RoomType).order_by(RoomType.base_rate_kobo)))
+    room_types = list(db.scalars(select(RoomType).where(RoomType.sellable).order_by(RoomType.base_rate_kobo)))
     return render(request, "event.html", user, e=e, room_types=room_types, kinds=EVENT_CHARGE_KINDS,
                   methods=PAY_METHODS + ("city_ledger",), passes=request.session.pop("passes", None))
 

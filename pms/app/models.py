@@ -59,6 +59,8 @@ class RoomType(Base):
     name: Mapped[str] = mapped_column(String(60))
     base_rate_kobo: Mapped[int] = mapped_column(Integer)
     max_guests: Mapped[int] = mapped_column(Integer, default=2)
+    bedrooms: Mapped[int] = mapped_column(Integer, default=1)
+    sellable: Mapped[bool] = mapped_column(default=True)                # False: never offered at booking (e.g. Standard)
 
 
 class Room(Base):
@@ -68,6 +70,7 @@ class Room(Base):
     block_id: Mapped[int] = mapped_column(ForeignKey("blocks.id"))
     room_type_id: Mapped[int] = mapped_column(ForeignKey("room_types.id"))
     status: Mapped[RoomStatus] = mapped_column(Enum(RoomStatus), default=RoomStatus.CLEAN)
+    sellable: Mapped[bool] = mapped_column(default=True)                # False: kept off sale (e.g. Block 6 3-bed penthouse)
     block: Mapped[Block] = relationship(back_populates="rooms")
     room_type: Mapped[RoomType] = relationship()
 

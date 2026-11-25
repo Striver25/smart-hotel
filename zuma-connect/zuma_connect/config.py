@@ -19,6 +19,7 @@ DEFAULT_PROFILES = {
     "deluxe-balcony": RoomTypeProfile("zr-deluxe", 4),
     "executive-suite": RoomTypeProfile("zr-suite", 5),
     "executive-suite-balcony": RoomTypeProfile("zr-suite", 5),
+    "junior-suite": RoomTypeProfile("zr-suite", 5),
     "penthouse-1br": RoomTypeProfile("zr-suite", 5),
     "penthouse-2br": RoomTypeProfile("zr-suite", 5),
     "penthouse-3br": RoomTypeProfile("zr-suite", 5),

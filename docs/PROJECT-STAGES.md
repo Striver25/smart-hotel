@@ -14,7 +14,7 @@ not mean tested on the resort's real hardware yet (that is stage 7).
 | 7 | Lab test with real hardware | Spare MikroTik + one UniFi U6+, one network receipt printer, one cash drawer, one card terminal | Next |
 | 8 | Training & acceptance | Staff training per role using the user guide; acceptance tests signed by department heads | Later |
 | 9 | Pilot | One 22-room block for 10 weeks; go / no-go | Later |
-| 10 | Rollout | All 7 blocks; block 8 (30 rooms) and chalets as they open | Later |
+| 10 | Rollout | Blocks 1–6 and 8 (129 units, from the room list); block 7 and chalets as they open | Later |
 | 11 | Partner integrations | Paystack links, Booking.com / Expedia channel manager, WhatsApp, door locks with mobile key | Later |
 | 12 | Smart room | Energy management, in-room control, guest app | Later |
 | 13 | Support & improvement | Monitoring, updates, help desk, quarterly review | Ongoing |

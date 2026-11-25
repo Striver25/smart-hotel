@@ -366,10 +366,11 @@ def rooms_setup(request: Request, db=Depends(db_session), user=Depends(allow(MAN
 
 @router.post("/rooms/setup/type", dependencies=[Depends(csrf)])
 def rooms_setup_type(request: Request, type_id: str = Form(""), name: str = Form(""), rate: str = Form(""),
-                     max_guests: int = Form(2), db=Depends(db_session), user=Depends(allow(MANAGERS))):
+                     max_guests: int = Form(2), bedrooms: int = Form(1), sellable: str = Form(""),
+                     db=Depends(db_session), user=Depends(allow(MANAGERS))):
     try:
-        t = rs.save_type(db, user.username, name=name, rate_kobo=to_kobo(rate), max_guests=max_guests,
-                         type_id=int(type_id) if type_id.isdigit() else None)
+        t = rs.save_type(db, user.username, name=name, rate_kobo=0 if rate.strip() in ("", "0") else to_kobo(rate), max_guests=max_guests,
+                         type_id=int(type_id) if type_id.isdigit() else None, sellable=bool(sellable), bedrooms=bedrooms)
     except (rs.SetupError, ValueError) as e:
         flash(request, str(e), "error")
     else:
@@ -386,4 +387,16 @@ def rooms_setup_room(request: Request, room_id: int, type_id: int = Form(...), d
         flash(request, str(e), "error")
     else:
         flash(request, f"{room.number} is now {room.room_type.name}")
+    return back(f"/rooms/setup#{room_id}")
+
+
+@router.post("/rooms/{room_id}/sellable", dependencies=[Depends(csrf)])
+def rooms_setup_sellable(request: Request, room_id: int, sellable: str = Form(""), db=Depends(db_session),
+                         user=Depends(allow(MANAGERS))):
+    try:
+        room = rs.set_room_sellable(db, user.username, room_id, bool(sellable))
+    except rs.SetupError as e:
+        flash(request, str(e), "error")
+    else:
+        flash(request, f"{room.number} is {'for sale' if room.sellable else 'not for sale'}")
     return back(f"/rooms/setup#{room_id}")

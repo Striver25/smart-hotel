@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import EventLine, FolioLine, Reservation, Room, RoomStatus, Sale
+from ..models import EventLine, FolioLine, Reservation, Room, RoomStatus, RoomType, Sale
 
 PAYMENT_KINDS = {"payment": 1, "deposit": 1, "refund": -1}
 
@@ -41,7 +41,8 @@ def payments(db: Session, d: date, tz: ZoneInfo) -> list[dict]:
 
 
 def daily(db: Session, d: date, tz: ZoneInfo) -> dict:
-    sellable = db.scalar(select(func.count(Room.id)).where(Room.status != RoomStatus.OUT_OF_ORDER)) or 0
+    sellable = db.scalar(select(func.count(Room.id)).join(RoomType).where(
+        Room.status != RoomStatus.OUT_OF_ORDER, Room.sellable, RoomType.sellable)) or 0
     room_lines = list(db.scalars(select(FolioLine).where(FolioLine.kind == "room", FolioLine.service_date == d)))
     occupied, room_rev = len(room_lines), sum(l.amount_kobo for l in room_lines)
     outlets: dict[str, dict] = defaultdict(lambda: {"room": 0, "direct": 0, "event": 0, "total": 0})

@@ -4,9 +4,9 @@
 <div class="legend"><span><i style="background:var(--clean)"></i>Clean</span><span><i style="background:var(--inspected)"></i>Inspected</span>
 <span><i style="background:var(--dirty)"></i>Dirty</span><span><i style="background:var(--ooo)"></i>Out of order</span>
 <span><i style="background:var(--occ)"></i>Occupied (shaded)</span></div>
-{% for b in blocks %}<section class="panel"><h2>{{ b.name }} <span class="muted">· {{ b.rooms|length }} rooms</span></h2><div class="board">
+{% for b in blocks %}<section class="panel"><h2>{{ b.name }} <span class="muted">· {{ b.rooms|length }} rooms · {{ b.rooms|sum(attribute='room_type.bedrooms') }} bedrooms</span></h2><div class="board">
 {% for room in b.rooms %}{% set occ = occupied.get(room.id) %}
-<div class="room {{ room.status.value }} {{ 'occ' if occ }}"><b>{{ room.number }}</b>{{ room.room_type.name }}<br>
+<div class="room {{ room.status.value }} {{ 'occ' if occ }}"><b>{{ room.number }}</b>{{ room.room_type.name }}{% if not (room.sellable and room.room_type.sellable) %} <span class="tag">not for sale</span>{% endif %}<br>
 {% if occ %}<a href="/reservations/{{ occ.id }}">{{ occ.guest.last_name }}</a>{% else %}<span class="muted">vacant</span>{% endif %}
 <form method="post" action="/rooms/{{ room.id }}/status"><input type="hidden" name="csrf" value="{{ csrf }}">
 <select name="status" aria-label="Status of {{ room.number }}" onchange="this.form.submit()">
