@@ -13,6 +13,16 @@ class RoomTypeProfile:
 
 
 DEFAULT_PROFILES = {
+    # resort room types (PMS codes) -> hotspot profile
+    "classic": RoomTypeProfile("zr-standard", 3),
+    "deluxe-view": RoomTypeProfile("zr-deluxe", 4),
+    "deluxe-balcony": RoomTypeProfile("zr-deluxe", 4),
+    "executive-suite": RoomTypeProfile("zr-suite", 5),
+    "executive-suite-balcony": RoomTypeProfile("zr-suite", 5),
+    "penthouse-1br": RoomTypeProfile("zr-suite", 5),
+    "penthouse-2br": RoomTypeProfile("zr-suite", 5),
+    "penthouse-3br": RoomTypeProfile("zr-suite", 5),
+    # generic names kept for other callers
     "standard": RoomTypeProfile("zr-standard", 3),
     "deluxe": RoomTypeProfile("zr-deluxe", 4),
     "suite": RoomTypeProfile("zr-suite", 5),
@@ -37,6 +47,7 @@ class Settings:
     checkout_hour: int = field(default_factory=lambda: int(os.getenv("ZC_CHECKOUT_HOUR", "12")))
     grace_hours: int = field(default_factory=lambda: int(os.getenv("ZC_GRACE_HOURS", "2")))
     # Our system: the Wi-Fi code is the username and there is no password. Set ZC_CODE_ONLY=0 for user + password.
+    ssid: str = field(default_factory=lambda: os.getenv("ZC_SSID", "ROYAL-GUEST"))
     code_only: bool = field(default_factory=lambda: os.getenv("ZC_CODE_ONLY", "1") == "1")
     code_length: int = field(default_factory=lambda: int(os.getenv("ZC_CODE_LENGTH", "8")))
     profiles: dict[str, RoomTypeProfile] = field(default_factory=lambda: dict(DEFAULT_PROFILES))

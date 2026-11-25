@@ -2,7 +2,7 @@
 <h1>New booking</h1>
 <form class="panel actions" method="get"><div><label for="a">Arrival</label><input id="a" type="date" name="arrival" value="{{ arrival }}"></div>
 <div><label for="d">Departure</label><input id="d" type="date" name="departure" value="{{ departure }}"></div><button class="ghost">Check availability</button></form>
-{% if avail %}<section class="panel"><h2>Availability {{ arrival.strftime('%d %b') }} → {{ departure.strftime('%d %b') }} ({{ (departure - arrival).days }} nights)</h2>
+{% if avail %}<section class="panel"><h2>Availability {{ arrival.strftime('%d %b') }} → {{ departure.strftime('%d %b') }} ({{ (departure - arrival).days }} night{{ 's' if (departure - arrival).days != 1 }})</h2>
 <table><tr><th>Room type</th><th class="num">Rate / night</th><th class="num">Free</th><th class="num hide">Booked</th></tr>
 {% for a in avail %}<tr><td>{{ a.room_type.name }}</td><td class="num">{{ a.room_type.base_rate_kobo|naira }}</td><td class="num"><b>{{ a.free }}</b></td><td class="num hide">{{ a.booked }} of {{ a.total }}</td></tr>{% endfor %}</table></section>
 <form class="panel" method="post" action="/reservations/new"><input type="hidden" name="csrf" value="{{ csrf }}">

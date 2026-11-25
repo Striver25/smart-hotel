@@ -6,6 +6,7 @@ from datetime import datetime
 from .escpos import Receipt, naira_plain
 
 RESORT = "ZUMA ROCK RESORT"
+SSID = __import__("os").getenv("PMS_WIFI_SSID", "ROYAL-GUEST")   # guest Wi-Fi network name
 ADDRESS = "KM6 Abuja-Kaduna Expressway, Suleja"
 
 
@@ -89,7 +90,7 @@ def wifi_card(code: str, room: str | None, username: str, password: str, login_u
               valid_until: str, width: int) -> Receipt:
     r = Receipt(width)
     r.title("GUEST WI-FI")
-    r.center("Network: ZumaRock-Guest", bold=True)
+    r.center(f"Network: {SSID}", bold=True)
     if room:
         r.center(f"Room {room}  -  {code}")
     r.feed().qr(login_url, size=6 if width >= 42 else 4).feed()
@@ -164,7 +165,7 @@ def guest_card(code: str, room: str | None, guest_name: str, app_url: str, usern
         r.center(f"Room {room}  -  {code}")
     size = 5 if width >= 42 else 3
     if wifi_url:
-        r.rule().center("1. CONNECT TO WI-FI", bold=True).center("Network: ZumaRock-Guest")
+        r.rule().center("1. CONNECT TO WI-FI", bold=True).center(f"Network: {SSID}")
         r.qr(wifi_url, size=size)
         if password:
             r.pair("User", username or "", bold=True).pair("Password", password, bold=True)

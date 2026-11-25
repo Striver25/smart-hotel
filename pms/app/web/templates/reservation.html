@@ -41,7 +41,7 @@
 </section></div>
 
 {% if r.status.value == 'checked_in' and wifi_enabled %}<section class="panel"><h2>Guest Wi-Fi</h2>
-{% if wifi %}<div class="wifi"><div>Network <b>ZumaRock-Guest</b><br>{% if wifi.password %}User <code>{{ wifi.username }}</code><br>Password <code>{{ wifi.password }}</code>{% else %}Wi-Fi code <code>{{ wifi.username }}</code>{% endif %}</div>
+{% if wifi %}<div class="wifi"><div>Network <b>{{ SSID }}</b><br>{% if wifi.password %}User <code>{{ wifi.username }}</code><br>Password <code>{{ wifi.password }}</code>{% else %}Wi-Fi code <code>{{ wifi.username }}</code>{% endif %}</div>
 <div class="actions"><a class="btn" target="_blank" href="/reservations/{{ r.id }}/wifi-card?print=1">Print Wi-Fi card</a>
 <a class="btn ghost" target="_blank" href="/reservations/{{ r.id }}/wifi-card">Show QR</a>
 <form method="post" action="/reservations/{{ r.id }}/print-wifi"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Thermal print</button></form></div></div>

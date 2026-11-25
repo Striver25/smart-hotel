@@ -1,0 +1,58 @@
+"""Managers' room set-up: room types with rates, and which type each room is."""
+from __future__ import annotations
+
+import re
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from ..models import AuditLog, Reservation, ResStatus, Room, RoomType
+
+
+class SetupError(ValueError):
+    pass
+
+
+def room_types(db: Session) -> list[tuple[RoomType, int]]:
+    counts = dict(db.execute(select(Room.room_type_id, func.count(Room.id)).group_by(Room.room_type_id)).all())
+    return [(t, counts.get(t.id, 0)) for t in db.scalars(select(RoomType).order_by(RoomType.base_rate_kobo))]
+
+
+def save_type(db: Session, actor: str, *, name: str, rate_kobo: int, max_guests: int, type_id: int | None = None) -> RoomType:
+    name = name.strip()
+    if not name:
+        raise SetupError("Room type name is required")
+    if rate_kobo <= 0:
+        raise SetupError("Rate must be greater than zero")
+    if not 1 <= max_guests <= 12:
+        raise SetupError("Maximum guests must be 1 to 12")
+    if type_id:
+        t = db.get(RoomType, type_id)
+        if not t:
+            raise SetupError("Room type not found")
+        old = (t.name, t.base_rate_kobo)
+    else:
+        code = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:20]
+        if db.scalar(select(RoomType).where(RoomType.code == code)):
+            raise SetupError("A room type with that name exists")
+        t, old = RoomType(code=code), None
+        db.add(t)
+    t.name, t.base_rate_kobo, t.max_guests = name, rate_kobo, max_guests
+    db.add(AuditLog(actor=actor, action="room-type", entity="room_type", entity_id=t.code or name,
+                    detail=f"{old} -> {(name, rate_kobo)}"))
+    db.commit()
+    return t
+
+
+def set_room_type(db: Session, actor: str, room_id: int, type_id: int) -> Room:
+    room, t = db.get(Room, room_id), db.get(RoomType, type_id)
+    if not room or not t:
+        raise SetupError("Room or room type not found")
+    occupied = db.scalar(select(Reservation).where(Reservation.room_id == room.id, Reservation.status == ResStatus.CHECKED_IN))
+    if occupied and occupied.room_type_id != t.id:
+        raise SetupError(f"{room.number} is occupied ({occupied.code}); change its type after check-out")
+    old = room.room_type.code
+    room.room_type = t
+    db.add(AuditLog(actor=actor, action="room-type-change", entity="room", entity_id=room.number, detail=f"{old} -> {t.code}"))
+    db.commit()
+    return room

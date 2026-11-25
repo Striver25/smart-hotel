@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% block title %}Rooms{% endblock %}{% block body %}
-<h1>Room board</h1>
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Room board</h1>
+{% if user.role.value in ('admin','manager') %}<a class="btn ghost" href="/rooms/setup">Room set-up: types and rates</a>{% endif %}</div>
 <div class="legend"><span><i style="background:var(--clean)"></i>Clean</span><span><i style="background:var(--inspected)"></i>Inspected</span>
 <span><i style="background:var(--dirty)"></i>Dirty</span><span><i style="background:var(--ooo)"></i>Out of order</span>
 <span><i style="background:var(--occ)"></i>Occupied (shaded)</span></div>

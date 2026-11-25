@@ -74,9 +74,9 @@ with app.state.Session() as db:
     fd = FrontDesk(db, wifi, actor="demo")
     today = __import__("datetime").datetime.now(s.timezone).date()
     rt = {t.code: t for t in db.scalars(select(RoomType))}
-    guests = [("Amina", "Bello", "deluxe", 0, 3), ("Chidi", "Okafor", "standard", 0, 2), ("Fatima", "Yusuf", "suite", 0, 4),
-              ("Tunde", "Adeyemi", "standard", -1, 1), ("Grace", "Eze", "standard", -2, 4), ("Ibrahim", "Musa", "deluxe", -1, 2),
-              ("Ngozi", "Obi", "standard", 1, 2), ("Daniel", "Okon", "suite", 2, 3)]
+    guests = [("Amina", "Bello", "deluxe-view", 0, 3), ("Chidi", "Okafor", "classic", 0, 2), ("Fatima", "Yusuf", "executive-suite", 0, 4),
+              ("Tunde", "Adeyemi", "classic", -1, 1), ("Grace", "Eze", "classic", -2, 4), ("Ibrahim", "Musa", "deluxe-balcony", -1, 2),
+              ("Ngozi", "Obi", "classic", 1, 2), ("Daniel", "Okon", "executive-suite-balcony", 2, 3)]
     for i, (fn, ln, t, offset, nights) in enumerate(guests):
         a = today + timedelta(days=offset)
         r = fd.create_reservation(first_name=fn, last_name=ln, phone=f"+23480300000{i:02d}", email=None,
@@ -113,7 +113,7 @@ with app.state.Session() as db:
     t = g.book(play_date=today, start=_t(8, 30), players=2, holes=18, lead_name=house[1].guest.last_name,
                reservation_id=house[1].id)
     g.check_in(t, "room", today)
-    g.book(play_date=today, start=_t(9, 10), players=1, holes=9, lead_name="Visitor")
+    g.book(play_date=today, start=_t(9, 10), players=1, holes=18, lead_name="Visitor")
     spa = Spa(db, "waiter")
     tr, th = list(db.scalars(select(Treatment))), list(db.scalars(select(Therapist)))
     spa.book(starts_at=_dt.combine(today, _t(10)), treatment_id=tr[0].id, therapist_id=th[0].id,
@@ -128,7 +128,7 @@ with app.state.Session() as db:
                   end_date=today + timedelta(days=4), attendees=180)
     ev.charge_venue_hire(e, today)
     ev.payment(e, 1_500_000_00, "transfer")
-    ev.block_rooms(e, fd, rt["standard"].id, 4, today + timedelta(days=3), today + timedelta(days=5))
+    ev.block_rooms(e, fd, rt["classic"].id, 4, today + timedelta(days=3), today + timedelta(days=5))
 
     # Gym members, printers (saved to files so no hardware is needed), and one POS integration.
     from app.models import GymPlan

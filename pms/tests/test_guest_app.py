@@ -102,7 +102,7 @@ def test_guest_pages_and_order_flow(app, fd, db, tmp_path):
         page = c.get(f"/g/{token}{path}")
         assert page.status_code == 200 and r.guest.first_name in page.text or path, path
     home = c.get(f"/g/{token}")
-    assert "ZumaRock-Guest" in home.text and "Show this screen at the gym desk" in home.text   # Wi-Fi and gym pass
+    assert "ROYAL-GUEST" in home.text and "Show this screen at the gym desk" in home.text   # Wi-Fi and gym pass
     dine = c.get(f"/g/{token}/dine")
     item = re.search(r'name="q_(\d+)"', dine.text).group(1)
     res = c.post(f"/g/{token}/order", data={f"q_{item}": "3", "note": ""}, follow_redirects=True)

@@ -301,7 +301,7 @@ def guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depen
     wifi_block = ""
     if v:
         wifi_block = (f"<h2>1 · Connect to Wi-Fi</h2>{qr_svg(wifi_login_then_app(v['login_url'], app_url))}"
-                      f"<p>Network <b>ZumaRock-Guest</b><br>"
+                      f"<p>Network <b>{request.app.state.settings.wifi_ssid}</b><br>"
                       + (f"User <code>{v['username']}</code> · Password <code>{v['password']}</code>" if v["password"]
                          else f"Wi-Fi code <code style='font-size:18px;letter-spacing:2px'>{v['username']}</code>") + "</p>")
     html = f"""<!doctype html><meta charset=utf-8><title>Guest card {r.code}</title>
@@ -348,3 +348,42 @@ def request_status(request: Request, req_id: int, status: str = Form(...), db=De
     else:
         flash(request, f"Request #{sr.id} marked {status.replace('_', ' ')}")
     return back("/requests")
+
+
+# --- room set-up ---------------------------------------------------------------------
+from ..models import Block, Room
+from ..services import roomsetup as rs
+from ..money import to_kobo
+from sqlalchemy import select as _select
+from sqlalchemy.orm import joinedload as _jl
+
+
+@router.get("/rooms/setup", response_class=HTMLResponse)
+def rooms_setup(request: Request, db=Depends(db_session), user=Depends(allow(MANAGERS))):
+    blocks = list(db.scalars(_select(Block).options(_jl(Block.rooms).joinedload(Room.room_type)).order_by(Block.code)).unique())
+    return render(request, "rooms_setup.html", user, types=rs.room_types(db), blocks=blocks)
+
+
+@router.post("/rooms/setup/type", dependencies=[Depends(csrf)])
+def rooms_setup_type(request: Request, type_id: str = Form(""), name: str = Form(""), rate: str = Form(""),
+                     max_guests: int = Form(2), db=Depends(db_session), user=Depends(allow(MANAGERS))):
+    try:
+        t = rs.save_type(db, user.username, name=name, rate_kobo=to_kobo(rate), max_guests=max_guests,
+                         type_id=int(type_id) if type_id.isdigit() else None)
+    except (rs.SetupError, ValueError) as e:
+        flash(request, str(e), "error")
+    else:
+        flash(request, f"{t.name} saved")
+    return back("/rooms/setup")
+
+
+@router.post("/rooms/{room_id}/type", dependencies=[Depends(csrf)])
+def rooms_setup_room(request: Request, room_id: int, type_id: int = Form(...), db=Depends(db_session),
+                     user=Depends(allow(MANAGERS))):
+    try:
+        room = rs.set_room_type(db, user.username, room_id, type_id)
+    except rs.SetupError as e:
+        flash(request, str(e), "error")
+    else:
+        flash(request, f"{room.number} is now {room.room_type.name}")
+    return back(f"/rooms/setup#{room_id}")

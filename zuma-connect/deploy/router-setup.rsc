@@ -1,6 +1,6 @@
 # Zuma Connect - guest hotspot on MikroTik CCR2116-12G-4S+ (RouterOS 7.16.1)
 # TEMPLATE: review interface names, addresses and certificates before importing.
-# Assumes UniFi U6+ APs trunk VLAN 20 (guest) to the router via bridge "bridge1".
+# Assumes UniFi U6+ APs broadcast SSID ROYAL-GUEST on VLAN 20 (guest), trunked to the router via bridge "bridge1".
 
 # 1. Guest VLAN and addressing (/21 = 2,046 hosts: 154 rooms today, ~350 after expansion)
 /interface vlan add interface=bridge1 name=vlan20-guest vlan-id=20

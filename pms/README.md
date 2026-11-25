@@ -55,7 +55,9 @@ Open http://127.0.0.1:8000 · users `admin`, `manager`, `desk`, `finance`, `wait
 - `app/web/` – front desk pages (server-rendered, CSRF-protected forms, role-based access)
 - `tests/` – service and web tests, wired end to end through Zuma Connect and a simulated MikroTik
 
-Room type mix and rates in `app/seed.py` are placeholders until Reservations confirms them.
+Room types and rates, golf green fee and annual subscription, and the Gazebo Clubhouse and Bonfire rates come from the
+resort price list (Nov 2026). Which room is which type is a placeholder: set it on **Rooms > Room set-up**, where managers
+also edit rates. Guest Wi-Fi network name: `PMS_WIFI_SSID` (default `ROYAL-GUEST`).
 
 ## Screens
 

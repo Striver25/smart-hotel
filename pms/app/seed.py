@@ -17,12 +17,19 @@ from .db import make_engine, make_session_factory
 from .models import Block, GymPlan, MenuItem, Outlet, Role, Room, RoomType, StaffUser, Therapist, Treatment, Venue
 from .security import hash_password
 
-ROOM_TYPES = [  # code, name, rate in naira (placeholder), max guests
-    ("standard", "Standard Room", 130_000, 2),
-    ("deluxe", "Deluxe Room", 250_000, 3),
-    ("suite", "Suite", 475_000, 4),
+ROOM_TYPES = [  # code, name, rate in naira (resort price list, Nov 2026), max guests (placeholder)
+    ("classic", "Classic Room", 130_000, 2),
+    ("deluxe-view", "Deluxe View", 135_000, 2),
+    ("deluxe-balcony", "Deluxe Balcony", 145_000, 2),
+    ("executive-suite", "Executive Suite", 300_000, 3),
+    ("executive-suite-balcony", "Executive Suite Balcony", 320_000, 3),
+    ("penthouse-1br", "1 Bedroom Penthouse", 200_000, 2),
+    ("penthouse-2br", "2 Bedroom Penthouse", 330_000, 4),
+    ("penthouse-3br", "3 Bedroom Penthouse", 475_000, 6),
 ]
-LAYOUT = ["standard"] * 16 + ["deluxe"] * 4 + ["suite"] * 2   # per 22-room block (placeholder)
+# Which room is which type is NOT on the price list. This starting mix is a PLACEHOLDER: managers set the real
+# type of every room on Rooms > Room set-up. Penthouses get no rooms until they are assigned there.
+LAYOUT = ["classic"] * 12 + ["deluxe-view"] * 4 + ["deluxe-balcony"] * 3 + ["executive-suite"] * 2 + ["executive-suite-balcony"]
 
 
 def seed(session, blocks: int = 7, rooms_per_block: int = 22) -> None:
@@ -39,7 +46,7 @@ def seed(session, blocks: int = 7, rooms_per_block: int = 22) -> None:
             continue
         block = Block(code=code, name=f"Block {b}")
         session.add(block)
-        layout = LAYOUT if rooms_per_block == len(LAYOUT) else ["standard"] * rooms_per_block
+        layout = LAYOUT if rooms_per_block == len(LAYOUT) else ["classic"] * rooms_per_block
         for i, t in enumerate(layout, start=1):
             session.add(Room(number=f"{code}-{100 + i}", block=block, room_type=types[t]))
     session.commit()
@@ -60,7 +67,12 @@ TREATMENTS = [("Swedish massage", 60, 45_000), ("Deep tissue massage", 60, 55_00
               ("Manicure & pedicure", 60, 25_000)]
 THERAPISTS = ["Therapist 1", "Therapist 2", "Therapist 3"]
 GYM_PLANS = [("Day pass", 1, 10_000), ("Monthly", 30, 60_000), ("Quarterly", 90, 160_000), ("Annual", 365, 550_000)]
-VENUES = [("Main Conference Hall", 300, 1_500_000), ("Boardroom", 20, 250_000), ("Garden Marquee", 500, 2_000_000)]
+VENUES = [  # name, capacity (placeholder), day rate in naira
+    ("Gazebo Clubhouse", 60, 200_000),        # price list, Nov 2026
+    ("Bonfire", 100, 200_000),                # price list, Nov 2026
+    ("Main Conference Hall", 300, 1_500_000), # placeholder
+    ("Boardroom", 20, 250_000),               # placeholder
+]
 
 
 def seed_leisure(session) -> None:

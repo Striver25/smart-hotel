@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block body %}
 {% if not in_house %}<div class="card"><h2>We look forward to welcoming you</h2><p class="muted">Your room, Wi-Fi and ordering open here as soon as you check in at the front desk. Check-in from 14:00.</p></div>{% endif %}
-{% if wifi %}<div class="card"><h2>Wi-Fi</h2><div class="row"><span class="muted">Network</span><b>ZumaRock-Guest</b></div>
+{% if wifi %}<div class="card"><h2>Wi-Fi</h2><div class="row"><span class="muted">Network</span><b>{{ SSID }}</b></div>
 {% if wifi.password %}<div class="row"><span class="muted">User</span><span class="code">{{ wifi.username }}</span></div><div class="row"><span class="muted">Password</span><span class="code">{{ wifi.password }}</span></div>
 {% else %}<div class="row"><span class="muted">Wi-Fi code</span><span class="code">{{ wifi.username }}</span></div>{% endif %}
 <p class="muted">Up to the device limit for your room. Valid until check-out.</p></div>{% endif %}

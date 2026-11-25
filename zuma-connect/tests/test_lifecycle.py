@@ -102,7 +102,7 @@ def test_staff_daypass_and_card(client, router):
     (user,) = router.users.values()
     assert user["profile"] == "zr-daypass"
     card = client.get("/api/vouchers/daypass:GOLF-0042/card", headers=h)
-    assert card.status_code == 200 and "<svg" in card.text and "ZumaRock-Guest" in card.text
+    assert card.status_code == 200 and "<svg" in card.text and "ROYAL-GUEST" in card.text
     assert "Wi-Fi code" in card.text and "Password" not in card.text
 
 

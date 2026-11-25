@@ -14,7 +14,7 @@ from ..money import to_kobo
 from ..services import reports as rpt
 from ..services.billing import PAY_METHODS, in_house
 from ..services.events import EVENT_CHARGE_KINDS, EventError, Events
-from ..services.leisure import GOLF_FEES_KOBO, GOLF_MAX_PLAYERS, Golf, LeisureError, Spa
+from ..services.leisure import GOLF_ANNUAL_KOBO, GOLF_FEES_KOBO, GOLF_MAX_PLAYERS, Golf, LeisureError, Spa
 from ..services.pos import Pos, PosError
 from ..services.staff import StaffAdmin, StaffError, change_own_password
 from .routes import back, csrf, current_user, db_session, desk, flash, render, today, allow
@@ -138,19 +138,37 @@ def pos_void(request: Request, order_id: int, reason: str = Form(""), db=Depends
 @router.get("/golf", response_class=HTMLResponse)
 def golf(request: Request, d: str = "", db=Depends(db_session), user=Depends(allow(OUTLETS))):
     day = date.fromisoformat(d) if d else today(request)
-    return render(request, "golf.html", user, day=day, sheet=Golf(db, user.username).day(day), guests=in_house(db),
-                  fees=GOLF_FEES_KOBO, max_players=GOLF_MAX_PLAYERS, methods=PAY_METHODS)
+    g = Golf(db, user.username)
+    return render(request, "golf.html", user, day=day, sheet=g.day(day), guests=in_house(db), members=g.members(),
+                  fees=GOLF_FEES_KOBO, annual=GOLF_ANNUAL_KOBO, max_players=GOLF_MAX_PLAYERS, methods=PAY_METHODS)
+
+
+@router.post("/golf/members", dependencies=[Depends(csrf)])
+def golf_subscribe(request: Request, full_name: str = Form(""), phone: str = Form(""), starts: date = Form(...),
+                   method: str = Form("transfer"), db=Depends(db_session), user=Depends(allow(OUTLETS))):
+    return _try(request, lambda: Golf(db, user.username).subscribe(full_name=full_name, phone=phone, starts=starts,
+                                                                   method=method, business_date=today(request)),
+                f"Annual golf subscription created for {full_name}", "/golf")
+
+
+@router.post("/golf/members/{member_id}/renew", dependencies=[Depends(csrf)])
+def golf_renew(request: Request, member_id: int, method: str = Form("transfer"), db=Depends(db_session),
+               user=Depends(allow(OUTLETS))):
+    from ..models import GolfMember
+    m = _or_404(db.get(GolfMember, member_id))
+    return _try(request, lambda: Golf(db, user.username).renew(m, method, today(request)),
+                f"{m.full_name} renewed", "/golf")
 
 
 @router.post("/golf/book", dependencies=[Depends(csrf)])
 def golf_book(request: Request, play_date: date = Form(...), start: str = Form(...), players: int = Form(...),
               holes: int = Form(18), lead_name: str = Form(""), phone: str = Form(""), reservation_id: str = Form(""),
-              db=Depends(db_session), user=Depends(allow(OUTLETS))):
+              member_id: str = Form(""), db=Depends(db_session), user=Depends(allow(OUTLETS))):
     g = Golf(db, user.username)
     return _try(request, lambda: g.book(play_date=play_date, start=time.fromisoformat(start), players=players,
                                         holes=holes, lead_name=lead_name, phone=phone,
-                                        reservation_id=_res_id(reservation_id)),
-                f"Tee time {start} booked for {lead_name}", f"/golf?d={play_date}")
+                                        reservation_id=_res_id(reservation_id), member_id=_res_id(member_id)),
+                f"Tee time {start} booked", f"/golf?d={play_date}")
 
 
 @router.post("/golf/{tee_id}/checkin", dependencies=[Depends(csrf)])

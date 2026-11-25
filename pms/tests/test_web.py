@@ -42,7 +42,7 @@ def test_full_desk_flow_with_wifi(app, router):
     login(c, "desk", "desk-password-1")
     today = datetime.now(app.state.settings.timezone).date()
     page = c.get(f"/reservations/new?arrival={today}")
-    assert "Availability" in page.text and "Standard Room" in page.text
+    assert "Availability" in page.text and "Classic Room" in page.text
     r = c.post("/reservations/new", data={
         "csrf": csrf_of(page.text), "first_name": "Chidi", "last_name": "Okafor", "phone": "+2348030000000",
         "email": "", "room_type_id": "1", "arrival": str(today), "departure": str(today.replace(day=today.day)),

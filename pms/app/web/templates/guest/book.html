@@ -9,7 +9,7 @@
 <div class="two"><div><label for="gd">Day</label><input id="gd" type="date" name="day" value="{{ today }}" min="{{ r.arrival }}" max="{{ r.departure }}"></div>
 <div><label for="gt">Tee time</label><select id="gt" name="start">{% for s in slots %}<option>{{ s.strftime('%H:%M') }}</option>{% endfor %}</select></div></div>
 <div class="two"><div><label for="gp">Players</label><select id="gp" name="players">{% for n in range(1, max_players + 1) %}<option>{{ n }}</option>{% endfor %}</select></div>
-<div><label for="gh">Holes</label><select id="gh" name="holes">{% for h, f in fees.items() %}<option value="{{ h }}">{{ h }} · {{ f|naira }} each</option>{% endfor %}</select></div></div>
+<div><label for="gh">Green fee</label><select id="gh" name="holes">{% for h, f in fees.items() %}<option value="{{ h }}">{{ f|naira }} per player</option>{% endfor %}</select></div></div>
 <button>Book tee time</button></form>{% endif %}
 {% if bookings.spa or bookings.golf %}<div class="card"><h2>Your bookings</h2>
 {% for a in bookings.spa %}<div class="row"><span>{{ a.treatment.name }}</span><span class="muted">{{ a.starts_at.strftime('%a %d %b %H:%M') }}</span></div>{% endfor %}

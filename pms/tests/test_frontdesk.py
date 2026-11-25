@@ -10,7 +10,7 @@ from tests.conftest import TODAY
 
 
 def std(db):
-    return db.scalar(select(RoomType).where(RoomType.code == "standard"))
+    return db.scalar(select(RoomType).where(RoomType.code == "classic"))
 
 
 def book(fd, db, arrival=TODAY, nights=3, **kw):
@@ -36,17 +36,17 @@ def test_deposit_confirms_and_reduces_balance(fd, db):
 
 
 def test_availability_counts_overlaps_only(fd, db):
-    before = next(a for a in fd.availability(TODAY, TODAY + timedelta(days=1)) if a["room_type"].code == "standard")
+    before = next(a for a in fd.availability(TODAY, TODAY + timedelta(days=1)) if a["room_type"].code == "classic")
     book(fd, db, nights=2)
     book(fd, db, arrival=TODAY + timedelta(days=2), nights=1)          # starts when the first ends
-    after = next(a for a in fd.availability(TODAY, TODAY + timedelta(days=1)) if a["room_type"].code == "standard")
+    after = next(a for a in fd.availability(TODAY, TODAY + timedelta(days=1)) if a["room_type"].code == "classic")
     assert before["free"] - after["free"] == 1
 
 
 def test_overbooking_refused(fd, db):
-    for _ in range(112):                                             # 16 standard rooms x 7 blocks
+    for _ in range(84):                                              # 12 classic rooms x 7 blocks (placeholder mix)
         book(fd, db, nights=1)
-    with pytest.raises(FrontDeskError, match="No Standard Room rooms free"):
+    with pytest.raises(FrontDeskError, match="No Classic Room rooms free"):
         book(fd, db, nights=1)
 
 
@@ -124,7 +124,7 @@ def test_night_audit_marks_no_show(fd, db):
 def test_room_move_updates_wifi_profile(fd, db, router):
     r = book(fd, db)
     fd.check_in(r, fd.assignable_rooms(r)[0].id, TODAY, "NIN", "1")
-    suite = next(x for x in fd.assignable_rooms(r, any_type=True) if x.room_type.code == "suite")
+    suite = next(x for x in fd.assignable_rooms(r, any_type=True) if x.room_type.code == "executive-suite")
     fd.move_room(r, suite.id)
     (user,) = router.users.values()
     assert user["profile"] == "zr-suite" and r.room == suite
@@ -164,10 +164,10 @@ def test_room_still_occupied_by_departing_guest_not_offered(fd, db):
 
 
 def test_booked_room_type_listed_first(fd, db):
-    deluxe = db.scalar(select(RoomType).where(RoomType.code == "deluxe"))
+    deluxe = db.scalar(select(RoomType).where(RoomType.code == "deluxe-view"))
     r = fd.create_reservation(first_name="A", last_name="B", phone=None, email=None, room_type_id=deluxe.id,
                               arrival=TODAY, departure=TODAY + timedelta(days=1))
-    assert fd.assignable_rooms(r, any_type=True)[0].room_type.code == "deluxe"
+    assert fd.assignable_rooms(r, any_type=True)[0].room_type.code == "deluxe-view"
 
 
 def test_due_at_checkout_includes_unposted_nights(fd, db):

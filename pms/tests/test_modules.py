@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.models import FolioLine, MenuItem, Outlet, Role, RoomType, Sale, StaffUser, Therapist, Treatment, Venue
+from app.models import FolioLine, MenuItem, Outlet, Role, Room, RoomType, Sale, StaffUser, Therapist, Treatment, Venue
 from app.services import reports
 from app.services.events import EventError, Events
 from app.services.leisure import Golf, LeisureError, Spa
@@ -74,7 +74,7 @@ def test_tee_time_capacity_and_room_settlement(fd, db):
     t = g.book(play_date=TODAY, start=time(7, 0), players=3, holes=18, lead_name="Bello", reservation_id=r.id)
     with pytest.raises(LeisureError, match="Only 1 place"):
         g.book(play_date=TODAY, start=time(7, 0), players=2, holes=18, lead_name="Other")
-    g.book(play_date=TODAY, start=time(7, 0), players=1, holes=9, lead_name="Solo")
+    g.book(play_date=TODAY, start=time(7, 0), players=1, holes=18, lead_name="Solo")
     g.check_in(t, "room", TODAY)
     db.refresh(r)
     assert any(l.kind == "golf" and l.amount_kobo == t.fee_kobo for l in r.folio)
@@ -137,7 +137,7 @@ def test_event_account_venue_hire_payment_close(db, wifi):
 
 def test_event_room_block_and_delegate_wifi(fd, db, wifi, router):
     ev, e = make_event(db, wifi)
-    std = db.scalar(select(RoomType).where(RoomType.code == "standard"))
+    std = db.scalar(select(RoomType).where(RoomType.code == "classic"))
     made = ev.block_rooms(e, fd, std.id, 5, TODAY, TODAY + timedelta(days=2))
     assert len(made) == 5 and all(r.event_id == e.id and r.hold_until is None for r in made)
     passes = ev.delegate_wifi(e, 3)
@@ -257,3 +257,70 @@ def test_spa_and_golf_settle_through_web(app):
     r = c.post(f"/golf/{tee}/checkin", data={"csrf": csrf_of(r.text), "method": "room", "reservation_id": ""},
                follow_redirects=True)
     assert "needs a guest who is checked in" in r.text            # room charge without a guest refused
+
+
+
+# --- real price list data ---------------------------------------------------
+def test_price_list_rates_loaded(db):
+    rates = {t.code: t.base_rate_kobo // 100 for t in db.scalars(select(RoomType))}
+    assert rates == {"classic": 130_000, "deluxe-view": 135_000, "deluxe-balcony": 145_000, "executive-suite": 300_000,
+                     "executive-suite-balcony": 320_000, "penthouse-1br": 200_000, "penthouse-2br": 330_000,
+                     "penthouse-3br": 475_000}
+    venues = {v.name: v.day_rate_kobo // 100 for v in db.scalars(select(Venue))}
+    assert venues["Gazebo Clubhouse"] == 200_000 and venues["Bonfire"] == 200_000
+
+
+def test_golf_green_fee_and_annual_member(fd, db):
+    from app.services.leisure import GOLF_ANNUAL_KOBO
+    g = Golf(db, "pro")
+    visitor = g.book(play_date=TODAY, start=time(7, 0), players=2, holes=18, lead_name="Visitors")
+    assert visitor.fee_kobo == 2 * 20_000_00                          # NGN 20,000 per player
+    m = g.subscribe(full_name="Alhaji Musa", phone=None, starts=TODAY, method="transfer", business_date=TODAY)
+    assert m.expires == TODAY.replace(year=TODAY.year + 1) - timedelta(days=1)
+    assert db.scalar(select(Sale).where(Sale.reference == m.number)).amount_kobo == GOLF_ANNUAL_KOBO
+    alone = g.book(play_date=TODAY, start=time(8, 0), players=1, holes=18, lead_name="", member_id=m.id)
+    assert alone.fee_kobo == 0 and alone.lead_name == "Alhaji Musa"
+    g.check_in(alone, "cash", TODAY)                                   # nothing to pay: checked in without a sale
+    assert alone.status == "checked_in" and db.scalar(select(Sale).where(Sale.reference == alone.number)) is None
+    with_guest = g.book(play_date=TODAY, start=time(8, 10), players=2, holes=18, lead_name="", member_id=m.id)
+    assert with_guest.fee_kobo == 20_000_00                            # the member's guest pays
+    with pytest.raises(LeisureError, match="not valid"):
+        g.book(play_date=TODAY + timedelta(days=400), start=time(8, 0), players=1, holes=18, lead_name="", member_id=m.id)
+
+
+def test_room_setup(fd, db):
+    from app.services import roomsetup as rs
+    pent = db.scalar(select(RoomType).where(RoomType.code == "penthouse-3br"))
+    room = db.scalar(select(Room).where(Room.number == "B7-122"))
+    rs.set_room_type(db, "boss", room.id, pent.id)
+    assert room.room_type == pent and dict((t.code, n) for t, n in rs.room_types(db))["penthouse-3br"] == 1
+    t = rs.save_type(db, "boss", name="Chalet", rate_kobo=250_000_00, max_guests=4)
+    assert t.code == "chalet"
+    rs.save_type(db, "boss", name="Classic Room", rate_kobo=140_000_00, max_guests=2,
+                 type_id=db.scalar(select(RoomType).where(RoomType.code == "classic")).id)
+    r = book(fd, db)
+    assert r.rate_kobo == 140_000_00                                    # new bookings use the new rate
+    fd.check_in(r, fd.assignable_rooms(r)[0].id, TODAY, "NIN", "1")
+    with pytest.raises(rs.SetupError, match="occupied"):
+        rs.set_room_type(db, "boss", r.room_id, pent.id)
+
+
+def test_room_setup_page_for_managers_only(app):
+    c = client(app, "boss", "boss-password-1")
+    page = c.get("/rooms/setup")
+    assert page.status_code == 200 and "Executive Suite Balcony" in page.text
+    assert client(app, "desk", "desk-password-1").get("/rooms/setup").status_code == 403
+
+
+def test_golf_member_booking_through_web(app):
+    import re
+    c = client(app, "waiter", "waiter-pass-1")
+    page = c.get("/golf")
+    day = re.search(r'name="play_date" value="([\d-]+)"', page.text).group(1)
+    r = c.post("/golf/members", data={"csrf": csrf_of(page.text), "full_name": "Alhaji Musa", "phone": "", "starts": day,
+                                      "method": "transfer"}, follow_redirects=True)
+    assert "Annual golf subscription created" in r.text
+    member = re.search(r'name="member_id"><option value="">Not a member</option><option value="(\d+)"', r.text).group(1)
+    r = c.post("/golf/book", data={"csrf": csrf_of(r.text), "play_date": day, "start": "06:30", "players": "1", "holes": "18",
+                                   "lead_name": "", "phone": "", "reservation_id": "", "member_id": member}, follow_redirects=True)
+    assert "Tee time 06:30 booked" in r.text and "Alhaji Musa" in r.text and "member" in r.text

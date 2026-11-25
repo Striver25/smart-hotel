@@ -257,7 +257,9 @@ class TeeTime(Base):
     status: Mapped[str] = mapped_column(String(12), default="booked")  # booked | checked_in | cancelled
     settlement: Mapped[str | None] = mapped_column(String(20))
     created_by: Mapped[str] = mapped_column(String(60))
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("golf_members.id"))
     reservation: Mapped["Reservation | None"] = relationship()
+    member: Mapped["GolfMember | None"] = relationship()
 
     @property
     def number(self) -> str:
@@ -474,3 +476,19 @@ class ServiceRequest(Base):
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     handled_by: Mapped[str | None] = mapped_column(String(60))
     reservation: Mapped["Reservation"] = relationship()
+
+
+class GolfMember(Base):
+    """Annual golf subscription: the member plays without a green fee."""
+    __tablename__ = "golf_members"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    starts: Mapped[date] = mapped_column(Date)
+    expires: Mapped[date] = mapped_column(Date)            # last valid day, inclusive
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str] = mapped_column(String(60))
+
+    @property
+    def number(self) -> str:
+        return f"GOLFM-{self.id:05d}"
