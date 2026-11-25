@@ -8,3 +8,5 @@ __pycache__/
 .env
 *.env
 !*.env.example
+zuma-hms.zip
+zuma-hms.bundle
