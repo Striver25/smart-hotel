@@ -53,15 +53,23 @@ def seed(session, blocks: int = 7, rooms_per_block: int = 22) -> None:
 
 
 # PLACEHOLDERS: menus, prices, spa list and venues for the outlet managers to replace.
-OUTLETS = {
-    ("restaurant", "Rock View Restaurant", "restaurant"): [
+# Outlet code -> name, kind, opening hours (None = not yet known). Codes stay fixed: printers and till keys use them.
+OUTLET_INFO = {
+    "restaurant": ("Rock Restaurant", "restaurant", "06:30 \u2013 22:30"),    # hours: placeholder
+    "cilantro": ("Cilantro", "restaurant", None),
+    "bar": ("Club House Main", "bar", "11:00 \u2013 00:00"),                  # hours: placeholder
+    "clubhouse-secondary": ("Club House Secondary", "bar", None),
+}
+_RESTAURANT_MENU = [
         ("Breakfast", "Continental breakfast", 12_000), ("Breakfast", "Nigerian breakfast (yam & egg)", 10_000),
         ("Mains", "Jollof rice with chicken", 9_500), ("Mains", "Pounded yam & egusi", 11_000),
         ("Mains", "Grilled croaker fish", 18_000), ("Mains", "Peppered goat meat", 8_500),
-        ("Drinks", "Chapman", 4_000), ("Drinks", "Bottled water", 1_000)],
-    ("bar", "Clubhouse Bar", "bar"): [
+        ("Drinks", "Chapman", 4_000), ("Drinks", "Bottled water", 1_000)]
+_BAR_MENU = [
         ("Beer", "Local lager", 2_500), ("Beer", "Imported lager", 4_000), ("Spirits", "Whisky (single)", 6_000),
-        ("Soft drinks", "Soft drink", 1_500), ("Soft drinks", "Bottled water", 1_000), ("Snacks", "Suya platter", 7_000)],
+        ("Soft drinks", "Soft drink", 1_500), ("Soft drinks", "Bottled water", 1_000), ("Snacks", "Suya platter", 7_000)]
+OUTLETS = {  # menus are PLACEHOLDERS until each outlet sends its real menu
+    "restaurant": _RESTAURANT_MENU, "cilantro": _RESTAURANT_MENU, "bar": _BAR_MENU, "clubhouse-secondary": _BAR_MENU,
 }
 TREATMENTS = [("Swedish massage", 60, 45_000), ("Deep tissue massage", 60, 55_000), ("Facial", 45, 35_000),
               ("Manicure & pedicure", 60, 25_000)]
@@ -76,10 +84,14 @@ VENUES = [  # name, capacity (placeholder), day rate in naira
 
 
 def seed_leisure(session) -> None:
-    for (code, name, kind), items in OUTLETS.items():
-        if session.scalar(select(Outlet).where(Outlet.code == code)):
+    for code, items in OUTLETS.items():
+        name, kind, hours = OUTLET_INFO[code]
+        existing = session.scalar(select(Outlet).where(Outlet.code == code))
+        if existing:                                   # keep names current on existing databases
+            existing.name = name
+            existing.hours = existing.hours or hours
             continue
-        o = Outlet(code=code, name=name, kind=kind)
+        o = Outlet(code=code, name=name, kind=kind, hours=hours)
         session.add(o)
         for cat, item, naira in items:
             session.add(MenuItem(outlet=o, category=cat, name=item, price_kobo=naira * 100))

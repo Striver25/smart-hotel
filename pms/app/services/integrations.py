@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..models import ApiClient, AuditLog
 
-OUTLETS = ("restaurant", "bar", "golf", "spa", "gym", "conference")
+OUTLETS = ("restaurant", "cilantro", "bar", "clubhouse-secondary", "golf", "spa", "gym", "conference")
 
 
 class IntegrationError(ValueError):

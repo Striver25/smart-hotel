@@ -57,7 +57,11 @@ def home(request: Request, token: str, db=Depends(db_session)):
     wifi = request.app.state.wifi.voucher(r.code) if r.status == ResStatus.CHECKED_IN else None
     app = GuestApp(db, r)
     open_req = sum(1 for q in app.requests() if q.status in ("open", "in_progress"))
-    return _page(request, "home.html", token, r, "home", wifi=wifi, open_req=open_req, bookings=app.bookings())
+    from sqlalchemy import select as _sel
+    from ..models import Outlet
+    outlets = list(db.scalars(_sel(Outlet).order_by(Outlet.id)))
+    return _page(request, "home.html", token, r, "home", wifi=wifi, open_req=open_req, bookings=app.bookings(),
+                 outlets=outlets)
 
 
 @router.get("/{token}/bill", response_class=HTMLResponse)

@@ -239,7 +239,7 @@ def test_settle_prints_receipt_and_kitchen_ticket(app, tmp_path):
                                            "host": "", "port": "9100", "path": str(tmp_path / station), "width": "48", "cash_drawer": "1"})
     page = admin.get("/pos")
     import re
-    rest_id = re.search(r'href="/pos\?outlet=(\d+)">Rock View', page.text).group(1)
+    rest_id = re.search(r'href="/pos\?outlet=(\d+)">Rock Restaurant', page.text).group(1)
     r = admin.post("/pos/open", data={"csrf": csrf_of(page.text), "outlet_id": rest_id, "label": "Table 7"}, follow_redirects=True)
     url = str(r.url)
     item = re.search(r'name="item_id" value="(\d+)"', r.text).group(1)

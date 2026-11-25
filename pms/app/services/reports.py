@@ -59,6 +59,9 @@ def daily(db: Session, d: date, tz: ZoneInfo) -> dict:
     departures = sum(1 for r in db.scalars(select(Reservation).where(Reservation.checked_out_at.is_not(None)))
                      if lo <= _as_utc(r.checked_out_at) < hi)
     other_rev = sum(o["total"] for o in outlets.values())
+    from ..models import Outlet
+    names = {o.code: o.name for o in db.scalars(select(Outlet))}
+    outlets = {names.get(k, k.replace("-", " ").capitalize()): v for k, v in outlets.items()}
     return {
         "date": d, "sellable": sellable, "occupied": occupied,
         "occupancy": round(100 * occupied / sellable, 1) if sellable else 0.0,

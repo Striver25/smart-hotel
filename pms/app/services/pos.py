@@ -19,7 +19,7 @@ class Pos:
         self.db, self.actor = db, actor
 
     def outlets(self) -> list[Outlet]:
-        return list(self.db.scalars(select(Outlet).order_by(Outlet.name)))
+        return list(self.db.scalars(select(Outlet).order_by(Outlet.id)))   # resort order: Rock, Cilantro, Club House Main, Secondary
 
     def open_orders(self, outlet_id: int) -> list[PosOrder]:
         return list(self.db.scalars(select(PosOrder).options(joinedload(PosOrder.lines))
@@ -78,7 +78,7 @@ class Pos:
         if not o.lines:
             raise PosError("Order is empty")
         try:
-            settle(self.db, actor=self.actor, outlet=o.outlet.kind, amount_kobo=o.total_kobo,
+            settle(self.db, actor=self.actor, outlet=o.outlet.code, amount_kobo=o.total_kobo,
                    description=f"{o.outlet.name} · {o.label}", reference=o.number, method=method,
                    business_date=business_date, reservation_id=reservation_id,
                    terminal_ref=terminal_ref)

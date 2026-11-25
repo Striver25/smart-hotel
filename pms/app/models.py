@@ -188,6 +188,7 @@ class Outlet(Base):
     code: Mapped[str] = mapped_column(String(20), unique=True)   # restaurant, bar, pool-bar
     name: Mapped[str] = mapped_column(String(60))
     kind: Mapped[str] = mapped_column(String(20))                # restaurant | bar (ledger outlet name)
+    hours: Mapped[str | None] = mapped_column(String(40))        # opening hours shown in the guest app
     items: Mapped[list["MenuItem"]] = relationship(back_populates="outlet",
                                                    order_by="(MenuItem.category, MenuItem.name)")
 

@@ -159,7 +159,7 @@ def test_daily_report_adds_up(fd, db):
     fd.record_payment(r, 50_000_00, "card")
     d = reports.daily(db, TODAY, LAGOS)
     assert d["occupied"] == 1 and d["room_revenue"] == r.rate_kobo and d["adr"] == r.rate_kobo
-    assert d["outlets"]["restaurant"]["direct"] == o.total_kobo
+    assert d["outlets"]["Rock Restaurant"]["direct"] == o.total_kobo
     assert d["total_revenue"] == r.rate_kobo + o.total_kobo
 
 
@@ -324,3 +324,23 @@ def test_golf_member_booking_through_web(app):
     r = c.post("/golf/book", data={"csrf": csrf_of(r.text), "play_date": day, "start": "06:30", "players": "1", "holes": "18",
                                    "lead_name": "", "phone": "", "reservation_id": "", "member_id": member}, follow_redirects=True)
     assert "Tee time 06:30 booked" in r.text and "Alhaji Musa" in r.text and "member" in r.text
+
+
+def test_outlets_renamed_and_added(db):
+    names = {o.code: (o.name, o.kind) for o in db.scalars(select(Outlet))}
+    assert names == {"restaurant": ("Rock Restaurant", "restaurant"), "cilantro": ("Cilantro", "restaurant"),
+                     "bar": ("Club House Main", "bar"), "clubhouse-secondary": ("Club House Secondary", "bar")}
+    for o in db.scalars(select(Outlet)):
+        assert o.items                                                   # every outlet has a menu to sell from
+
+
+
+def test_each_outlet_reported_separately(fd, db):
+    p = Pos(db, "waiter")
+    for code in ["restaurant", "cilantro", "bar", "clubhouse-secondary"]:
+        outlet = db.scalar(select(Outlet).where(Outlet.code == code))
+        o = p.open(outlet.id, "T1")
+        p.add(o, outlet.items[0].id)
+        p.settle(o, "cash", TODAY)
+    out = reports.daily(db, TODAY, LAGOS)["outlets"]
+    assert {"Rock Restaurant", "Cilantro", "Club House Main", "Club House Secondary"} <= set(out)

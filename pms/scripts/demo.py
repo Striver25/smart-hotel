@@ -105,7 +105,7 @@ with app.state.Session() as db:
     o2 = pos.open(rest.id, f"Room service {house[0].room.number}")
     pos.add(o2, rest.items[1].id, 1)
     pos.settle(o2, "room", today, house[0].id)
-    o3 = pos.open(bar.id, "Clubhouse")
+    o3 = pos.open(bar.id, "Terrace")
     pos.add(o3, bar.items[0].id, 4); pos.add(o3, bar.items[-1].id, 1)
     pos.settle(o3, "cash", today)
     g = Golf(db, "waiter")
@@ -148,7 +148,7 @@ with app.state.Session() as db:
     gym.day_pass("Golf visitor", "cash", today)
     ps = PrintService(db, "admin")
     for name, station in [("Front desk Epson TM-T20III", "frontdesk"), ("Restaurant cashier", "restaurant"),
-                          ("Kitchen printer", "restaurant-kitchen"), ("Clubhouse bar", "bar"), ("Gym desk 58 mm", "gym")]:
+                          ("Kitchen printer", "restaurant-kitchen"), ("Club House Main bar", "bar"), ("Gym desk 58 mm", "gym")]:
         ps.save_printer(name=name, station=station, connection="file", host=None, port=9100,
                         path=str(tmp / "print-out" / station), width=32 if station == "gym" else 48,
                         cash_drawer=station in ("restaurant", "bar"))

@@ -15,7 +15,7 @@
 {% for a in bookings.spa %}<div class="row"><span>{{ a.treatment.name }}</span><span class="muted">{{ a.starts_at.strftime('%a %d %b %H:%M') }}</span></div>{% endfor %}
 {% for t in bookings.golf %}<div class="row"><span>Golf, {{ t.players }} × {{ t.holes }} holes</span><span class="muted">{{ t.play_date.strftime('%a %d %b') }} {{ t.start.strftime('%H:%M') }}</span></div>{% endfor %}</div>{% endif %}
 <div class="card"><h2>Good to know</h2><div class="row"><span class="muted">Check-out</span><b>12:00, {{ r.departure.strftime('%a %d %b') }}</b></div>
-<div class="row"><span class="muted">Rock View Restaurant</span><span>06:30 – 22:30</span></div><div class="row"><span class="muted">Clubhouse Bar</span><span>11:00 – 00:00</span></div>
+{% for o in outlets %}<div class="row"><span class="muted">{{ o.name }}</span><span>{{ o.hours or 'ask the front desk' }}</span></div>{% endfor %}
 <div class="row"><span class="muted">Spa</span><span>09:00 – 20:00</span></div><div class="row"><span class="muted">Golf</span><span>first tee 06:30</span></div>
 {% if desk_whatsapp %}<a class="btn ghost" href="https://wa.me/{{ desk_whatsapp|replace('+','') }}">WhatsApp the front desk</a>{% endif %}</div>
 {% endblock %}

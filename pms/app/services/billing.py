@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session, joinedload
 from ..models import AuditLog, FolioLine, Reservation, ResStatus, Room, Sale
 
 PAY_METHODS = ("cash", "card", "transfer", "paystack")
-FOLIO_KIND = {"restaurant": "fnb", "bar": "fnb", "golf": "golf", "spa": "spa", "conference": "conference", "gym": "gym"}
+FOLIO_KIND = {"restaurant": "fnb", "cilantro": "fnb", "bar": "fnb", "clubhouse-secondary": "fnb",
+              "golf": "golf", "spa": "spa", "conference": "conference", "gym": "gym"}
 
 
 class BillingError(ValueError):
