@@ -1,0 +1,9 @@
+<form method="post" action="/customers"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="customer_id" value="{{ c.id if c else '' }}"><div class="row">
+<div><label for="cn">Name</label><input id="cn" name="name" value="{{ c.name if c else '' }}" required></div>
+<div><label for="cc">Code</label><input id="cc" name="code" value="{{ c.code if c else '' }}" placeholder="auto"></div>
+<div><label for="ch">Name used in the HMS</label><input id="ch" name="hms_name" value="{{ c.hms_name or '' if c else '' }}"></div>
+<div><label for="ct">Payment terms (days)</label><input id="ct" type="number" name="terms_days" value="{{ c.terms_days if c else 30 }}" min="0" max="365"></div>
+<div><label for="cl">Credit limit (₦)</label><input id="cl" name="credit_limit" value="{{ (c.credit_limit_kobo / 100)|int if c and c.credit_limit_kobo else '' }}" inputmode="decimal"></div>
+<div><label for="ce">Email</label><input id="ce" type="email" name="email" value="{{ c.email or '' if c else '' }}"></div>
+<div><label for="cp">Phone</label><input id="cp" name="phone" value="{{ c.phone or '' if c else '' }}"></div>
+<div><label for="ca">Address</label><input id="ca" name="address" value="{{ c.address or '' if c else '' }}"></div></div><button>Save</button></form>

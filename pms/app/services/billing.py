@@ -35,7 +35,7 @@ def settle(db: Session, *, actor: str, outlet: str, amount_kobo: int, descriptio
         if not res or res.status != ResStatus.CHECKED_IN:
             raise BillingError("Room charge needs a guest who is checked in")
         db.add(FolioLine(reservation=res, kind=FOLIO_KIND.get(outlet, "other"), amount_kobo=amount_kobo,
-                         description=f"{description} ({reference})", posted_by=actor))
+                         description=f"{description} ({reference})", posted_by=actor, outlet=outlet, ref=reference))
     elif method not in PAY_METHODS:
         raise BillingError("Choose a payment method")
     if terminal_ref and method == "card":

@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}HMS {{ day.business_date }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">HMS day {{ day.business_date.strftime('%a %d %b %Y') }} · version {{ day.version }}</h1>
+<span class="tag {{ day.status }}">{{ day.status }}</span></div>
+<p class="muted">Sent by {{ day.sent_by }} at {{ day.received_at.strftime('%d %b %Y %H:%M') }} UTC{% if journal %} · posted as <a href="/journals/{{ journal.id }}">{{ journal.number }}</a> by {{ day.posted_by }}{% endif %}</p>
+{% if day.note %}<div class="flash warn">{{ day.note }}</div>{% endif %}
+{% if day.status == 'received' %}{% for e in pv.errors %}<div class="flash error">{{ e }}</div>{% endfor %}{% for w in pv.warnings %}<div class="flash warn">{{ w }}</div>{% endfor %}{% endif %}
+<div class="kpis"><div class="kpi"><b>{{ pv.debits|naira }}</b><span>Journal total</span></div>
+<div class="kpi"><b>{{ pv.stats.rooms_sold or 0 }} / {{ pv.stats.rooms_available or 0 }}</b><span>Rooms sold / available</span></div>
+<div class="kpi"><b>{{ (pv.balances.guest or 0)|naira }}</b><span>HMS guest ledger at close</span></div>
+<div class="kpi"><b>{{ (pv.balances.deposit or 0)|naira }}</b><span>HMS advance deposits at close</span></div></div>
+<section class="panel scroll"><h2>Journal to be posted</h2><table><tr><th>Account</th><th>Department</th><th>For</th><th class="num">Debit</th><th class="num">Credit</th></tr>
+{% for l in pv.lines %}<tr><td class="nw">{{ acc[l.account_id].code }} {{ acc[l.account_id].name }}</td><td>{{ dep[l.department_id].name if l.department_id else '' }}</td><td class="muted">{{ l.memo or '' }}</td><td class="num">{{ l.debit|amt }}</td><td class="num">{{ l.credit|amt }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="3">Total</td><td class="num">{{ pv.debits|amt }}</td><td class="num">{{ pv.credits|amt }}</td></tr></table></section>
+{% if pv.city %}<section class="panel"><h2>Moved to company accounts (city ledger)</h2><table><tr><th>Company</th><th>Reference</th><th class="num">Amount</th></tr>
+{% for c in pv.city %}<tr><td>{{ c.name }}{% if not c.customer %} <span class="tag draft">new</span>{% endif %}</td><td>{{ c.reference }}</td><td class="num">{{ c.amount|naira }}</td></tr>{% endfor %}</table></section>{% endif %}
+<details><summary>What the HMS sent (before VAT is split out)</summary><section class="panel scroll"><table><tr><th>Debit</th><th>Credit</th><th>Memo</th><th class="num">Amount</th></tr>
+{% for e in p.entries %}<tr><td>{{ e.debit }}</td><td>{{ e.credit }}</td><td>{{ e.memo }}</td><td class="num">{{ e.amount|amt }}</td></tr>{% endfor %}</table>
+{% if pv.cashiers %}<h2 style="margin-top:16px">Takings by cashier</h2><table>{% for c in pv.cashiers %}<tr><td>{{ c.user }}</td><td>{{ c.method }}</td><td class="num">{{ c.amount|amt }}</td></tr>{% endfor %}</table>{% endif %}</section></details>
+{% if can_post and day.status == 'received' %}<div class="grid g2 noprint" style="margin-top:12px">
+<section class="panel"><h2>Post</h2><form method="post" action="/hms/{{ day.id }}/post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<p class="muted">Posts one balanced journal dated {{ day.business_date.strftime('%d %b %Y') }}{% if pv.city %} and raises the company invoices{% endif %}.</p><button {{ 'disabled' if pv.errors }}>Post this day</button></form></section>
+<section class="panel"><h2>Send back</h2><form method="post" action="/hms/{{ day.id }}/reject"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="rs">What the manager must correct</label><textarea id="rs" name="reason" rows="2" required></textarea><button class="ghost" style="margin-top:8px">Send back</button></form></section></div>{% endif %}
+{% endblock %}

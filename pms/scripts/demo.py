@@ -5,6 +5,10 @@
     python scripts/demo.py --lan --port 8080  # another port
 
 Users: admin, manager, desk, finance, waiter, sales, hk - password: demo-password.
+
+Zuma Ledger (accounts) starts alongside on port+100 (http://127.0.0.1:8100), already linked to the PMS:
+the manager sends a day from Reports; Finance posts it in the ledger.
+Ledger users: fc (Financial Controller), accountant, ap, credit, gm, ceo, auditor - password: demo-password.
 """
 import argparse
 import socket
@@ -17,7 +21,7 @@ import uvicorn
 from fastapi.testclient import TestClient
 
 HERE = Path(__file__).resolve()
-sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[2] / "zuma-connect")]
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[2] / "zuma-connect"), str(HERE.parents[2] / "ledger")]
 
 from zuma_connect.config import Settings as ZcSettings        # noqa: E402
 from zuma_connect.main import create_app as create_zc          # noqa: E402
@@ -37,6 +41,7 @@ ap = argparse.ArgumentParser(description="Zuma Rock PMS demo")
 ap.add_argument("--lan", action="store_true", help="listen on the local network so phones and other PCs can connect")
 ap.add_argument("--port", type=int, default=8000)
 ap.add_argument("--ip", help="this PC's address on the network, if the automatic guess is wrong")
+ap.add_argument("--no-ledger", action="store_true", help="do not start Zuma Ledger (accounts)")
 args, _ = ap.parse_known_args()
 
 
@@ -58,8 +63,11 @@ zs = ZcSettings(router_url="https://sim", router_password="secret", webhook_secr
                 db_path=str(tmp / "zc.db"))
 zc = create_zc(zs, router=RouterOSClient(zs.router_url, zs.router_user, "secret", transport=router.transport()),
                notifier=LogNotifier())
+LEDGER_PORT = args.port + 100
 s = Settings(database_url=f"sqlite:///{tmp / 'pms.db'}", secret_key="demo", secure_cookies=False, guest_app_url=PUBLIC,
-             wifi_url="http://zc", wifi_webhook_secret="demo", wifi_staff_key="demo")
+             wifi_url="http://zc", wifi_webhook_secret="demo", wifi_staff_key="demo",
+             ledger_url="" if args.no_ledger else f"http://127.0.0.1:{LEDGER_PORT}",
+             ledger_api_key="demo-ledger-key", ledger_secret="demo-ledger-secret")
 wifi = WifiGateway(s, client=TestClient(zc, base_url="http://zc"))
 app = create_app(s, wifi=wifi)
 
@@ -159,12 +167,36 @@ with app.state.Session() as db:
     GuestApp(db, house[1]).request("maintenance", "The AC is making a rattling noise")
     GUEST_LINK = f"{PUBLIC}/g/{links[house[0].code]}"
 
+ledger_app = None
+if not args.no_ledger:
+    from zuma_ledger.config import Settings as LedgerSettings
+    from zuma_ledger.main import create_app as create_ledger
+    from zuma_ledger.models import Role as LRole
+    from zuma_ledger.seed import create_user as create_ledger_user, seed as seed_ledger
+    ledger_app = create_ledger(LedgerSettings(database_url=f"sqlite:///{tmp / 'ledger.db'}", secret_key="demo-l",
+                                              hms_api_key="demo-ledger-key", hms_secret="demo-ledger-secret",
+                                              secure_cookies=False))
+    with ledger_app.state.Session() as ldb:
+        seed_ledger(ldb)
+        for u, role, name in [("fc", LRole.CONTROLLER, "Fatima Controller"), ("accountant", LRole.ACCOUNTANT, "Ade Accountant"),
+                              ("ap", LRole.AP_CLERK, "Bisi Payables"), ("credit", LRole.CREDIT, "Kunle Credit"),
+                              ("gm", LRole.GM, "General Manager"), ("ceo", LRole.DIRECTOR, "Chief Executive"),
+                              ("auditor", LRole.AUDITOR, "External Auditor")]:
+            create_ledger_user(ldb, u, "demo-password", role, name)
+
 if __name__ == "__main__":
+    if ledger_app is not None:
+        import threading
+        ledger_server = uvicorn.Server(uvicorn.Config(ledger_app, host=HOST, port=LEDGER_PORT, log_level="warning"))
+        threading.Thread(target=ledger_server.run, daemon=True).start()
     print()
     print("  Zuma Rock PMS demo")
     print(f"  Staff:       {PUBLIC}   (admin, manager, desk, finance, waiter, sales, hk / demo-password)")
     print(f"  Guest app:   {GUEST_LINK}")
     print(f"  Slips saved: {tmp / 'print-out'}")
+    if ledger_app is not None:
+        print(f"  Accounts:    {PUBLIC.rsplit(':', 1)[0]}:{LEDGER_PORT}   (fc, accountant, ap, credit, gm, ceo, auditor / demo-password)")
+        print("               Send a day: PMS > Today > Night audit, then Reports > Send day to Accounts")
     if args.lan:
         print()
         print("  Scan with a phone on the same Wi-Fi to open the guest app:")
@@ -175,7 +207,8 @@ if __name__ == "__main__":
             print("  (this console cannot draw the QR; open the booking page of Grace Eze and scan it there)")
         print()
         print("  Phone cannot connect? Allow the port in Windows Firewall (PowerShell as administrator):")
-        print(f"  New-NetFirewallRule -DisplayName 'Zuma PMS test' -Direction Inbound -Protocol TCP -LocalPort {args.port} -Action Allow -Profile Private")
+        ports = f"{args.port},{LEDGER_PORT}" if ledger_app is not None else f"{args.port}"
+        print(f"  New-NetFirewallRule -DisplayName 'Zuma PMS test' -Direction Inbound -Protocol TCP -LocalPort {ports} -Action Allow -Profile Private")
         print("  Demo passwords are public: use --lan only on a trusted network, and stop it with Ctrl+C after testing.")
     print()
     uvicorn.run(app, host=HOST, port=args.port, log_level="warning")

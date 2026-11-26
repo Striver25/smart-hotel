@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Payments{% endblock %}{% block body %}
+<h1>Supplier payments</h1><p class="muted">Proposed by Purchases → approved by the General Manager → at or above the limit on Settings (N10m) also by the Director or Financial Controller → transferred and recorded by Finance.</p>
+<p>{% for s, l in [('', 'All'), ('proposed', 'Waiting for GM'), ('awaiting_2nd', 'Waiting for second approver'), ('approved', 'Ready to pay'), ('paid', 'Paid'), ('rejected', 'Rejected')] %}<a href="/payments{{ '?status=' ~ s if s }}">{{ l }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
+<section class="panel scroll"><table><tr><th>Number</th><th>Date</th><th>Supplier</th><th>Status</th><th>Proposed by</th><th class="num">Gross</th><th class="num">WHT</th><th class="num">Transfer</th></tr>
+{% for p in rows %}<tr><td><a href="/payments/{{ p.id }}">{{ p.number }}</a></td><td class="nw">{{ p.date.strftime('%d %b %Y') }}</td><td>{{ p.supplier.name }}</td><td><span class="tag {{ p.status }}">{{ p.status.replace('_',' ') }}</span></td>
+<td>{{ p.proposed_by }}</td><td class="num">{{ p.gross|amt }}</td><td class="num">{{ p.wht|amt }}</td><td class="num">{{ p.net|amt }}</td></tr>{% else %}<tr><td colspan="8" class="muted">None.</td></tr>{% endfor %}</table></section>{% endblock %}

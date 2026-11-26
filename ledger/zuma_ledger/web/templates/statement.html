@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Statement {{ c.name }}{% endblock %}{% block body %}
+<section class="panel"><div class="actions" style="justify-content:space-between"><div><h1 style="margin:0">{{ company }}</h1><p class="muted">Statement of account · {{ today.strftime('%d %B %Y') }}</p></div>
+<button class="ghost noprint" onclick="window.print()">Print or save as PDF</button></div>
+<p><b>{{ c.name }}</b><br>{{ c.address or '' }}</p>
+<table><tr><th>Date</th><th>Document</th><th>Details</th><th class="num">Amount</th><th class="num">Balance</th></tr>
+{% for r in rows %}<tr><td class="nw">{{ r.date.strftime('%d %b %Y') }}</td><td>{{ r.doc }}</td><td>{{ r.text }}</td><td class="num">{{ r.amount|amt }}</td><td class="num">{{ r.balance|amt }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="4">Balance due</td><td class="num">{{ (rows[-1].balance if rows else 0)|naira }}</td></tr></table></section>{% endblock %}

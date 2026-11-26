@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}VAT{% endblock %}{% block body %}
+<h1>VAT schedule · {{ frm.strftime('%d %b') }} to {{ to.strftime('%d %b %Y') }}</h1>{% with csv=False %}{% include "_range.html" %}{% endwith %}
+<section class="panel"><table><tr><td>Output VAT charged on sales</td><td class="num">{{ r.output|amt }}</td></tr>
+{% for k, v in r.by_source.items() %}<tr><td class="ind muted">from {{ k }}</td><td class="num muted">{{ v|amt }}</td></tr>{% endfor %}
+<tr><td>Less input VAT on supplier bills</td><td class="num">{{ (-r.input)|amt }}</td></tr>
+<tr class="total"><td>VAT payable for the period</td><td class="num">{{ r.payable|amt }}</td></tr>
+{% for k, v in r.other.items() if v %}<tr><td>{{ k }}</td><td class="num">{{ v|amt }}</td></tr>{% endfor %}</table>
+<p class="muted">Check with the tax adviser how much input VAT can be recovered before filing.</p></section>{% endblock %}

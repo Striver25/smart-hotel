@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}{{ title }}{% endblock %}{% block body %}
+<h1>{{ title }} at {{ on.strftime('%d %b %Y') }}</h1>{% with single='on', value=on, csv=True %}{% include "_range.html" %}{% endwith %}
+<section class="panel scroll"><table><tr><th>{{ who|capitalize }}</th>{% for b in buckets %}<th class="num">{{ b }}{{ ' days' if b[0].isdigit() or b.startswith('Over') }}</th>{% endfor %}{% if who == 'customer' %}<th class="num">On account</th>{% endif %}<th class="num">Total</th></tr>
+{% for x in rows %}<tr><td><a href="/{{ 'customers' if who == 'customer' else 'suppliers' }}/{{ x[who].id }}">{{ x[who].name }}</a></td>{% for b in buckets %}<td class="num">{{ x[b]|amt }}</td>{% endfor %}{% if who == 'customer' %}<td class="num">{{ x.on_account|amt }}</td>{% endif %}<td class="num">{{ x.total|amt }}</td></tr>{% endfor %}
+<tr class="total"><td>Total</td>{% for b in buckets %}<td class="num">{{ rows|sum(attribute=b)|amt }}</td>{% endfor %}{% if who == 'customer' %}<td class="num">{{ rows|sum(attribute='on_account')|amt }}</td>{% endif %}<td class="num">{{ rows|sum(attribute='total')|amt }}</td></tr></table></section>{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}{% block body %}
+<div class="panel login"><h1>Zuma Ledger</h1><p class="muted">Finance sign in. HMS accounts do not work here.</p>
+<form method="post" action="/login"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row"><div><label for="u">Username</label><input id="u" name="username" autocomplete="username" required autofocus></div></div>
+<div class="row"><div><label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password" required></div></div>
+<button>Sign in</button></form></div>{% endblock %}

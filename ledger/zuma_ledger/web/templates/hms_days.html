@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}HMS days{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">HMS days</h1><a class="btn ghost" href="/mappings">HMS code mappings</a></div>
+<p class="muted">The duty manager sends each day from the HMS after the night audit. Finance reviews it here and posts it as one journal. A re-sent day replaces the earlier version: posting it reverses the old journal first.</p>
+{% if missing %}<div class="flash warn">Days not yet received: {% for d in missing %}{{ d.strftime('%d %b') }}{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+<section class="panel scroll"><table><tr><th>Business date</th><th>Version</th><th>Status</th><th>Sent by</th><th>Received</th><th>Posted by</th><th>Note</th></tr>
+{% for d in days %}<tr><td><a href="/hms/{{ d.id }}">{{ d.business_date.strftime('%a %d %b %Y') }}</a></td><td>{{ d.version }}</td><td><span class="tag {{ d.status }}">{{ d.status }}</span></td>
+<td>{{ d.sent_by }}</td><td class="nw">{{ d.received_at.strftime('%d %b %H:%M') }}</td><td>{{ d.posted_by or '' }}</td><td class="muted">{{ d.note or '' }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nothing received yet. In the HMS: Reports &gt; Send day to Accounts.</td></tr>{% endfor %}</table></section>
+{% if fin %}<section class="panel noprint"><h2>Upload a day file</h2><p class="muted">If the network link is down, the manager downloads the signed day file in the HMS and you upload it here. A changed file is refused.</p>
+<form method="post" action="/hms/upload" enctype="multipart/form-data" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="file" name="file" accept=".json" required aria-label="Day file"><button>Upload</button></form></section>{% endif %}{% endblock %}

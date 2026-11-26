@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Chart of accounts{% endblock %}{% block body %}
+<h1>Chart of accounts</h1><p class="muted">Balances are shown the way they are normally read: assets and expenses as debits, the rest as credits. <b>Control</b> accounts are kept by their sub-ledger (sales, purchases, HMS) and cannot take manual journals.</p>
+<section class="panel scroll"><table><tr><th>Code</th><th>Name</th><th>Type</th><th>System use</th><th class="num">Balance</th></tr>
+{% for a, b in rows %}<tr {{ 'class=muted' if not a.active }}><td><a href="/reports/gl?account={{ a.code }}">{{ a.code }}</a></td><td>{{ a.name }}{{ ' (inactive)' if not a.active }}</td><td>{{ a.type.value }}</td><td class="muted">{{ a.tag or '' }}{{ ' · control' if a.control }}</td><td class="num">{{ b|amt }}</td></tr>{% endfor %}</table></section>
+{% if can_edit %}<div class="grid g2"><section class="panel"><h2>Add or change an account</h2><form method="post" action="/accounts"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row"><div><label for="ai">Existing account (to change)</label><select id="ai" name="account_id"><option value="">New account</option>{% for a, b in rows %}<option value="{{ a.id }}">{{ a.code }} {{ a.name }}</option>{% endfor %}</select></div></div>
+<div class="row"><div><label for="c">Code</label><input id="c" name="code" required inputmode="numeric"></div><div><label for="n">Name</label><input id="n" name="name" required></div>
+<div><label for="t">Type</label><select id="t" name="type">{% for t in types %}<option value="{{ t.value }}">{{ t.value }}</option>{% endfor %}</select></div></div>
+<label><input type="checkbox" name="active" value="1" checked style="width:auto"> Active</label><button>Save account</button></form></section>
+<section class="panel"><h2>Departments</h2><table>{% for d in depts %}<tr><td>{{ d.code }}</td><td>{{ d.name }}</td><td class="muted">{{ 'operated' if d.operated else 'undistributed' }}</td></tr>{% endfor %}</table>
+<form method="post" action="/departments" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row"><div><label for="dc">Code</label><input id="dc" name="code" required></div><div><label for="dn">Name</label><input id="dn" name="name" required></div></div>
+<label><input type="checkbox" name="operated" value="1" checked style="width:auto"> Earns revenue (operated department)</label><button>Add department</button></form></section></div>{% endif %}
+{% endblock %}

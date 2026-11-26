@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Account detail{% endblock %}{% block body %}
+<h1>Account detail{% if a %} · {{ a.code }} {{ a.name }}{% endif %}</h1>
+<form class="actions noprint" method="get" style="margin-bottom:12px"><div><label for="a">Account</label><select id="a" name="account">{% for x in accs %}<option value="{{ x.code }}" {{ 'selected' if a and x.id == a.id }}>{{ x.code }} {{ x.name }}</option>{% endfor %}</select></div>
+<div><label for="f">From</label><input id="f" type="date" name="frm" value="{{ frm }}"></div><div><label for="t">To</label><input id="t" type="date" name="to" value="{{ to }}"></div>
+<div><label for="d">Department</label><select id="d" name="dept"><option value="">All</option>{% for x in depts %}<option value="{{ x.id }}" {{ 'selected' if dept == x.id|string }}>{{ x.name }}</option>{% endfor %}</select></div>
+<button class="ghost">Show</button>{% if r %}<a class="btn ghost" href="?{{ request.query_params }}&csv=1">Download for Excel</a>{% endif %}</form>
+{% if r %}<section class="panel scroll"><table><tr><th>Date</th><th>Journal</th><th>Source</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>
+<tr class="sub"><td colspan="6">Opening balance</td><td class="num">{{ r.opening|amt }}</td></tr>
+{% for x in r.rows %}{% set l = x.line %}<tr><td class="nw">{{ l.journal.date.strftime('%d %b %Y') }}</td><td><a href="/journals/{{ l.journal_id }}">{{ l.journal.number }}</a></td><td>{{ l.journal.source }}</td><td>{{ l.memo or l.journal.memo }}</td>
+<td class="num">{{ l.debit|amt }}</td><td class="num">{{ l.credit|amt }}</td><td class="num">{{ x.balance|amt }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="6">Closing balance (debit positive)</td><td class="num">{{ r.closing|amt }}</td></tr></table></section>{% endif %}{% endblock %}

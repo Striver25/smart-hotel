@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}HMS mappings{% endblock %}{% block body %}
+<h1>HMS code mappings</h1>
+<p class="muted">The HMS names what happened (room:classic, outlet:cilantro, pay:card …); this table decides the account and department. A code ending in <code>:*</code> covers every code that starts the same way. <b>Taxed</b> = the HMS amount includes VAT (and any service charge or consumption tax set on Settings), split out on posting.</p>
+{% if unmapped %}<div class="flash error">Codes waiting in received days with no mapping: {{ unmapped|join(', ') }}</div>{% endif %}
+<section class="panel scroll"><table><tr><th>HMS code</th><th>Meaning</th><th>Account</th><th>Department</th><th>Taxed</th></tr>
+{% for m in rows %}<tr><td class="nw"><code>{{ m.code }}</code></td><td>{{ m.description }}</td><td>{{ m.account.code ~ ' ' ~ m.account.name if m.account else '—' }}</td><td>{{ m.department.name if m.department else '' }}</td><td>{{ 'yes' if m.taxed else '' }}</td></tr>{% endfor %}</table></section>
+{% if can_edit %}<section class="panel"><h2>Add or change a mapping</h2><form method="post" action="/mappings"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="c">HMS code</label><input id="c" name="code" list="codes" required placeholder="e.g. outlet:pool-bar"><datalist id="codes">{% for c in unmapped %}<option>{{ c }}</option>{% endfor %}{% for m in rows %}<option>{{ m.code }}</option>{% endfor %}</datalist></div>
+<div><label for="d">Meaning</label><input id="d" name="description"></div>
+<div><label for="a">Account</label><select id="a" name="account_id">{% for a in accounts %}<option value="{{ a.id }}">{{ a.code }} {{ a.name }}</option>{% endfor %}</select></div>
+<div><label for="dp">Department</label><select id="dp" name="department_id"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+<div><label><input type="checkbox" name="taxed" value="1" checked style="width:auto"> Amount includes VAT</label></div></div><button>Save mapping</button></form></section>{% endif %}
+{% endblock %}

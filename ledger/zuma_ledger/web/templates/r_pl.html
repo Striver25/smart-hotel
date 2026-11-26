@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Profit and loss{% endblock %}{% block body %}
+<h1>Profit and loss · {{ frm.strftime('%d %b %Y') }} to {{ to.strftime('%d %b %Y') }}</h1>{% with csv=True %}{% include "_range.html" %}{% endwith %}
+<section class="panel"><table>
+{% for title, key, total, label in [('Revenue', 'revenue', r.total_revenue, 'Total revenue'), ('Cost of sales', 'cost_of_sales', r.total_cos, 'Total cost of sales')] %}
+<tr class="sub"><td colspan="2">{{ title }}</td></tr>{% for x in r[key] %}<tr><td class="ind"><a href="/reports/gl?account={{ x.account.code }}&frm={{ frm }}&to={{ to }}">{{ x.account.code }} {{ x.account.name }}</a></td><td class="num">{{ x.amount|amt }}</td></tr>{% endfor %}
+<tr class="sub"><td>{{ label }}</td><td class="num">{{ total|amt }}</td></tr>{% endfor %}
+<tr class="total"><td>Gross profit</td><td class="num">{{ r.gross_profit|amt }}</td></tr>
+<tr class="sub"><td colspan="2">Operating expenses</td></tr>{% for x in r.operating %}<tr><td class="ind"><a href="/reports/gl?account={{ x.account.code }}&frm={{ frm }}&to={{ to }}">{{ x.account.code }} {{ x.account.name }}</a></td><td class="num">{{ x.amount|amt }}</td></tr>{% endfor %}
+<tr class="total"><td>Operating profit</td><td class="num">{{ r.operating_profit|amt }}</td></tr>
+{% for x in r.non_operating %}<tr><td class="ind">{{ x.account.code }} {{ x.account.name }}</td><td class="num">{{ x.amount|amt }}</td></tr>{% endfor %}
+<tr class="total"><td>Net profit</td><td class="num">{{ r.net_profit|amt }}</td></tr></table></section>{% endblock %}

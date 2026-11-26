@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Audit trail{% endblock %}{% block body %}
+<h1>Audit trail</h1><form class="actions noprint" method="get" style="margin-bottom:12px"><div><label for="q">Search user, action or number</label><input id="q" name="q" value="{{ q }}"></div><button class="ghost">Search</button><a class="btn ghost" href="?q={{ q }}&csv=1">Download for Excel</a></form>
+<section class="panel scroll"><table><tr><th>When (UTC)</th><th>User</th><th>Action</th><th>What</th><th>Detail</th></tr>
+{% for r in rows %}<tr><td class="nw">{{ r.at.strftime('%d %b %Y %H:%M:%S') }}</td><td>{{ r.actor }}</td><td>{{ r.action }}</td><td>{{ r.entity }} {{ r.entity_id }}</td><td class="muted">{{ r.detail or '' }}</td></tr>{% endfor %}</table></section>{% endblock %}

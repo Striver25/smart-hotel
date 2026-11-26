@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{{ j.number or 'Draft journal' }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">{{ j.number or 'Draft journal' }} · {{ j.memo }}</h1><span class="tag {{ j.status }}">{{ j.status }}</span></div>
+<p class="muted">{{ j.date.strftime('%d %b %Y') }} · source {{ j.source }}{% if j.reference %} · ref {{ j.reference }}{% endif %} · entered by {{ j.created_by }}{% if j.approved_by %} · approved by {{ j.approved_by }}{% endif %}
+{% if rev %} · reversed by <a href="/journals/{{ rev.id }}">{{ rev.number }}</a>{% endif %}{% if orig %} · reverses <a href="/journals/{{ orig.id }}">{{ orig.number }}</a>{% endif %}</p>
+<section class="panel scroll"><table><tr><th>Account</th><th>Department</th><th>Note</th><th class="num">Debit</th><th class="num">Credit</th></tr>
+{% for l in j.lines %}<tr><td class="nw"><a href="/reports/gl?account={{ l.account.code }}&frm={{ j.date.replace(day=1) }}&to={{ j.date }}">{{ l.account.code }} {{ l.account.name }}</a></td><td>{{ l.department.name if l.department else '' }}</td><td class="muted">{{ l.memo or '' }}</td><td class="num">{{ l.debit|amt }}</td><td class="num">{{ l.credit|amt }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="3">Total</td><td class="num">{{ j.total|amt }}</td><td class="num">{{ j.total|amt }}</td></tr></table></section>
+{% if fin %}<div class="actions noprint">
+{% if j.status == 'draft' %}<form method="post" action="/journals/{{ j.id }}/post"><input type="hidden" name="csrf" value="{{ csrf }}"><button {{ 'disabled title="Another person approves"' if j.created_by == user.username }}>Approve and post</button></form>
+<form method="post" action="/journals/{{ j.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Delete draft</button></form>
+{% if j.created_by == user.username %}<span class="muted">You entered this journal; another member of Finance approves it.</span>{% endif %}
+{% elif not j.reversed_by_id and not j.reverses_id %}<form method="post" action="/journals/{{ j.id }}/reverse" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div><label for="on">Reverse on</label><input id="on" type="date" name="on" value="{{ j.date }}"></div><button class="ghost">Reverse this journal</button></form>{% endif %}</div>{% endif %}
+{% endblock %}

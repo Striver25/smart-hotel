@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Bank{% endblock %}{% block body %}
+<h1>Cash book and bank</h1><p class="muted">Add bank accounts on Settings. Import each statement, match it to the books, then reconcile to the statement's closing balance.</p>
+<section class="panel"><table><tr><th>Account</th><th>Number</th><th class="num">Book balance</th><th>Reconciled to</th><th class="num">Statement lines to match</th></tr>
+{% for r in rows %}<tr><td><a href="/bank/{{ r.bank.id }}">{{ r.bank.bank }} · {{ r.bank.name }}</a>{% if r.bank.receives_cards %} <span class="tag posted">card terminals</span>{% endif %}</td><td>{{ r.bank.number or '' }}</td>
+<td class="num">{{ r.balance|naira }}</td><td>{{ r.rec.statement_date.strftime('%d %b %Y') if r.rec else 'never' }}</td><td class="num">{{ r.unmatched }}</td></tr>{% endfor %}</table></section>{% endblock %}

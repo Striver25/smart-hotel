@@ -141,6 +141,9 @@ class FolioLine(Base):
     posted_by: Mapped[str] = mapped_column(String(60))
     posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     service_date: Mapped[date | None] = mapped_column(Date)
+    outlet: Mapped[str | None] = mapped_column(String(30))     # outlet code when the charge came from a till
+    ref: Mapped[str | None] = mapped_column(String(40))        # e.g. POS-000012, GOLFM-00003
+    company: Mapped[str | None] = mapped_column(String(120))   # city-ledger transfers: who is billed
     reservation: Mapped[Reservation] = relationship(back_populates="folio")
     __table_args__ = (UniqueConstraint("reservation_id", "kind", "service_date", "description",
                                        name="uq_one_room_charge_per_night"),)
@@ -496,3 +499,16 @@ class GolfMember(Base):
     @property
     def number(self) -> str:
         return f"GOLFM-{self.id:05d}"
+
+
+class AccountsSend(Base):
+    """Each day package sent to Zuma Ledger (accounts). A correction is sent as the next version."""
+    __tablename__ = "accounts_sends"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_date: Mapped[date] = mapped_column(Date, index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    sent_by: Mapped[str] = mapped_column(String(60))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    status: Mapped[str] = mapped_column(String(12))          # sent | failed | downloaded
+    detail: Mapped[str | None] = mapped_column(Text)
+    total_kobo: Mapped[int] = mapped_column(Integer, default=0)

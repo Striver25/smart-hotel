@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Settings{% endblock %}{% block body %}
+<h1>Settings</h1>
+<section class="panel"><h2>Tax and approvals</h2><form method="post" action="/settings"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="v">VAT % (included in HMS prices)</label><input id="v" name="vat" value="{{ vals.vat_bp|int / 100 }}" {{ 'disabled' if not can_edit }}></div>
+<div><label for="sc">Service charge % (included)</label><input id="sc" name="service_charge" value="{{ vals.service_charge_bp|int / 100 }}" {{ 'disabled' if not can_edit }}></div>
+<div><label for="ct">Consumption tax % (included)</label><input id="ct" name="consumption_tax" value="{{ vals.consumption_tax_bp|int / 100 }}" {{ 'disabled' if not can_edit }}></div>
+<div><label for="sa">Second approver needed from (₦)</label><input id="sa" name="second_approval" value="{{ '{:,.0f}'.format(vals.second_approval_kobo|int / 100) }}" {{ 'disabled' if not can_edit }}></div>
+<div><label for="cd">Card settlement window (days)</label><input id="cd" type="number" name="card_days" value="{{ vals.card_clearing_days }}" min="1" max="14" {{ 'disabled' if not can_edit }}></div>
+<div><label for="cn">Company name (on statements)</label><input id="cn" name="company_name" value="{{ vals.company_name }}" {{ 'disabled' if not can_edit }}></div></div>
+<p class="muted">Each charge is worked out on the amount before charges: price = net × (1 + VAT + service charge + consumption tax). Changes apply to days posted after saving.</p>
+{% if can_edit %}<button>Save settings</button>{% else %}<p class="muted">Only the Financial Controller changes these.</p>{% endif %}</form></section>
+<section class="panel"><h2>Bank accounts (Naira)</h2><table><tr><th>Name</th><th>Bank</th><th>Number</th><th>Ledger account</th><th>Card terminals pay in here</th></tr>
+{% for b in banks %}<tr><td>{{ b.name }}</td><td>{{ b.bank }}</td><td>{{ b.number or '' }}</td><td>{{ b.account.code }} {{ b.account.name }}</td><td>{{ 'yes' if b.receives_cards }}</td></tr>{% endfor %}</table>
+{% if can_edit %}<form method="post" action="/settings/bank" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="bi">Change</label><select id="bi" name="bank_id"><option value="">New bank account</option>{% for b in banks %}<option value="{{ b.id }}">{{ b.bank }} {{ b.name }}</option>{% endfor %}</select></div>
+<div><label for="bn">Name</label><input id="bn" name="name" required placeholder="e.g. Salary account"></div><div><label for="bb">Bank</label><input id="bb" name="bank" required placeholder="e.g. Access Bank"></div>
+<div><label for="bno">Account number</label><input id="bno" name="number" inputmode="numeric"></div><div><label for="bc">Ledger account code</label><input id="bc" name="account_code" required placeholder="e.g. 1521 (new codes are created)"></div></div>
+<label><input type="checkbox" name="receives_cards" value="1" style="width:auto"> Card terminals settle into this account</label><button>Save bank account</button></form>{% endif %}</section>
+<p class="muted">The HMS link uses an API key and a signing secret set when the server is installed (LEDGER_HMS_API_KEY, LEDGER_HMS_SECRET); the same values go into the HMS.</p>{% endblock %}

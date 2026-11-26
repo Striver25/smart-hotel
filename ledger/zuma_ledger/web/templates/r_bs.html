@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Balance sheet{% endblock %}{% block body %}
+<h1>Balance sheet at {{ on.strftime('%d %b %Y') }}</h1>{% with single='on', value=on, csv=True %}{% include "_range.html" %}{% endwith %}
+<section class="panel"><table>
+<tr class="sub"><td colspan="2">Assets</td></tr>{% for x in r.assets %}<tr><td class="ind">{{ x.account.code }} {{ x.account.name }}</td><td class="num">{{ x.amount|amt }}</td></tr>{% endfor %}
+<tr class="total"><td>Total assets</td><td class="num">{{ r.total_assets|amt }}</td></tr>
+<tr class="sub"><td colspan="2">Liabilities</td></tr>{% for x in r.liabilities %}<tr><td class="ind">{{ x.account.code }} {{ x.account.name }}</td><td class="num">{{ x.amount|amt }}</td></tr>{% endfor %}
+<tr class="sub"><td>Total liabilities</td><td class="num">{{ r.total_liabilities|amt }}</td></tr>
+<tr class="sub"><td colspan="2">Equity</td></tr>{% for x in r.equity %}<tr><td class="ind">{{ x.account.code }} {{ x.account.name }}</td><td class="num">{{ x.amount|amt }}</td></tr>{% endfor %}
+<tr><td class="ind">Profit for the year to date</td><td class="num">{{ r.current_profit|amt }}</td></tr>
+{% if r.earlier_unclosed %}<tr><td class="ind">Profit of earlier years not yet closed</td><td class="num">{{ r.earlier_unclosed|amt }}</td></tr>{% endif %}
+<tr class="sub"><td>Total equity</td><td class="num">{{ r.total_equity|amt }}</td></tr>
+<tr class="total"><td>Total liabilities and equity{% if r.total_assets != r.total_liabilities + r.total_equity %} — DOES NOT BALANCE{% endif %}</td><td class="num">{{ (r.total_liabilities + r.total_equity)|amt }}</td></tr></table></section>{% endblock %}

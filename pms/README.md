@@ -47,6 +47,9 @@ Open http://127.0.0.1:8000 · users `admin`, `manager`, `desk`, `finance`, `wait
     python -m app.seed --admin-user admin --admin-password '<at least 10 chars>'
     uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000   # behind HTTPS proxy
 
+Accounts: set `PMS_LEDGER_URL`, `PMS_LEDGER_API_KEY` and `PMS_LEDGER_SECRET` to the values on the Zuma Ledger
+server (see `ledger/README.md`). Managers then send each day from **Reports > Send day to Accounts**.
+
 ## Layout
 
 - `app/models.py` – blocks, room types, rooms, guests, reservations, folio lines, staff, audit log

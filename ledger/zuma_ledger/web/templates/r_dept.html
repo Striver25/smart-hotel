@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Departmental P&amp;L{% endblock %}{% block body %}
+<h1>Departmental profit and loss · {{ frm.strftime('%d %b') }} to {{ to.strftime('%d %b %Y') }}</h1>{% with csv=True %}{% include "_range.html" %}{% endwith %}
+<section class="panel scroll"><table><tr><th>Operated department</th><th class="num">Revenue</th><th class="num">Cost of sales</th><th class="num">Payroll</th><th class="num">Other direct</th><th class="num">Departmental profit</th></tr>
+{% for x in r.operated %}<tr><td>{{ x.dept.name }}</td><td class="num">{{ x.revenue|amt }}</td><td class="num">{{ x.cos|amt }}</td><td class="num">{{ x.payroll|amt }}</td><td class="num">{{ x.other|amt }}</td><td class="num">{{ x.profit|amt }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="5">Total departmental profit</td><td class="num">{{ r.dept_profit|amt }}</td></tr>
+{% if r.extra_revenue %}<tr><td colspan="5">Revenue with no department</td><td class="num">{{ r.extra_revenue|amt }}</td></tr>{% endif %}
+<tr class="sub"><td colspan="6">Undistributed operating expenses</td></tr>{% for k, v in r.undistributed.items() %}<tr><td class="ind" colspan="5">{{ k }}</td><td class="num">{{ v|amt }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="5">Gross operating profit (GOP)</td><td class="num">{{ r.gop|amt }}</td></tr>
+<tr><td colspan="5">Non-operating (depreciation, interest, rent, tax)</td><td class="num">{{ r.non_operating|amt }}</td></tr>
+<tr class="total"><td colspan="5">Net profit</td><td class="num">{{ r.net|amt }}</td></tr></table></section>{% endblock %}

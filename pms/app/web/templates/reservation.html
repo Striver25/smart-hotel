@@ -64,7 +64,8 @@
 <div class="row"><div><label for="pk">Type</label><select id="pk" name="kind">{% if r.status.value != 'checked_in' %}<option value="deposit">Deposit (confirms booking)</option>{% endif %}<option value="payment">Payment</option><option value="refund">Refund</option></select></div>
 <div><label for="pa">Amount (₦)</label><input id="pa" name="amount" inputmode="decimal" required value="{{ '%.2f'|format(due / 100) if due and due > 0 else '' }}"></div>
 <div><label for="pm">Method</label><select id="pm" name="method">{% for m in ['card','transfer','paystack','cash','city_ledger'] %}<option>{{ m }}</option>{% endfor %}</select></div>
-<div><label for="tr">Card terminal ref</label><input id="tr" name="terminal_ref" placeholder="approval code"></div></div>
+<div><label for="tr">Card terminal ref</label><input id="tr" name="terminal_ref" placeholder="approval code"></div>
+<div><label for="co">Company (city ledger only)</label><input id="co" name="company" placeholder="who is billed"></div></div>
 <button>Record</button></form>
 {% if r.status.value in ('confirmed','checked_in') %}<form method="post" action="/reservations/{{ r.id }}/charge"><input type="hidden" name="csrf" value="{{ csrf }}"><h2 style="font-size:15px">Post charge</h2>
 <div class="row"><div><label for="ck">Outlet</label><select id="ck" name="kind">{% for k in charge_kinds %}<option>{{ k }}</option>{% endfor %}</select></div>

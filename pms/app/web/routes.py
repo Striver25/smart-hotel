@@ -230,12 +230,12 @@ def _action(request: Request, res_id: int, db, user, fn, ok: str):
 
 @router.post("/reservations/{res_id}/payment", dependencies=[Depends(csrf)])
 def payment(request: Request, res_id: int, amount: str = Form(...), method: str = Form(...),
-            kind: str = Form("payment"), note: str = Form(""), terminal_ref: str = Form(""), db=Depends(db_session),
-            user=Depends(allow(MONEY))):
+            kind: str = Form("payment"), note: str = Form(""), terminal_ref: str = Form(""), company: str = Form(""),
+            db=Depends(db_session), user=Depends(allow(MONEY))):
     if terminal_ref.strip() and method == "card":
         note = f"{note or kind.capitalize()} \u00b7 terminal ref {terminal_ref.strip()[:30]}"
     out = _action(request, res_id, db, user,
-                  lambda fd, r: fd.record_payment(r, to_kobo(amount), method, kind, note),
+                  lambda fd, r: fd.record_payment(r, to_kobo(amount), method, kind, note, company),
                   "{r.code}: " + kind + " recorded")
     return out if isinstance(out, RedirectResponse) else back(f"/reservations/{res_id}")
 

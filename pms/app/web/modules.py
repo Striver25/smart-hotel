@@ -321,7 +321,42 @@ def event_wifi(request: Request, event_id: int, count: int = Form(...), db=Depen
 def reports(request: Request, d: str = "", db=Depends(db_session), user=Depends(allow(REPORTS))):
     day = date.fromisoformat(d) if d else today(request)
     tz = request.app.state.settings.timezone
-    return render(request, "reports.html", user, r=rpt.daily(db, day, tz), cash=rpt.cashup(db, day, tz))
+    send = None
+    if user.role in MANAGERS:
+        from ..services import accounts as acct
+        pkg = acct.build(db, day, tz, sent_by=user.username, version=acct.next_version(db, day))
+        send = {"summary": acct.summary(pkg), "missing": acct.night_audit_missing(db, day), "version": pkg["version"],
+                "log": acct.log(db), "linked": bool(request.app.state.settings.ledger_url), "future": day > today(request)}
+    return render(request, "reports.html", user, r=rpt.daily(db, day, tz), cash=rpt.cashup(db, day, tz), send=send)
+
+
+@router.post("/reports/send-day", dependencies=[Depends(csrf)])
+def reports_send_day(request: Request, d: str = Form(...), db=Depends(db_session), user=Depends(allow(MANAGERS))):
+    from ..services import accounts as acct
+    day = date.fromisoformat(d)
+    try:
+        log = acct.send(db, request.app.state.settings, day, user.username, today(request),
+                        client=getattr(request.app.state, "ledger_client", None))
+    except acct.AccountsError as e:
+        flash(request, str(e), "error")
+    else:
+        if log.status == "sent":
+            flash(request, f"{day:%d %b} sent to Accounts (version {log.version}). Finance reviews and posts it.")
+        else:
+            flash(request, f"Not sent: {log.detail}. Try again, or download the day file.", "error")
+    return back(f"/reports?d={day}")
+
+
+@router.get("/reports/day-file")
+def reports_day_file(request: Request, d: str, db=Depends(db_session), user=Depends(allow(MANAGERS))):
+    from ..services import accounts as acct
+    day = date.fromisoformat(d)
+    try:
+        name, data = acct.download(db, request.app.state.settings, day, user.username, today(request))
+    except acct.AccountsError as e:
+        flash(request, str(e), "error")
+        return back(f"/reports?d={day}")
+    return Response(data, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.get("/reports/payments.csv")

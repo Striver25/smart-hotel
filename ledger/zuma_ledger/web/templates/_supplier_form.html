@@ -1,0 +1,11 @@
+<form method="post" action="/suppliers"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="supplier_id" value="{{ s.id if s else '' }}"><div class="row">
+<div><label for="sn">Name</label><input id="sn" name="name" value="{{ s.name if s else '' }}" required></div>
+<div><label for="sc">Code</label><input id="sc" name="code" value="{{ s.code if s else '' }}" placeholder="auto"></div>
+<div><label for="st">TIN</label><input id="st" name="tin" value="{{ s.tin or '' if s else '' }}"></div>
+<div><label for="sw">Withholding tax %</label><input id="sw" name="wht" value="{{ s.wht_bp / 100 if s else 0 }}" inputmode="decimal"></div>
+<div><label for="sb">Bank</label><input id="sb" name="bank_name" value="{{ s.bank_name or '' if s else '' }}"></div>
+<div><label for="sa">Account number (NUBAN)</label><input id="sa" name="bank_account" value="{{ s.bank_account or '' if s else '' }}" inputmode="numeric" maxlength="10"></div>
+<div><label for="stt">Payment terms (days)</label><input id="stt" type="number" name="terms_days" value="{{ s.terms_days if s else 30 }}"></div>
+<div><label for="sd">Usual expense account</label><select id="sd" name="default_account_id"><option value="">—</option>{% for a in expense %}<option value="{{ a.id }}" {{ 'selected' if s and s.default_account_id == a.id }}>{{ a.code }} {{ a.name }}</option>{% endfor %}</select></div>
+<div><label for="se">Email</label><input id="se" type="email" name="email" value="{{ s.email or '' if s else '' }}"></div>
+<div><label for="sp">Phone</label><input id="sp" name="phone" value="{{ s.phone or '' if s else '' }}"></div></div><button>Save</button></form>

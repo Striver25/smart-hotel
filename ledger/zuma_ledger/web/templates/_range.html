@@ -1,0 +1,3 @@
+<form class="actions noprint" method="get" style="margin-bottom:12px">{% if single %}<div><label for="on">As at</label><input id="on" type="date" name="{{ single }}" value="{{ value }}"></div>
+{% else %}<div><label for="f">From</label><input id="f" type="date" name="frm" value="{{ frm }}"></div><div><label for="t">To</label><input id="t" type="date" name="to" value="{{ to }}"></div>{% endif %}
+{% block extra %}{% endblock %}<button class="ghost">Show</button>{% if csv %}<a class="btn ghost" href="?{{ request.query_params }}&csv=1">Download for Excel</a>{% endif %}<button type="button" class="ghost" onclick="window.print()">Print / PDF</button></form>

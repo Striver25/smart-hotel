@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Today{% endblock %}{% block body %}
+<h1>Today</h1>
+{% if flash_day %}<div class="kpis">
+<div class="kpi"><b>{{ flash_day.day_total|naira }}</b><span>Revenue {{ last.business_date.strftime('%d %b') }} (net of VAT)</span></div>
+<div class="kpi"><b>{{ flash_day.mtd_total|naira }}</b><span>Revenue month to date</span></div>
+<div class="kpi"><b>{{ flash_day.occupancy if flash_day.occupancy is not none else '–' }}{{ '%' if flash_day.occupancy is not none }}</b><span>Occupancy {{ last.business_date.strftime('%d %b') }}</span></div>
+<div class="kpi"><b>{{ flash_day.cash|naira }}</b><span>Cash and bank (book)</span></div></div>{% endif %}
+<div class="grid g2">
+<section class="panel"><h2>HMS days</h2>
+{% if waiting %}<table><tr><th>Business date</th><th>Version</th><th>Sent by</th><th></th></tr>
+{% for d in waiting %}<tr><td>{{ d.business_date.strftime('%a %d %b %Y') }}</td><td>{{ d.version }}</td><td>{{ d.sent_by }}</td><td class="right"><a class="btn small" href="/hms/{{ d.id }}">Review</a></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Nothing waiting. {% if last %}Last posted: {{ last.business_date.strftime('%d %b %Y') }}.{% else %}No day received from the HMS yet.{% endif %}</p>{% endif %}
+{% if missing %}<div class="flash warn">Not yet sent by the HMS: {% for d in missing[:10] %}{{ d.strftime('%d %b') }}{{ ', ' if not loop.last }}{% endfor %}{{ ' …' if missing|length > 10 }}</div>{% endif %}
+{% if last and last.note %}<div class="flash warn">{{ last.business_date.strftime('%d %b') }}: {{ last.note }}</div>{% endif %}
+</section>
+<section class="panel"><h2>Waiting for you</h2><table>
+{% for p in approvals %}<tr><td>Approve payment <a href="/payments/{{ p.id }}">{{ p.number }}</a> to {{ p.supplier.name }}</td><td class="num">{{ p.gross|naira }}</td></tr>{% endfor %}
+{% if fin %}{% for p in to_pay %}<tr><td>Make transfer <a href="/payments/{{ p.id }}">{{ p.number }}</a> to {{ p.supplier.name }}</td><td class="num">{{ p.net|naira }}</td></tr>{% endfor %}
+{% for b in bills %}<tr><td>Approve bill <a href="/suppliers/{{ b.supplier_id }}">{{ b.number }}</a> {{ b.supplier.name }} (by {{ b.created_by }})</td><td class="num">{{ b.total|naira }}</td></tr>{% endfor %}
+{% for j in drafts %}<tr><td>Approve journal <a href="/journals/{{ j.id }}">{{ j.memo }}</a> (by {{ j.created_by }})</td><td class="num">{{ j.total|naira }}</td></tr>{% endfor %}{% endif %}
+{% if not approvals and not (fin and (to_pay or bills or drafts)) %}<tr><td class="muted">Nothing waiting.</td></tr>{% endif %}</table></section>
+</div>
+<section class="panel"><h2>Bank accounts</h2><table><tr><th>Account</th><th class="num">Book balance</th><th>Reconciled to</th><th class="num">Statement lines to match</th></tr>
+{% for b in banks %}<tr><td><a href="/bank/{{ b.bank.id }}">{{ b.bank.bank }} · {{ b.bank.name }}</a></td><td class="num">{{ b.balance|naira }}</td>
+<td>{{ b.rec.statement_date.strftime('%d %b %Y') if b.rec else 'never' }}</td><td class="num">{{ b.unmatched }}</td></tr>{% endfor %}</table></section>
+{% endblock %}

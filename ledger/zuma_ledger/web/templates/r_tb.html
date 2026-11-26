@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Trial balance{% endblock %}{% block body %}
+<h1>Trial balance at {{ to.strftime('%d %b %Y') }}</h1>{% with single='to', value=to, csv=True %}{% include "_range.html" %}{% endwith %}
+<section class="panel scroll"><table><tr><th>Code</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr>
+{% for x in r.rows %}<tr><td><a href="/reports/gl?account={{ x.account.code }}&to={{ to }}">{{ x.account.code }}</a></td><td>{{ x.account.name }}</td><td class="num">{{ x.debit|amt }}</td><td class="num">{{ x.credit|amt }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="2">Total{% if r.debit != r.credit %} — OUT OF BALANCE{% endif %}</td><td class="num">{{ r.debit|amt }}</td><td class="num">{{ r.credit|amt }}</td></tr></table></section>{% endblock %}

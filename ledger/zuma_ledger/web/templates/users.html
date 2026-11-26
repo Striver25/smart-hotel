@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Users{% endblock %}{% block body %}
+<h1>Users</h1><p class="muted">Ledger accounts are separate from HMS accounts. Five wrong passwords lock an account for 15 minutes.</p>
+<section class="panel scroll"><table><tr><th>Username</th><th>Name</th><th>Role</th><th>Active</th></tr>
+{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ u.role.value.replace('_',' ') }}</td><td>{{ 'yes' if u.active else 'no' }}</td></tr>{% endfor %}</table></section>
+<section class="panel"><h2>Add or change a user</h2><form method="post" action="/users"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="ui">Existing user</label><select id="ui" name="user_id"><option value="">New user</option>{% for u in users %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}</select></div>
+<div><label for="un">Username</label><input id="un" name="username" required></div><div><label for="uf">Full name</label><input id="uf" name="full_name" required></div>
+<div><label for="ur">Role</label><select id="ur" name="role">{% for r in roles %}<option value="{{ r.value }}">{{ r.value.replace('_',' ') }}</option>{% endfor %}</select></div>
+<div><label for="up">Password (new users; blank keeps it)</label><input id="up" type="password" name="password" minlength="10" autocomplete="new-password"></div></div>
+<label><input type="checkbox" name="active" value="1" checked style="width:auto"> Active</label><button>Save user</button></form>
+<p class="muted">Roles: controller (everything, closes months), accountant (posts days, journals, bank), ap clerk (suppliers, bills, payment proposals), credit controller (company accounts, receipts), gm (approves payments), director (second approver), auditor (read-only), admin (users only).</p></section>{% endblock %}

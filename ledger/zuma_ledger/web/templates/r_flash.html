@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Daily flash{% endblock %}{% block body %}
+<h1>Daily flash · {{ on.strftime('%a %d %b %Y') }}</h1>{% with single='on', value=on, csv=False %}{% include "_range.html" %}{% endwith %}
+{% if not f.posted %}<div class="flash warn">The HMS day for {{ on.strftime('%d %b') }} is not posted yet; room figures will be missing.</div>{% endif %}
+<div class="kpis"><div class="kpi"><b>{{ f.occupancy if f.occupancy is not none else '–' }}{{ '%' if f.occupancy is not none }}</b><span>Occupancy ({{ f.rooms_sold }} of {{ f.rooms_available }})</span></div>
+<div class="kpi"><b>{{ f.adr|naira if f.adr is not none else '–' }}</b><span>ADR (room revenue ÷ room nights charged)</span></div>
+<div class="kpi"><b>{{ f.revpar|naira if f.revpar is not none else '–' }}</b><span>RevPAR (÷ rooms available)</span></div><div class="kpi"><b>{{ f.cash|naira }}</b><span>Cash and bank (book)</span></div></div>
+<section class="panel"><table><tr><th>Department</th><th class="num">Day</th><th class="num">Month to date</th></tr>
+{% for r in f.rows %}<tr><td>{{ r.dept.name if r.dept else 'No department' }}</td><td class="num">{{ r.day|amt }}</td><td class="num">{{ r.mtd|amt }}</td></tr>{% endfor %}
+<tr class="total"><td>Total revenue (net of VAT)</td><td class="num">{{ f.day_total|amt }}</td><td class="num">{{ f.mtd_total|amt }}</td></tr></table></section>{% endblock %}

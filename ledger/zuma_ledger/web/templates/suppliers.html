@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Purchase ledger{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Purchase ledger · suppliers</h1>
+<div class="actions"><a class="btn ghost" href="/bills?status=draft">Bills to approve</a><a class="btn ghost" href="/reports/aged-creditors">Aged creditors</a></div></div>
+<section class="panel scroll"><table><tr><th>Code</th><th>Supplier</th><th>TIN</th><th class="num">WHT</th><th class="num">We owe</th></tr>
+{% for s, b in rows %}<tr><td>{{ s.code }}</td><td><a href="/suppliers/{{ s.id }}">{{ s.name }}</a></td><td>{{ s.tin or '' }}</td><td class="num">{{ s.wht_bp / 100 }}%</td><td class="num">{{ b|amt }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No suppliers yet.</td></tr>{% endfor %}</table></section>
+{% if can_edit %}<section class="panel"><h2>New supplier</h2>{% with s=None %}{% include "_supplier_form.html" %}{% endwith %}</section>{% endif %}{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}New journal{% endblock %}{% block body %}
+<h1>New journal</h1><p class="muted">Saved as a draft; another member of Finance approves and posts it. Customer and supplier balances go through Sales and Purchases, not journals.</p>
+<form method="post" action="/journals/new" class="panel"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row"><div><label for="d">Date</label><input id="d" type="date" name="date" value="{{ today }}" required></div>
+<div style="grid-column:span 2"><label for="m">What is it for</label><input id="m" name="memo" required placeholder="e.g. November payroll"></div>
+<div><label for="r">Reference</label><input id="r" name="reference"></div></div>
+<div class="scroll"><table class="jl"><tr><th style="width:32%">Account</th><th>Department</th><th class="num">Debit</th><th class="num">Credit</th><th>Line note</th></tr>
+{% for i in range(n) %}<tr><td><select name="account_{{ i }}" aria-label="Account line {{ i + 1 }}"><option value=""></option>{% for a in accounts %}<option value="{{ a.id }}">{{ a.code }} {{ a.name }}{{ ' (control)' if a.control }}</option>{% endfor %}</select></td>
+<td><select name="dept_{{ i }}" aria-label="Department line {{ i + 1 }}"><option value=""></option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></td>
+<td><input name="debit_{{ i }}" inputmode="decimal" class="right dr" aria-label="Debit line {{ i + 1 }}"></td><td><input name="credit_{{ i }}" inputmode="decimal" class="right cr" aria-label="Credit line {{ i + 1 }}"></td>
+<td><input name="memo_{{ i }}" aria-label="Note line {{ i + 1 }}"></td></tr>{% endfor %}
+<tr class="total"><td colspan="2">Totals <span id="diff" class="muted"></span></td><td class="num" id="tdr">0.00</td><td class="num" id="tcr">0.00</td><td></td></tr></table></div>
+<button style="margin-top:12px">Save draft</button></form>
+<script>
+const n=s=>parseFloat((s||'').replace(/,/g,''))||0, f=v=>v.toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
+function tot(){let d=0,c=0;document.querySelectorAll('.dr').forEach(e=>d+=n(e.value));document.querySelectorAll('.cr').forEach(e=>c+=n(e.value));
+document.getElementById('tdr').textContent=f(d);document.getElementById('tcr').textContent=f(c);
+document.getElementById('diff').textContent=Math.abs(d-c)>0.004?'· out by '+f(d-c):'· balanced';}
+document.addEventListener('input',tot);
+</script>{% endblock %}

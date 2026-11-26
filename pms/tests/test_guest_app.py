@@ -13,10 +13,17 @@ from tests.conftest import TODAY, csrf_of, login
 from tests.test_frontdesk import book
 
 
-def checked_in(fd, db):
-    r = book(fd, db, nights=3)
-    fd.check_in(r, fd.assignable_rooms(r)[0].id, TODAY, "NIN", "1")
+def checked_in(fd, db, day=TODAY):
+    r = book(fd, db, arrival=day, nights=3)
+    fd.check_in(r, fd.assignable_rooms(r)[0].id, day, "NIN", "1")
     return r
+
+
+def real_today():
+    """The web pages check links against the real clock, so web tests book around today."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("Africa/Lagos")).date()
 
 
 # --- link rules -----------------------------------------------------------
@@ -93,7 +100,7 @@ def guest_client(app):
 
 
 def test_guest_pages_and_order_flow(app, fd, db, tmp_path):
-    r = checked_in(fd, db)
+    r = checked_in(fd, db, real_today())
     PrintService(db, "t").save_printer(name="Kitchen", station="restaurant-kitchen", connection="file", host=None,
                                        port=9100, path=str(tmp_path), width=48, cash_drawer=False)
     token = ga.create_link(db, r, "desk").token

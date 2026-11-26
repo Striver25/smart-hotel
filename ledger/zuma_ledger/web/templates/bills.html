@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Bills{% endblock %}{% block body %}
+<h1>Supplier bills</h1><p><a href="/bills">All</a> · <a href="/bills?status=draft">Waiting for approval</a> · <a href="/bills?status=posted">Posted</a></p>
+<section class="panel scroll"><table><tr><th>Date</th><th>Number</th><th>Supplier</th><th>Their invoice</th><th>Description</th><th>Entered by</th><th>Status</th><th class="num">Total</th><th></th></tr>
+{% for b in rows %}<tr><td class="nw">{{ b.date.strftime('%d %b %Y') }}</td><td>{{ b.number }}</td><td><a href="/suppliers/{{ b.supplier_id }}">{{ b.supplier.name }}</a></td><td>{{ b.supplier_ref }}</td><td>{{ b.description }}</td><td>{{ b.created_by }}</td>
+<td><span class="tag {{ b.status }}">{{ b.status }}</span></td><td class="num">{{ b.total|amt }}</td>
+<td>{% if fin and b.status == 'draft' and b.created_by != user.username %}<form method="post" action="/bills/{{ b.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/bills?status={{ status }}"><button class="small">Approve</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">None.</td></tr>{% endfor %}</table></section>{% endblock %}

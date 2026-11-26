@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}{{ c.name }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">{{ c.name }} <span class="muted">· {{ c.code }}</span></h1><a class="btn ghost" href="/customers/{{ c.id }}/statement">Statement</a></div>
+<div class="kpis"><div class="kpi"><b>{{ balance|naira }}</b><span>Balance owed</span></div><div class="kpi"><b>{{ open|length }}</b><span>Open invoices</span></div>
+<div class="kpi"><b>{{ c.terms_days }} days</b><span>Payment terms</span></div>{% if c.credit_limit_kobo %}<div class="kpi"><b>{{ c.credit_limit_kobo|naira }}</b><span>Credit limit{% if balance > c.credit_limit_kobo %} · <span style="color:var(--err)">exceeded</span>{% endif %}</span></div>{% endif %}</div>
+<section class="panel scroll"><h2>Invoices and credit notes</h2><table><tr><th>Date</th><th>Number</th><th>Reference</th><th>Description</th><th>Due</th><th class="num">Amount</th><th class="num">Open</th><th></th></tr>
+{% for i in invoices %}<tr><td class="nw">{{ i.date.strftime('%d %b %Y') }}</td><td><a href="/journals/{{ i.journal_id }}">{{ i.number }}</a></td><td>{{ i.reference or '' }}</td><td>{{ i.description }}</td><td class="nw">{{ i.due.strftime('%d %b %Y') if i.kind == 'invoice' }}</td>
+<td class="num">{{ (i.total if i.kind == 'invoice' else -i.total)|amt }}</td><td class="num">{{ i.open|amt if i.kind == 'invoice' }}</td>
+<td>{% if can_edit and i.kind == 'invoice' and i.open > 0 %}<details><summary>Credit</summary><form method="post" action="/invoices/{{ i.id }}/credit"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input name="amount" placeholder="Amount incl. VAT" inputmode="decimal" required aria-label="Credit amount"><input name="reason" placeholder="Reason" required aria-label="Reason"><input type="date" name="on" value="{{ today }}" aria-label="Date">
+<select name="department_id" aria-label="Department"><option value="">Department</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select><button class="small">Issue credit note</button></form></details>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">None yet.</td></tr>{% endfor %}</table></section>
+{% if can_edit %}<div class="grid g2">
+<section class="panel"><h2>Money received</h2><form method="post" action="/customers/{{ c.id }}/receipt"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="ro">Date</label><input id="ro" type="date" name="on" value="{{ today }}" required></div><div><label for="ra">Amount (₦)</label><input id="ra" name="amount" inputmode="decimal" required></div>
+<div><label for="rb">Into</label><select id="rb" name="bank_id">{% for b in banks %}<option value="{{ b.id }}">{{ b.bank }} {{ b.name }}</option>{% endfor %}</select></div><div><label for="rr">Bank reference</label><input id="rr" name="reference"></div></div>
+{% if open %}<p class="muted">Match to invoices (leave blank to pay the oldest first):</p><table>{% for i in open %}<tr><td>{{ i.number }} · due {{ i.due.strftime('%d %b') }}</td><td class="num">{{ i.open|amt }}</td><td><input name="alloc_{{ i.id }}" inputmode="decimal" aria-label="Amount for {{ i.number }}" style="max-width:140px"></td></tr>{% endfor %}</table>{% endif %}
+<button style="margin-top:8px">Record receipt</button></form></section>
+<section class="panel"><h2>New invoice</h2><form method="post" action="/customers/{{ c.id }}/invoice"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="io">Date</label><input id="io" type="date" name="on" value="{{ today }}" required></div><div><label for="ia">Amount (₦)</label><input id="ia" name="amount" inputmode="decimal" required></div>
+<div><label for="id">Description</label><input id="id" name="description" required></div><div><label for="iref">Their PO / reference</label><input id="iref" name="reference"></div>
+<div><label for="iacc">Revenue account</label><select id="iacc" name="account_id">{% for a in revenue %}<option value="{{ a.id }}">{{ a.code }} {{ a.name }}</option>{% endfor %}</select></div>
+<div><label for="idp">Department</label><select id="idp" name="department_id"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div></div>
+<label><input type="checkbox" name="vat_included" value="1" checked style="width:auto"> Amount includes VAT</label><button>Raise invoice</button></form></section></div>
+<details><summary>Edit account details</summary><section class="panel">{% include "_customer_form.html" %}</section></details>{% endif %}
+{% endblock %}

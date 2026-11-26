@@ -113,14 +113,22 @@ class FrontDesk:
         return r
 
     def record_payment(self, r: Reservation, amount_kobo: int, method: str, kind: str = "payment",
-                       note: str = "") -> FolioLine:
+                       note: str = "", company: str = "") -> FolioLine:
         if kind not in PAYMENT_KINDS:
             raise FrontDeskError("Unknown payment type")
         if amount_kobo <= 0:
             raise FrontDeskError("Amount must be greater than zero")
+        company = company.strip()[:120]
+        if method == "city_ledger":
+            if kind != "payment":
+                raise FrontDeskError("City ledger moves an in-house bill to a company; use type Payment")
+            if not company:
+                raise FrontDeskError("Name the company that will be billed (city ledger)")
+            note = note or f"City ledger: {company}"
         sign = 1 if kind == "refund" else -1
         line = FolioLine(reservation=r, kind=kind, amount_kobo=sign * amount_kobo, method=method,
-                         description=note or kind.capitalize(), posted_by=self.actor)
+                         description=note or kind.capitalize(), posted_by=self.actor,
+                         company=company if method == "city_ledger" else None)
         self.db.add(line)
         if kind == "deposit" and r.status == ResStatus.TENTATIVE:
             r.status, r.hold_until = ResStatus.CONFIRMED, None

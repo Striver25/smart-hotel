@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}{{ s.name }}{% endblock %}{% block body %}
+<h1>{{ s.name }} <span class="muted">· {{ s.code }}</span></h1>
+<div class="kpis"><div class="kpi"><b>{{ balance|naira }}</b><span>We owe</span></div><div class="kpi"><b>{{ s.wht_bp / 100 }}%</b><span>Withholding tax</span></div>
+<div class="kpi"><b>{{ s.bank_account or '—' }}</b><span>{{ s.bank_name or 'Bank not set' }}</span></div></div>
+<section class="panel scroll"><h2>Bills</h2><table><tr><th>Date</th><th>Number</th><th>Their invoice</th><th>Description</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Open</th><th></th></tr>
+{% for b in bills %}<tr><td class="nw">{{ b.date.strftime('%d %b %Y') }}</td><td>{% if b.journal_id %}<a href="/journals/{{ b.journal_id }}">{{ b.number }}</a>{% else %}{{ b.number }}{% endif %}</td><td>{{ b.supplier_ref }}</td><td>{{ b.description }}</td><td class="nw">{{ b.due.strftime('%d %b') }}</td>
+<td><span class="tag {{ b.status }}">{{ b.status }}</span></td><td class="num">{{ b.total|amt }}</td><td class="num">{{ b.open|amt if b.status == 'posted' }}</td>
+<td>{% if b.status == 'draft' %}<form class="inline" method="post" action="/bills/{{ b.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/suppliers/{{ s.id }}"><button class="small" {{ 'disabled title="Another person approves"' if b.created_by == user.username }}>Approve</button></form>
+<form class="inline" method="post" action="/bills/{{ b.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/suppliers/{{ s.id }}"><button class="small ghost">Delete</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">No bills yet.</td></tr>{% endfor %}</table></section>
+{% if can_edit %}<div class="grid g2"><section class="panel"><h2>Enter a bill</h2><form method="post" action="/suppliers/{{ s.id }}/bill"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="br">Their invoice number</label><input id="br" name="supplier_ref" required></div><div><label for="bo">Invoice date</label><input id="bo" type="date" name="on" value="{{ today }}" required></div>
+<div><label for="bd">Due (blank = terms)</label><input id="bd" type="date" name="due"></div><div><label for="bdesc">Description</label><input id="bdesc" name="description" required></div>
+<div><label for="ba">Expense account</label><select id="ba" name="account_id">{% for a in expense %}<option value="{{ a.id }}" {{ 'selected' if s.default_account_id == a.id }}>{{ a.code }} {{ a.name }}</option>{% endfor %}</select></div>
+<div><label for="bdp">Department</label><select id="bdp" name="department_id"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+<div><label for="bn">Amount before VAT (₦)</label><input id="bn" name="net" inputmode="decimal" required></div><div><label for="bv">VAT on the invoice (₦)</label><input id="bv" name="vat" inputmode="decimal"></div></div>
+<button>Enter bill</button> <span class="muted">Another person approves it before it is posted.</span></form></section>
+<section class="panel"><h2>Propose a payment</h2>{% if payable %}<form method="post" action="/suppliers/{{ s.id }}/propose"><input type="hidden" name="csrf" value="{{ csrf }}">
+<table>{% for b, free in payable %}<tr><td>{{ b.number }} · {{ b.supplier_ref }} · due {{ b.due.strftime('%d %b') }}</td><td class="num">{{ free|amt }}</td><td><input name="pay_{{ b.id }}" value="{{ '%.2f'|format(free / 100) }}" inputmode="decimal" aria-label="Pay {{ b.number }}" style="max-width:140px"></td></tr>{% endfor %}</table>
+<div class="row" style="margin-top:8px"><div><label for="po">Pay on</label><input id="po" type="date" name="on" value="{{ today }}"></div><div><label for="pb">From</label><select id="pb" name="bank_id">{% for b in banks %}<option value="{{ b.id }}">{{ b.bank }} {{ b.name }}</option>{% endfor %}</select></div>
+<div><label for="pn">Note</label><input id="pn" name="note"></div></div><button>Send for approval</button> <span class="muted">WHT {{ s.wht_bp / 100 }}% is deducted on the amount before VAT.</span></form>
+{% else %}<p class="muted">No approved bills waiting to be paid.</p>{% endif %}</section></div>
+<details><summary>Edit supplier details</summary><section class="panel">{% include "_supplier_form.html" %}</section></details>{% endif %}
+{% if pays %}<section class="panel scroll"><h2>Payments</h2><table><tr><th>Number</th><th>Date</th><th>Status</th><th class="num">Gross</th><th class="num">WHT</th><th class="num">Transferred</th></tr>
+{% for p in pays %}<tr><td><a href="/payments/{{ p.id }}">{{ p.number }}</a></td><td>{{ p.date.strftime('%d %b %Y') }}</td><td><span class="tag {{ p.status }}">{{ p.status.replace('_',' ') }}</span></td><td class="num">{{ p.gross|amt }}</td><td class="num">{{ p.wht|amt }}</td><td class="num">{{ p.net|amt }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% endblock %}

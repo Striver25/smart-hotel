@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Import{% endblock %}{% block body %}
+<h1>Import a journal from Excel or CSV</h1>
+<section class="panel"><p>The first row holds the column names: <b>Account</b> (code), <b>Debit</b>, <b>Credit</b>, and optionally <b>Department</b> (code), <b>Memo</b>, <b>Customer</b>, <b>Supplier</b>. The import becomes a draft journal that another person approves.</p>
+<ul><li><b>Opening balances</b>: your closing balances from the current Excel sheet, dated the day before go-live. Debtors lines (1610) name the customer and creditors lines (2000) the supplier, so their accounts open with the right balances.</li>
+<li><b>Payroll or other journal</b>: e.g. the monthly payroll summary from the payroll system (salaries, PAYE, pension, net pay).</li></ul>
+<form method="post" action="/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="k">Type</label><select id="k" name="kind"><option value="import">Payroll or other journal</option><option value="opening">Opening balances</option></select></div>
+<div><label for="o">Date</label><input id="o" type="date" name="on" value="{{ today }}" required></div>
+<div><label for="m">Memo</label><input id="m" name="memo" placeholder="e.g. Payroll November 2026"></div>
+<div><label for="f">File (.xlsx or .csv)</label><input id="f" type="file" name="file" accept=".xlsx,.csv" required></div></div><button>Import as draft</button></form></section>
+<section class="panel"><h2>Example</h2><table><tr><th>Account</th><th>Department</th><th>Customer</th><th>Supplier</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr>
+<tr><td>1520</td><td></td><td></td><td></td><td class="num">25,000,000</td><td></td><td>Zenith at 31 Dec</td></tr>
+<tr><td>1610</td><td></td><td>Demo Energy Ltd</td><td></td><td class="num">1,500,000</td><td></td><td>Unpaid conference</td></tr>
+<tr><td>2000</td><td></td><td></td><td>Forte Diesel</td><td></td><td class="num">2,000,000</td><td>December diesel</td></tr>
+<tr><td>3100</td><td></td><td></td><td></td><td></td><td class="num">24,500,000</td><td>Retained earnings</td></tr></table></section>{% endblock %}

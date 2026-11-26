@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Month-end{% endblock %}{% block body %}
+<h1>Month-end</h1><p class="muted">The financial year ends 31 December. Closing December also moves the year's profit to retained earnings.</p>
+<section class="panel"><table><tr><th>Month</th><th>Status</th><th>Closed by</th><th></th></tr>
+{% for p in months %}<tr><td>{{ p.label }}</td><td><span class="tag {{ 'closed' if p.closed else 'posted' }}">{{ 'closed' if p.closed else 'open' }}</span></td><td>{{ p.closed_by or '' }}</td><td class="right"><a href="/periods/{{ p.year }}/{{ p.month }}">Checklist</a></td></tr>{% endfor %}</table></section>{% endblock %}

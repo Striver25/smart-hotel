@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}WHT{% endblock %}{% block body %}
+<h1>Withholding tax schedule · {{ frm.strftime('%d %b') }} to {{ to.strftime('%d %b %Y') }}</h1>{% with csv=True %}{% include "_range.html" %}{% endwith %}
+<section class="panel scroll"><table><tr><th>Date</th><th>Payment</th><th>Supplier</th><th>TIN</th><th class="num">Rate</th><th class="num">Amount settled</th><th class="num">WHT</th></tr>
+{% for x in rows %}<tr><td class="nw">{{ x.payment.date.strftime('%d %b %Y') }}</td><td><a href="/payments/{{ x.payment.id }}">{{ x.payment.number }}</a></td><td>{{ x.supplier.name }}</td><td>{{ x.tin or 'missing' }}</td><td class="num">{{ x.rate }}%</td><td class="num">{{ x.gross|amt }}</td><td class="num">{{ x.wht|amt }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="6">Total WHT to remit</td><td class="num">{{ rows|sum(attribute='wht')|amt }}</td></tr></table></section>{% endblock %}

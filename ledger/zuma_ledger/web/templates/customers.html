@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Sales ledger{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Sales ledger · company accounts</h1><a class="btn ghost" href="/reports/aged-debtors">Aged debtors</a></div>
+<p class="muted">Guest bills moved to a company in the HMS ("city ledger") arrive with the day and become invoices here automatically.</p>
+<section class="panel scroll"><table><tr><th>Code</th><th>Company</th><th>HMS name</th><th class="num">Terms</th><th class="num">Balance</th></tr>
+{% for c, b in rows %}<tr><td>{{ c.code }}</td><td><a href="/customers/{{ c.id }}">{{ c.name }}</a>{% if c.from_hms %} <span class="tag draft">from HMS</span>{% endif %}</td><td class="muted">{{ c.hms_name or '' }}</td><td class="num">{{ c.terms_days }} days</td><td class="num">{{ b|amt }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No company accounts yet.</td></tr>{% endfor %}</table></section>
+{% if can_edit %}<section class="panel"><h2>New company account</h2>{% with c=None %}{% include "_customer_form.html" %}{% endwith %}</section>{% endif %}{% endblock %}

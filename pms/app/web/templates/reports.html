@@ -1,4 +1,21 @@
-{% extends "base.html" %}{% block title %}Reports{% endblock %}{% block body %}
+{% extends "base.html" %}{% block title %}Reports{% if send %}<section class="panel no-print"><h2>Send day to Accounts</h2>
+<p class="muted">After the night audit, check this day's figures, then send them to Zuma Ledger. Finance reviews and posts them. If you correct something later, send the day again: the ledger replaces the earlier version.</p>
+{% if send.missing %}<div class="flash warn">Night audit not run for this day yet: {{ send.missing|length }} in-house booking(s) have no room charge ({{ send.missing[:5]|join(', ') }}).</div>{% endif %}
+{% if send.summary.unnamed_city %}<div class="flash error">A city-ledger transfer has no company name. It cannot be sent until it is corrected.</div>{% endif %}
+<div class="grid g2" style="align-items:start"><table><tr><th>Sales (incl. VAT)</th><th class="num">Amount</th></tr>
+{% for code, a in send.summary.revenue.items() %}<tr><td>{{ code }}</td><td class="num">{{ a|naira }}</td></tr>{% endfor %}
+<tr><th>Total</th><th class="num">{{ send.summary.revenue_total|naira }}</th></tr></table>
+<table><tr><th>Money in, by method</th><th class="num">Amount</th></tr>
+{% for m, a in send.summary.payments.items() %}<tr><td class="cap">{{ m }}</td><td class="num">{{ a|naira }}</td></tr>{% endfor %}
+<tr><th>Total</th><th class="num">{{ send.summary.payments_total|naira }}</th></tr>
+{% if send.summary.city_total %}<tr><td>Moved to company accounts</td><td class="num">{{ send.summary.city_total|naira }}</td></tr>{% endif %}</table></div>
+<div class="actions" style="margin-top:12px">{% if send.linked %}<form method="post" action="/reports/send-day"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="d" value="{{ r.date }}">
+<button {{ 'disabled' if send.missing or send.future or send.summary.unnamed_city }}>{{ 'Send again as version ' ~ send.version if send.version > 1 else 'Close day and send to Accounts' }}</button></form>{% endif %}
+<a class="btn ghost" href="/reports/day-file?d={{ r.date }}">Download signed day file</a></div>
+{% if send.log %}<details><summary>Sent before</summary><table><tr><th>Day</th><th>Version</th><th>By</th><th>When</th><th>Result</th></tr>
+{% for x in send.log %}<tr><td>{{ x.business_date.strftime('%d %b %Y') }}</td><td>{{ x.version }}</td><td>{{ x.sent_by }}</td><td>{{ x.sent_at|local|string|truncate(16, True, '') }}</td><td>{{ x.status }} · {{ x.detail or '' }}</td></tr>{% endfor %}</table></details>{% endif %}
+</section>{% endif %}
+{% endblock %}{% block body %}
 <div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Daily report · {{ r.date.strftime('%a %d %b %Y') }}</h1>
 <form class="actions no-print" method="get"><input type="date" name="d" value="{{ r.date }}" aria-label="Date"><button class="ghost">Go</button>
 <a class="btn ghost" href="/reports/payments.csv?d={{ r.date }}">Payments CSV</a><button type="button" class="ghost" onclick="window.print()">Print</button></form>
@@ -22,4 +39,21 @@
 <section class="panel"><h2>Cash-up by staff member</h2>{% if cash %}<table><tr><th>Staff</th>{% set ms = r.payments_by_method.keys()|list %}{% for m in ms %}<th class="num">{{ m.replace('_',' ') }}</th>{% endfor %}<th class="num">Total</th></tr>
 {% for u, by in cash.items() %}<tr><td>{{ u }}</td>{% for m in ms %}<td class="num">{{ by.get(m, 0)|naira }}</td>{% endfor %}<td class="num">{{ by.values()|sum|naira }}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">No payments taken.</p>{% endif %}</section>
+{% if send %}<section class="panel no-print"><h2>Send day to Accounts</h2>
+<p class="muted">After the night audit, check this day's figures, then send them to Zuma Ledger. Finance reviews and posts them. If you correct something later, send the day again: the ledger replaces the earlier version.</p>
+{% if send.missing %}<div class="flash warn">Night audit not run for this day yet: {{ send.missing|length }} in-house booking(s) have no room charge ({{ send.missing[:5]|join(', ') }}).</div>{% endif %}
+{% if send.summary.unnamed_city %}<div class="flash error">A city-ledger transfer has no company name. It cannot be sent until it is corrected.</div>{% endif %}
+<div class="grid g2" style="align-items:start"><table><tr><th>Sales (incl. VAT)</th><th class="num">Amount</th></tr>
+{% for code, a in send.summary.revenue.items() %}<tr><td>{{ code }}</td><td class="num">{{ a|naira }}</td></tr>{% endfor %}
+<tr><th>Total</th><th class="num">{{ send.summary.revenue_total|naira }}</th></tr></table>
+<table><tr><th>Money in, by method</th><th class="num">Amount</th></tr>
+{% for m, a in send.summary.payments.items() %}<tr><td class="cap">{{ m }}</td><td class="num">{{ a|naira }}</td></tr>{% endfor %}
+<tr><th>Total</th><th class="num">{{ send.summary.payments_total|naira }}</th></tr>
+{% if send.summary.city_total %}<tr><td>Moved to company accounts</td><td class="num">{{ send.summary.city_total|naira }}</td></tr>{% endif %}</table></div>
+<div class="actions" style="margin-top:12px">{% if send.linked %}<form method="post" action="/reports/send-day"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="d" value="{{ r.date }}">
+<button {{ 'disabled' if send.missing or send.future or send.summary.unnamed_city }}>{{ 'Send again as version ' ~ send.version if send.version > 1 else 'Close day and send to Accounts' }}</button></form>{% endif %}
+<a class="btn ghost" href="/reports/day-file?d={{ r.date }}">Download signed day file</a></div>
+{% if send.log %}<details><summary>Sent before</summary><table><tr><th>Day</th><th>Version</th><th>By</th><th>When</th><th>Result</th></tr>
+{% for x in send.log %}<tr><td>{{ x.business_date.strftime('%d %b %Y') }}</td><td>{{ x.version }}</td><td>{{ x.sent_by }}</td><td>{{ x.sent_at|local|string|truncate(16, True, '') }}</td><td>{{ x.status }} · {{ x.detail or '' }}</td></tr>{% endfor %}</table></details>{% endif %}
+</section>{% endif %}
 {% endblock %}

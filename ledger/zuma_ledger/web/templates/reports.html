@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Reports{% endblock %}{% block body %}
+<h1>Reports</h1><p class="muted">Every report downloads for Excel (CSV) and prints to PDF from the browser.</p>
+<div class="grid g2">{% for title, items in [
+ ('Management', [('/reports/flash', 'Daily flash', 'Revenue by department, occupancy, ADR, RevPAR, cash'), ('/reports/departmental', 'Departmental profit and loss', 'USALI layout: each department, then undistributed costs')]),
+ ('Statutory (IFRS)', [('/reports/pl', 'Profit and loss', 'Revenue, cost of sales, expenses'), ('/reports/bs', 'Balance sheet', 'Assets, liabilities and equity at a date'), ('/reports/tb', 'Trial balance', 'Every account at a date')]),
+ ('Ledgers', [('/reports/gl', 'Account detail (general ledger)', 'Every entry on an account'), ('/reports/aged-debtors', 'Aged debtors', 'Company accounts by how overdue'), ('/reports/aged-creditors', 'Aged creditors', 'Supplier bills by how overdue')]),
+ ('Tax and control', [('/reports/vat', 'VAT schedule', 'Output and input VAT for filing'), ('/reports/wht', 'Withholding tax schedule', 'WHT deducted from suppliers, with TINs'), ('/reports/audit', 'Audit trail', 'Who did what, when')])] %}
+<section class="panel"><h2>{{ title }}</h2><table>{% for href, name, text in items %}<tr><td><a href="{{ href }}">{{ name }}</a></td><td class="muted">{{ text }}</td></tr>{% endfor %}</table></section>{% endfor %}</div>{% endblock %}

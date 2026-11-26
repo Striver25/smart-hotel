@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}{{ ba.name }}{% endblock %}{% block body %}
+<h1>{{ ba.bank }} · {{ ba.name }}{% if ba.number %} <span class="muted">{{ ba.number }}</span>{% endif %}</h1>
+<div class="kpis"><div class="kpi"><b>{{ sm.book|naira }}</b><span>Book balance at {{ on.strftime('%d %b') }}</span></div>
+<div class="kpi"><b>{{ sm.uncleared_total|naira }}</b><span>In the books, not yet on a statement</span></div>
+<div class="kpi"><b>{{ sm.expected_statement|naira }}</b><span>Statement should show</span></div>
+<div class="kpi"><b>{{ sm.last.statement_date.strftime('%d %b %Y') if sm.last else 'never' }}</b><span>Last reconciled</span></div></div>
+{% if fin %}<div class="grid g2 noprint">
+<section class="panel"><h2>1. Import a statement</h2><form method="post" action="/bank/{{ ba.id }}/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+<p class="muted">Excel or CSV downloaded from internet banking. Needs a Date column and Debit/Credit (or Amount) columns; Narration and Reference are read when present. Lines already imported are skipped.</p>
+<input type="file" name="file" accept=".xlsx,.csv" required aria-label="Statement file"><button style="margin-top:8px">Import and auto-match</button></form></section>
+<section class="panel"><h2>3. Reconcile</h2><form method="post" action="/bank/{{ ba.id }}/reconcile"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="ro">Statement date</label><input id="ro" type="date" name="on" value="{{ on }}" required></div><div><label for="rb">Closing balance on the statement (₦)</label><input id="rb" name="balance" inputmode="decimal" required></div></div>
+<button>Reconcile</button> <span class="muted">Every statement line up to that date must be matched first.</span></form>
+<form method="get" class="actions" style="margin-top:12px"><div><label for="as">Show figures as at</label><input id="as" type="date" name="on" value="{{ on }}"></div><button class="ghost small">Refresh</button></form></section></div>{% endif %}
+<section class="panel scroll"><div class="actions" style="justify-content:space-between"><h2>2. Statement lines to match ({{ stmt|length }})</h2>
+{% if fin %}<form method="post" action="/bank/{{ ba.id }}/automatch"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Auto-match again</button></form>{% endif %}</div>
+<table><tr><th>Date</th><th>Narration</th><th>Ref</th><th class="num">Amount</th><th>Match or post it</th></tr>
+{% for s in stmt %}{% set cands = book|selectattr('amount', 'equalto', s.amount)|list %}<tr><td class="nw">{{ s.date.strftime('%d %b') }}</td><td>{{ s.description }}</td><td>{{ s.reference or '' }}</td><td class="num">{{ s.amount|amt }}</td>
+<td>{% if fin %}{% if cands %}<form method="post" action="/bank/{{ ba.id }}/match" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="statement_id" value="{{ s.id }}">
+<select name="line_id" aria-label="Book entry">{% for b in cands %}<option value="{{ b.id }}">{{ b.journal.date.strftime('%d %b') }} {{ b.journal.number }} {{ (b.memo or b.journal.memo)[:40] }}</option>{% endfor %}</select><button class="small">Match</button></form>{% endif %}
+<details><summary>Post from this line</summary><form method="post" action="/bank/{{ ba.id }}/book" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="statement_id" value="{{ s.id }}">
+<select name="account_id" aria-label="Other account">{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if a.tag == 'bank_charges' }}>{{ a.code }} {{ a.name }}</option>{% endfor %}</select>
+<select name="department_id" aria-label="Department"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select><input name="memo" placeholder="Note" aria-label="Note"><button class="small">Post and match</button></form></details>
+{% if s.amount > 0 and ba.receives_cards %}<details><summary>Card terminal settlement</summary><form method="post" action="/bank/{{ ba.id }}/card" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="statement_id" value="{{ s.id }}">
+<input name="gross" placeholder="Card takings settled (₦)" inputmode="decimal" required aria-label="Card takings"><button class="small">Clear takings, book charges</button></form></details>{% endif %}{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Everything imported is matched.</td></tr>{% endfor %}</table></section>
+<section class="panel scroll"><h2>In the books, not yet on a statement ({{ book|length }})</h2><table><tr><th>Date</th><th>Journal</th><th>Memo</th><th class="num">Amount</th></tr>
+{% for b in book %}<tr><td class="nw">{{ b.journal.date.strftime('%d %b') }}</td><td><a href="/journals/{{ b.journal_id }}">{{ b.journal.number }}</a></td><td>{{ b.memo or b.journal.memo }}</td><td class="num">{{ b.amount|amt }}</td></tr>{% else %}<tr><td colspan="4" class="muted">None.</td></tr>{% endfor %}</table></section>
+{% if recent %}<details><summary>Recently matched</summary><section class="panel scroll"><table>{% for s in recent %}<tr><td class="nw">{{ s.date.strftime('%d %b') }}</td><td>{{ s.description }}</td><td class="num">{{ s.amount|amt }}</td><td>{{ 'reconciled' if s.reconciliation_id else '' }}</td>
+<td>{% if fin and not s.reconciliation_id %}<form method="post" action="/bank/{{ ba.id }}/unmatch"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="statement_id" value="{{ s.id }}"><button class="small ghost">Unmatch</button></form>{% endif %}</td></tr>{% endfor %}</table></section></details>{% endif %}
+{% endblock %}
