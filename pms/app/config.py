@@ -23,7 +23,7 @@ class Settings:
     ledger_url: str = field(default_factory=lambda: os.getenv("PMS_LEDGER_URL", "").rstrip("/"))
     ledger_api_key: str = field(default_factory=lambda: os.getenv("PMS_LEDGER_API_KEY", ""))
     ledger_secret: str = field(default_factory=lambda: os.getenv("PMS_LEDGER_SECRET", ""))
-    # Cashier shifts: "1" = money can only be taken by someone with an open shift (recommended once staff are trained).
-    cashier_shifts: bool = field(default_factory=lambda: os.getenv("PMS_CASHIER_SHIFTS", "0") == "1")
+    # Cashier shifts (on by default): money can only be taken by someone with an open shift. "0" switches it off.
+    cashier_shifts: bool = field(default_factory=lambda: os.getenv("PMS_CASHIER_SHIFTS", "1") == "1")
     cashier_variance_alert_kobo: int = field(default_factory=lambda: int(os.getenv("PMS_CASHIER_ALERT_NAIRA", "1000")) * 100)
     secure_cookies: bool = field(default_factory=lambda: os.getenv("PMS_SECURE_COOKIES", "1") == "1")

@@ -80,6 +80,9 @@ with app.state.Session() as db:
                           ("finance", Role.FINANCE, "Femi Finance")]:
         create_user(db, u, "demo-password", role, name)
     fd = FrontDesk(db, wifi, actor="demo")
+    from app.services import cashier as cashier_svc
+    for who, station in [("demo", "frontdesk"), ("sales", "events")]:     # demo set-up takes money: open drawers first
+        cashier_svc.start(db, who, station=station, float_kobo=0, business_date=__import__("datetime").datetime.now(s.timezone).date())
     today = __import__("datetime").datetime.now(s.timezone).date()
     rt = {t.code: t for t in db.scalars(select(RoomType))}
     guests = [("Amina", "Bello", "deluxe-view", 0, 3), ("Chidi", "Okafor", "classic", 0, 2), ("Fatima", "Yusuf", "executive-suite", 0, 4),
@@ -105,7 +108,6 @@ with app.state.Session() as db:
     from app.services.leisure import Golf, Spa
     from app.services.pos import Pos
     house = [x for x in fd.dashboard(today)["in_house"]]
-    from app.services import cashier as cashier_svc
     cashier_svc.start(db, "waiter", station="bar", float_kobo=20_000_00, business_date=today)   # open drawer at the bar
     early = cashier_svc.start(db, "desk", station="frontdesk", float_kobo=10_000_00, business_date=today)
     cashier_svc.close(db, "desk", early, notes={1000: 9, 500: 1}, note="Gave wrong change to a walk-in")  # N500 short

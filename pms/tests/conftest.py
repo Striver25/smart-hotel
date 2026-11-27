@@ -1,5 +1,8 @@
+import os
 import re
 import sys
+
+os.environ.setdefault("PMS_CASHIER_SHIFTS", "0")   # most tests take money without a shift; test_cashier switches it on
 from datetime import date
 from pathlib import Path
 

@@ -78,10 +78,24 @@ def flash(request: Request, msg: str, kind: str = "ok"):
 def render(request: Request, name: str, user: StaffUser | None = None, **ctx):
     if "csrf" not in request.session:
         request.session["csrf"] = secrets.token_urlsafe(24)
+    if user is not None and "shift_banner" not in ctx:
+        ctx["shift_banner"] = _needs_shift(request, user)
     ctx.update(request=request, user=user, csrf=request.session["csrf"],
                flashes=request.session.pop("flash", []), today=today(request),
                wifi_enabled=request.app.state.wifi.enabled)
     return templates.TemplateResponse(request, name, ctx)
+
+
+TAKES_MONEY = {Role.ADMIN, Role.MANAGER, Role.FRONT_DESK, Role.OUTLET, Role.FINANCE, Role.SALES}
+
+
+def _needs_shift(request: Request, user: StaffUser) -> bool:
+    """Show the 'open your shift' banner to people who take money but have no open drawer."""
+    if not request.app.state.settings.cashier_shifts or user.role not in TAKES_MONEY or request.url.path.startswith("/cashier"):
+        return False
+    from ..services.cashier import open_shift
+    with request.app.state.Session() as db:
+        return open_shift(db, user.username) is None
 
 
 def desk(request: Request, db, user: StaffUser) -> FrontDesk:

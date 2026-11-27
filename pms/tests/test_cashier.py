@@ -108,3 +108,16 @@ def test_cashier_pages(app, db):
     pg = m.get(f"/cashier/shifts/{sid}")
     r = m.post(f"/cashier/shifts/{sid}/verify", data={"csrf": csrf_of(pg.text), "note": ""}, follow_redirects=True)
     assert "SHIFT-000001 verified" in r.text
+
+
+def test_banner_until_shift_is_open(app, db):
+    from dataclasses import replace
+    app.state.settings = replace(app.state.settings, cashier_shifts=True)
+    c = TestClient(app)
+    login(c, "desk", "desk-password-1")
+    assert "You have no open cashier shift" in c.get("/").text
+    C.start(db, "desk", station="frontdesk", float_kobo=0, business_date=TODAY)
+    assert "You have no open cashier shift" not in c.get("/").text
+    h = TestClient(app)
+    login(h, "hk", "hk-password-12")
+    assert "You have no open cashier shift" not in h.get("/rooms").text        # housekeeping takes no money
