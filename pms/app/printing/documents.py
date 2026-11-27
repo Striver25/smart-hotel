@@ -179,3 +179,39 @@ def guest_card(code: str, room: str | None, guest_name: str, app_url: str, usern
     r.qr(app_url, size=size)
     r.center("No download needed. Keep this card private.")
     return r.cut()
+
+
+def shift_report(shift, sm: dict, station_name: str, width: int, when: datetime) -> Receipt:
+    """End-of-shift slip: what was taken, what was counted, the difference, and two signatures."""
+    import json
+    r = _header(Receipt(width), f"CASHIER SHIFT {shift.number}")
+    r.pair("Cashier", shift.username)
+    r.pair("Station", station_name)
+    r.pair("Opened", f"{shift.opened_at:%d %b %H:%M}")
+    if shift.closed_at:
+        r.pair("Closed", f"{shift.closed_at:%d %b %H:%M}")
+    r.rule().text("Takings", bold=True)
+    for m, a in sm["by_method"].items():
+        r.pair(f"  {m.replace('_', ' ')}", naira_plain(a))
+    r.pair("Transactions", str(sm["count"]))
+    r.rule().text("Cash drawer", bold=True)
+    r.pair("  Opening float", naira_plain(shift.float_kobo))
+    r.pair("  Cash taken", naira_plain(sm["by_method"].get("cash", 0)))
+    if sm["topups"]:
+        r.pair("  Float top-ups", naira_plain(sm["topups"]))
+    if sm["drops"]:
+        r.pair("  Dropped to safe", naira_plain(-sm["drops"]))
+    r.pair("  Expected in drawer", naira_plain(sm["expected_cash"]), bold=True)
+    if shift.counted_cash is not None:
+        for d, n in json.loads(shift.denominations or "{}").items():
+            if d != "coins_kobo":
+                r.pair(f"    N{d} x {n}", naira_plain(int(d) * 100 * n))
+        r.pair("  Counted", naira_plain(shift.counted_cash), bold=True)
+        r.pair("  OVER / SHORT", naira_plain(shift.variance or 0), bold=True)
+        if shift.counted_card is not None:
+            r.pair("  Card batch (terminal)", naira_plain(shift.counted_card))
+            r.pair("  Card per system", naira_plain(shift.expected_card or 0))
+        if shift.close_note:
+            r.text(f"Note: {shift.close_note}")
+    r.feed().text("Cashier: ______________  Supervisor: ___________")
+    return r.cut()

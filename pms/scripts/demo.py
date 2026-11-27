@@ -105,6 +105,10 @@ with app.state.Session() as db:
     from app.services.leisure import Golf, Spa
     from app.services.pos import Pos
     house = [x for x in fd.dashboard(today)["in_house"]]
+    from app.services import cashier as cashier_svc
+    cashier_svc.start(db, "waiter", station="bar", float_kobo=20_000_00, business_date=today)   # open drawer at the bar
+    early = cashier_svc.start(db, "desk", station="frontdesk", float_kobo=10_000_00, business_date=today)
+    cashier_svc.close(db, "desk", early, notes={1000: 9, 500: 1}, note="Gave wrong change to a walk-in")  # N500 short
     pos = Pos(db, "waiter")
     rest = db.scalar(select(Outlet).where(Outlet.code == "restaurant"))
     bar = db.scalar(select(Outlet).where(Outlet.code == "bar"))

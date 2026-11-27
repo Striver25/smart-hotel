@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}{{ s.number }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">{{ s.number }} · {{ s.username }} · {{ stations.get(s.station, s.station) }}</h1>
+<span class="tag {{ 'confirmed' if s.status == 'verified' else 'tentative' if s.status == 'closed' else 'checked_in' }}">{{ s.status }}</span></div>
+<p class="muted">Business date {{ s.business_date.strftime('%a %d %b %Y') }} · opened {{ (s.opened_at|local).strftime('%d %b %H:%M') }}{% if s.closed_at %} · closed {{ (s.closed_at|local).strftime('%d %b %H:%M') }}{% endif %}{% if s.verified_by %} · verified by {{ s.verified_by }}{% endif %}</p>
+{% if s.status != 'open' %}<div class="kpis"><div class="kpi"><b>{{ s.expected_cash|naira }}</b><span>Cash the drawer should hold</span></div>
+<div class="kpi"><b>{{ s.counted_cash|naira }}</b><span>Cash counted</span></div>
+<div class="kpi"><b style="{{ 'color:var(--err)' if s.variance < 0 else 'color:var(--ok)' if s.variance == 0 }}">{{ s.variance|naira }}</b><span>{{ 'Short' if s.variance < 0 else 'Over' if s.variance > 0 else 'Agrees' }}</span></div>
+{% if s.counted_card is not none %}<div class="kpi"><b>{{ (s.counted_card - s.expected_card)|naira }}</b><span>Card batch vs system</span></div>{% endif %}</div>{% endif %}
+<div class="grid g2" style="align-items:start">
+<section class="panel"><h2>Drawer</h2><table>
+<tr><td>Opening float</td><td class="num">{{ s.float_kobo|naira }}</td></tr>
+<tr><td>Cash taken</td><td class="num">{{ sm.by_method.get('cash', 0)|naira }}</td></tr>
+{% if sm.topups %}<tr><td>Float top-ups</td><td class="num">{{ sm.topups|naira }}</td></tr>{% endif %}
+{% if sm.drops %}<tr><td>Dropped to safe</td><td class="num">{{ (-sm.drops)|naira }}</td></tr>{% endif %}
+<tr class="sub"><td>Expected in drawer</td><td class="num">{{ sm.expected_cash|naira }}</td></tr>
+{% for d, n in counts.items() if d != 'coins_kobo' %}<tr><td class="muted">₦{{ '{:,}'.format(d|int) }} × {{ n }}</td><td class="num muted">{{ (d|int * 100 * n)|naira }}</td></tr>{% endfor %}
+{% if counts.coins_kobo %}<tr><td class="muted">Coins</td><td class="num muted">{{ counts.coins_kobo|naira }}</td></tr>{% endif %}
+{% if s.close_note %}<tr><td colspan="2">Cashier's note: {{ s.close_note }}</td></tr>{% endif %}
+{% if s.verify_note %}<tr><td colspan="2">Supervisor's note: {{ s.verify_note }}</td></tr>{% endif %}</table>
+{% for m in s.movements %}{% if loop.first %}<h2 style="margin-top:16px">Drops and top-ups</h2><table>{% endif %}<tr><td>{{ (m.at|local).strftime('%d %b %H:%M') }}</td><td>{{ 'Drop to safe' if m.kind == 'drop' else 'Float top-up' }}</td><td>{{ m.witness or '' }}</td><td class="num">{{ m.amount_kobo|naira }}</td></tr>{% if loop.last %}</table>{% endif %}{% endfor %}</section>
+<section class="panel"><h2>Takings by method</h2><table>{% for m, a in sm.by_method.items() %}<tr><td class="cap">{{ m.replace('_',' ') }}{{ ' (billed, not cash)' if m == 'city_ledger' }}</td><td class="num">{{ a|naira }}</td></tr>{% endfor %}
+<tr class="sub"><td>Money taken</td><td class="num">{{ sm.money_total|naira }}</td></tr></table>
+<div class="actions no-print" style="margin-top:12px"><form method="post" action="/cashier/shifts/{{ s.id }}/print"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Print shift slip</button></form>
+{% if supervisor and s.status == 'closed' and s.username != user.username %}<form method="post" action="/cashier/shifts/{{ s.id }}/verify" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input name="note" placeholder="{{ 'Note required: difference of ' ~ (alert|naira0) ~ ' or more' if s.variance and (s.variance|abs) >= alert else 'Supervisor note (optional)' }}" aria-label="Supervisor note"><button>Verify shift</button></form>{% endif %}</div></section></div>
+<section class="panel scroll"><h2>Transactions ({{ sm.count }})</h2><table><tr><th>Time</th><th>Where</th><th>Reference</th><th>Guest / item</th><th>Method</th><th class="num">Amount</th></tr>
+{% for x in sm.rows %}<tr><td class="nw">{{ (x.at|local).strftime('%d %b %H:%M') }}</td><td>{{ x.source }}</td><td>{% if x.link %}<a href="{{ x.link }}">{{ x.ref }}</a>{% else %}{{ x.ref }}{% endif %}</td><td>{{ x.who }}</td><td class="cap">{{ x.method.replace('_',' ') }}</td><td class="num">{{ x.amount|naira }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No transactions.</td></tr>{% endfor %}</table></section>{% endblock %}

@@ -94,6 +94,11 @@ class Events:
     def payment(self, e: Event, amount_kobo: int, method: str) -> None:
         if amount_kobo <= 0:
             raise EventError("Amount must be greater than zero")
+        from .cashier import CashierError, require_open
+        try:
+            require_open(self.db, self.actor, method)
+        except CashierError as e:
+            raise EventError(str(e)) from e
         self.db.add(EventLine(event=e, kind="payment", description="Payment", amount_kobo=-amount_kobo,
                               method=method, posted_by=self.actor))
         if e.status == "tentative":

@@ -126,6 +126,16 @@ def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> 
             add(f"pay:{l.method or 'other'}", "event", amt,
                 f"Transfer {l.event.code} {l.event.organiser}"[:60] if l.method in ITEMISED else "Event payments")
             cashiers[(l.posted_by, l.method or "other")] += amt
+    # Cashier shifts closed for this day: cash over or short goes to the ledger.
+    from .cashier import variances_for
+    shifts = []
+    for sh in variances_for(db, d):
+        if sh.variance < 0:
+            add("cash:over-short", "pay:cash", -sh.variance, f"Cash short {sh.number} {sh.username}"[:60])
+        else:
+            add("pay:cash", "cash:over-short", sh.variance, f"Cash over {sh.number} {sh.username}"[:60])
+        shifts.append({"shift": sh.number, "user": sh.username, "station": sh.station,
+                       "expected_cash": sh.expected_cash, "counted_cash": sh.counted_cash, "variance": sh.variance})
     # Closing balances for the ledger to compare with.
     guest = deposit = 0
     for r in db.scalars(select(Reservation).options(selectinload(Reservation.folio))):
@@ -144,7 +154,8 @@ def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> 
             "entries": [{"debit": dr, "credit": cr, "memo": m, "amount": a} for (dr, cr, m), a in sorted(entries.items()) if a > 0],
             "city_ledger": city, "stats": {"rooms_available": sellable, "rooms_sold": sold, "room_nights_posted": posted_nights},
             "balances": {"guest": guest, "deposit": deposit, "event": event},
-            "cashiers": [{"user": u, "method": m, "amount": a} for (u, m), a in sorted(cashiers.items()) if a]}
+            "cashiers": [{"user": u, "method": m, "amount": a} for (u, m), a in sorted(cashiers.items()) if a],
+            "shifts": shifts}
 
 
 def summary(p: dict) -> dict:

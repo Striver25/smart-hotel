@@ -38,6 +38,12 @@ def settle(db: Session, *, actor: str, outlet: str, amount_kobo: int, descriptio
                          description=f"{description} ({reference})", posted_by=actor, outlet=outlet, ref=reference))
     elif method not in PAY_METHODS:
         raise BillingError("Choose a payment method")
+    else:
+        from .cashier import CashierError, require_open
+        try:
+            require_open(db, actor, method)
+        except CashierError as e:
+            raise BillingError(str(e)) from e
     if terminal_ref and method == "card":
         description = f"{description} (terminal ref {terminal_ref.strip()[:30]})"
     sale = Sale(outlet=outlet, business_date=business_date, amount_kobo=amount_kobo, settlement=method,

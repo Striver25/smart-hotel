@@ -15,6 +15,8 @@
 {% for c in pv.city %}<tr><td>{{ c.name }}{% if not c.customer %} <span class="tag draft">new</span>{% endif %}</td><td>{{ c.reference }}</td><td class="num">{{ c.amount|naira }}</td></tr>{% endfor %}</table></section>{% endif %}
 <details><summary>What the HMS sent (before VAT is split out)</summary><section class="panel scroll"><table><tr><th>Debit</th><th>Credit</th><th>Memo</th><th class="num">Amount</th></tr>
 {% for e in p.entries %}<tr><td>{{ e.debit }}</td><td>{{ e.credit }}</td><td>{{ e.memo }}</td><td class="num">{{ e.amount|amt }}</td></tr>{% endfor %}</table>
+{% if p.shifts %}<h2 style="margin-top:16px">Cashier shifts over or short</h2><table><tr><th>Shift</th><th>Cashier</th><th>Station</th><th class="num">Expected cash</th><th class="num">Counted</th><th class="num">Over / short</th></tr>
+{% for x in p.shifts %}<tr><td>{{ x.shift }}</td><td>{{ x.user }}</td><td>{{ x.station }}</td><td class="num">{{ x.expected_cash|amt }}</td><td class="num">{{ x.counted_cash|amt }}</td><td class="num">{{ x.variance|amt }}</td></tr>{% endfor %}</table>{% endif %}
 {% if pv.cashiers %}<h2 style="margin-top:16px">Takings by cashier</h2><table>{% for c in pv.cashiers %}<tr><td>{{ c.user }}</td><td>{{ c.method }}</td><td class="num">{{ c.amount|amt }}</td></tr>{% endfor %}</table>{% endif %}</section></details>
 {% if can_post and day.status == 'received' %}<div class="grid g2 noprint" style="margin-top:12px">
 <section class="panel"><h2>Post</h2><form method="post" action="/hms/{{ day.id }}/post"><input type="hidden" name="csrf" value="{{ csrf }}">

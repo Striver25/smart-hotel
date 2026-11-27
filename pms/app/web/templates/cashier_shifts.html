@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Cashier shifts{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Cashier shifts</h1>
+<form class="actions no-print" method="get"><input type="date" name="d" value="{{ d or '' }}" aria-label="Business date">
+<select name="status" aria-label="Status"><option value="">All</option>{% for x in ['open','closed','verified'] %}<option {{ 'selected' if x == status }}>{{ x }}</option>{% endfor %}</select><button class="ghost">Show</button></form></div>
+<div class="kpis"><div class="kpi"><b>{{ totals.open }}</b><span>Open now</span></div><div class="kpi"><b>{{ totals.to_verify }}</b><span>Closed, waiting for you to verify</span></div>
+<div class="kpi"><b>{{ totals.variance|naira }}</b><span>Net over / short</span></div></div>
+<section class="panel scroll"><table><tr><th>Shift</th><th>Date</th><th>Cashier</th><th>Station</th><th>Status</th><th class="num">Float</th><th class="num">Expected cash</th><th class="num">Counted</th><th class="num">Over / short</th></tr>
+{% for x in rows %}<tr><td><a href="/cashier/shifts/{{ x.id }}">{{ x.number }}</a></td><td>{{ x.business_date.strftime('%d %b') }}</td><td>{{ x.username }}</td><td>{{ stations.get(x.station, x.station) }}</td>
+<td><span class="tag {{ 'confirmed' if x.status == 'verified' else 'tentative' if x.status == 'closed' else 'checked_in' }}">{{ x.status }}</span></td><td class="num">{{ x.float_kobo|naira }}</td>
+<td class="num">{{ (x.expected_cash|naira) if x.expected_cash is not none else '' }}</td><td class="num">{{ (x.counted_cash|naira) if x.counted_cash is not none else '' }}</td>
+<td class="num" style="{{ 'color:var(--err);font-weight:700' if x.variance and x.variance < 0 }}">{{ (x.variance|naira) if x.variance is not none else '' }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">No shifts.</td></tr>{% endfor %}</table></section>{% endblock %}

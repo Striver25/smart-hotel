@@ -512,3 +512,45 @@ class AccountsSend(Base):
     status: Mapped[str] = mapped_column(String(12))          # sent | failed | downloaded
     detail: Mapped[str | None] = mapped_column(Text)
     total_kobo: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class CashierShift(Base):
+    """One cashier's drawer from opening float to counted close. Takings are found by who took them and when."""
+    __tablename__ = "cashier_shifts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(40), index=True)
+    station: Mapped[str] = mapped_column(String(30))                 # frontdesk, restaurant, bar, golf, spa, gym ...
+    business_date: Mapped[date] = mapped_column(Date, index=True)
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    float_kobo: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(10), default="open")  # open | closed | verified
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    denominations: Mapped[str | None] = mapped_column(Text)          # JSON {"1000": 12, "500": 3, ...}
+    counted_cash: Mapped[int | None] = mapped_column(Integer)
+    counted_card: Mapped[int | None] = mapped_column(Integer)        # card terminal batch total
+    expected_cash: Mapped[int | None] = mapped_column(Integer)
+    expected_card: Mapped[int | None] = mapped_column(Integer)
+    variance: Mapped[int | None] = mapped_column(Integer)            # counted - expected cash (negative = short)
+    close_note: Mapped[str | None] = mapped_column(String(300))
+    verified_by: Mapped[str | None] = mapped_column(String(40))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verify_note: Mapped[str | None] = mapped_column(String(300))
+    movements: Mapped[list["CashMovement"]] = relationship(back_populates="shift", order_by="CashMovement.id")
+
+    @property
+    def number(self) -> str:
+        return f"SHIFT-{self.id:06d}"
+
+
+class CashMovement(Base):
+    """Cash taken out to the safe (drop) or added to the drawer (float top-up) during a shift."""
+    __tablename__ = "cash_movements"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shift_id: Mapped[int] = mapped_column(ForeignKey("cashier_shifts.id"))
+    kind: Mapped[str] = mapped_column(String(10))                    # drop | topup
+    amount_kobo: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(200))
+    by: Mapped[str] = mapped_column(String(40))
+    witness: Mapped[str | None] = mapped_column(String(40))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    shift: Mapped[CashierShift] = relationship(back_populates="movements")

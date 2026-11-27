@@ -118,6 +118,7 @@ MAPPINGS = [  # HMS code, description, account code, department, taxed
     ("pay:card", "Card terminal", "1530", None, False),
     ("pay:transfer", "Bank transfer to Zenith", "1520", None, False),
     ("pay:paystack", "Paystack online payment", "1540", None, False),
+    ("cash:over-short", "Cashier shift over or short", "7900", None, False),
     ("guest", "Guest ledger", "1600", None, False),
     ("deposit", "Advance deposits", "2100", None, False),
     ("event", "Event ledger", "1620", None, False),

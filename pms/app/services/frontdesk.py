@@ -119,6 +119,11 @@ class FrontDesk:
         if amount_kobo <= 0:
             raise FrontDeskError("Amount must be greater than zero")
         company = company.strip()[:120]
+        from .cashier import CashierError, require_open
+        try:
+            require_open(self.db, self.actor, method)
+        except CashierError as e:
+            raise FrontDeskError(str(e)) from e
         if method == "city_ledger":
             if kind != "payment":
                 raise FrontDeskError("City ledger moves an in-house bill to a company; use type Payment")

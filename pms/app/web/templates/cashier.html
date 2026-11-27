@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block title %}Cashier{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Cashier{% if s %} · {{ s.number }} <span class="muted" style="font-size:15px;font-weight:400">{{ stations[s.station] }}, open since {{ (s.opened_at|local).strftime('%d %b %H:%M') }}</span>{% endif %}</h1>
+{% if supervisor %}<a class="btn ghost" href="/cashier/shifts">All shifts</a>{% endif %}</div>
+{% if not s %}
+<section class="panel"><h2>Open your shift</h2>
+<p class="muted">Count the float in your drawer and enter it. Every payment you take from now until you close is counted in this shift.{% if required %} Money cannot be taken without an open shift.{% endif %}</p>
+<form method="post" action="/cashier/open"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="st">Where you are working</label><select id="st" name="station">{% for k, v in stations.items() %}<option value="{{ k }}" {{ 'selected' if k == default_station }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label for="fl">Opening float (₦)</label><input id="fl" name="float_amount" inputmode="decimal" value="0"></div></div>
+<button>Open shift</button></form></section>
+{% else %}
+<div class="kpis">{% for m in ['cash','card','transfer','paystack'] %}<div class="kpi"><b>{{ sm.by_method.get(m, 0)|naira0 }}</b><span>{{ m|capitalize }} taken</span></div>{% endfor %}
+<div class="kpi"><b>{{ sm.count }}</b><span>Transactions</span></div>{% if sm.city_ledger %}<div class="kpi"><b>{{ sm.city_ledger|naira0 }}</b><span>Billed to companies (not cash)</span></div>{% endif %}</div>
+<div class="grid g2" style="align-items:start">
+<section class="panel"><h2>Close shift: count your drawer</h2>
+<p class="muted">Count the cash note by note and enter the numbers. The system works out what the drawer should hold (float + cash taken − drops) and records any difference.</p>
+<form method="post" action="/cashier/close" id="countform"><input type="hidden" name="csrf" value="{{ csrf }}">
+<table><tr><th>Note</th><th class="num">How many</th><th class="num">Value</th></tr>
+{% for d in notes %}<tr><td>₦{{ '{:,}'.format(d) }}</td><td class="num"><input name="n{{ d }}" type="number" min="0" step="1" inputmode="numeric" data-d="{{ d }}" aria-label="Number of ₦{{ d }} notes" style="max-width:90px;text-align:right"></td><td class="num" id="v{{ d }}"></td></tr>{% endfor %}
+<tr><td>Coins (₦)</td><td class="num"><input name="coins" inputmode="decimal" aria-label="Coins in naira" style="max-width:90px;text-align:right" id="coins"></td><td></td></tr>
+<tr class="sub"><td colspan="2">Cash counted</td><td class="num" id="total">₦0</td></tr></table>
+<div class="row" style="margin-top:8px"><div><label for="cd">Card terminal batch total (₦)</label><input id="cd" name="card" inputmode="decimal" placeholder="from the terminal's end-of-day slip"></div>
+<div><label for="nt">Note (needed if the count does not agree)</label><input id="nt" name="note"></div></div>
+<button onclick="return confirm('Close the shift with this count?')">Close shift</button></form></section>
+<section class="panel"><h2>Cash drop or float top-up</h2>
+<p class="muted">Take surplus cash to the safe during busy shifts, so the drawer never holds too much.</p>
+<form method="post" action="/cashier/move"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="mk">Type</label><select id="mk" name="kind"><option value="drop">Drop to safe</option><option value="topup">Float top-up</option></select></div>
+<div><label for="ma">Amount (₦)</label><input id="ma" name="amount" inputmode="decimal" required></div>
+<div><label for="mw">Witness</label><input id="mw" name="witness" placeholder="who saw it"></div><div><label for="mn">Note</label><input id="mn" name="note"></div></div>
+<button class="ghost">Record</button></form>
+{% if s.movements %}<table style="margin-top:12px">{% for m in s.movements %}<tr><td>{{ (m.at|local).strftime('%d %b %H:%M') }}</td><td>{{ 'Drop to safe' if m.kind == 'drop' else 'Float top-up' }}</td><td>{{ m.witness or '' }}</td><td class="num">{{ m.amount_kobo|naira }}</td></tr>{% endfor %}</table>{% endif %}</section></div>
+<section class="panel scroll"><h2>Taken this shift</h2><table><tr><th>Time</th><th>Where</th><th>Reference</th><th>Guest / item</th><th>Method</th><th class="num">Amount</th></tr>
+{% for x in sm.rows|reverse %}<tr><td class="nw">{{ (x.at|local).strftime('%d %b %H:%M') }}</td><td>{{ x.source }}</td><td>{% if x.link %}<a href="{{ x.link }}">{{ x.ref }}</a>{% else %}{{ x.ref }}{% endif %}</td><td>{{ x.who }}</td><td class="cap">{{ x.method.replace('_',' ') }}</td><td class="num">{{ x.amount|naira }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">Nothing taken yet.</td></tr>{% endfor %}</table></section>
+<script>
+const f=document.getElementById('countform');function upd(){let t=0;f.querySelectorAll('input[data-d]').forEach(i=>{const v=(parseInt(i.value)||0)*i.dataset.d;t+=v;document.getElementById('v'+i.dataset.d).textContent=v?'₦'+v.toLocaleString():'';});
+t+=parseFloat((document.getElementById('coins').value||'0').replace(/,/g,''))||0;document.getElementById('total').textContent='₦'+t.toLocaleString(undefined,{minimumFractionDigits:2});}f.addEventListener('input',upd);
+</script>
+{% endif %}
+{% if to_settle %}<section class="panel"><h2>Guests leaving today with a bill to settle</h2><table><tr><th>Booking</th><th>Guest</th><th>Room</th><th class="num">To pay</th></tr>
+{% for r in to_settle %}<tr><td><a href="/reservations/{{ r.id }}">{{ r.code }}</a></td><td>{{ r.guest.full_name }}</td><td>{{ r.room.number if r.room else '' }}</td><td class="num">{{ r.balance_kobo|naira }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% if recent %}<section class="panel"><h2>My recent shifts</h2><table><tr><th>Shift</th><th>Date</th><th>Station</th><th>Status</th><th class="num">Over / short</th></tr>
+{% for x in recent %}<tr><td><a href="/cashier/shifts/{{ x.id }}">{{ x.number }}</a></td><td>{{ x.business_date.strftime('%d %b') }}</td><td>{{ stations[x.station] }}</td><td><span class="tag {{ 'confirmed' if x.status == 'verified' else 'tentative' if x.status == 'closed' else 'checked_in' }}">{{ x.status }}</span></td><td class="num">{{ (x.variance|naira) if x.variance is not none else '' }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% endblock %}
