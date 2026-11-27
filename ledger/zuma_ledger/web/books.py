@@ -276,7 +276,7 @@ def period(request: Request, year: int, month: int, db=Depends(db_session), user
         raise HTTPException(404)
     p = L.period(db, date(year, month, 1))
     db.commit()
-    return render(request, "period.html", user, p=p, items=C.checklist(db, year, month, today(request)),
+    return render(request, "period.html", user, p=p, checks=C.checklist(db, year, month, today(request)),
                   manual=C.MANUAL, ticks=C.manual_ticks(p), fin=user.role in FIN, ctl=user.role in CONTROLLER)
 
 

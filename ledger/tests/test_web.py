@@ -84,6 +84,7 @@ def test_finance_walkthrough_every_page_renders(app):
         r = acc.get(path)
         assert r.status_code == 200, (path, r.status_code, r.text[:300])
     assert "200,000.00" in acc.get(f"/customers/{cust.id}").text
+    assert "Every bank account reconciled to the month end" in acc.get("/periods/2026/11").text
     csv = acc.get(f"/reports/tb?to={D}&csv=1")
     assert csv.headers["content-type"].startswith("text/csv") and "1600" in csv.text
     # GM approves the payment from the dashboard; Finance pays it.
