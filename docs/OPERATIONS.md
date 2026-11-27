@@ -5,6 +5,24 @@ This guide installs the PMS, Zuma Ledger and their backups on one on-site server
 PostgreSQL 16 in the development environment; the Windows service script has not yet been run on the
 resort's server, so check each step's result as you go.
 
+## Quick install on Ubuntu 24.04 (Proxmox VM)
+
+On a fresh Ubuntu Server 24.04 LTS VM (4 vCPU type host, 16 GB RAM without ballooning, 500 GB VirtIO SCSI disk
+with IO thread, discard and SSD emulation, VirtIO NIC on the management VLAN, QEMU guest agent on, start at boot):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Striver25/smart-hotel/main/deploy/ubuntu/install.sh -o install.sh
+```
+```bash
+sudo BACKUP_OFFSITE_DIR=/mnt/nas/zuma bash install.sh
+```
+
+It does steps 2 to 7 below in one go (PostgreSQL, databases with random passwords, settings, tables and room
+list, first logins in `/root/zuma-first-logins.txt`, services, HTTPS, firewall, nightly backup), then checks
+both systems, takes the first backup and proves it restores. Safe to run again. Mount the NAS share at
+`/mnt/nas/zuma` first (e.g. in `/etc/fstab`). Updates: `sudo bash /opt/zuma/smart-hotel/deploy/ubuntu/update.sh`.
+Logs: `journalctl -u zuma-pms -u zuma-ledger`. The rest of this guide describes the Windows set-up.
+
 ## 1. The server
 
 | Item | Recommendation |
