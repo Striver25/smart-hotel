@@ -66,6 +66,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health", include_in_schema=False)
     def health():
+        """For monitoring: 200 when the database answers, 503 when it does not."""
+        from fastapi.responses import JSONResponse
+        from sqlalchemy import text
+        try:
+            with app.state.engine.connect() as c:
+                c.execute(text("select 1"))
+        except Exception:                                         # any database failure means unhealthy
+            return JSONResponse({"status": "database unavailable"}, status_code=503)
         return {"status": "ok"}
 
     return app

@@ -1,0 +1,15 @@
+[Unit]
+Description=Zuma Rock ledger
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=zuma
+WorkingDirectory=/opt/zuma/smart-hotel/ledger
+ExecStartPre=/opt/zuma/venv/bin/python -m zuma_ledger.migrate
+ExecStart=/opt/zuma/venv/bin/uvicorn zuma_ledger.main:create_app --factory --host 127.0.0.1 --port 8100 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

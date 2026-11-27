@@ -10,3 +10,4 @@ __pycache__/
 !*.env.example
 zuma-hms.zip
 zuma-hms.bundle
+backups/

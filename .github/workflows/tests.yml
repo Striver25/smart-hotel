@@ -3,11 +3,30 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: pip install -r zuma-connect/requirements.txt -r pms/requirements.txt -r ledger/requirements.txt
-      - run: cd zuma-connect && python -m pytest -q
-      - run: cd pms && python -m pytest -q
-      - run: cd ledger && python -m pytest -q
+      - run: sudo apt-get install -y postgresql-client
+      - name: Tests on SQLite
+        run: |
+          (cd zuma-connect && python -m pytest -q)
+          (cd pms && python -m pytest -q)
+          (cd ledger && python -m pytest -q)
+          python -m pytest -q ops/tests
+      - name: Tests on PostgreSQL
+        env:
+          TEST_PG: postgresql+psycopg://postgres@127.0.0.1:5432
+        run: |
+          (cd pms && python -m pytest -q)
+          (cd ledger && python -m pytest -q)
+          python -m pytest -q ops/tests

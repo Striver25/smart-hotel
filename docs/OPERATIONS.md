@@ -1,0 +1,186 @@
+# Running the Zuma Rock systems in production
+
+This guide installs the PMS, Zuma Ledger and their backups on one on-site server. It is written for Windows
+(the resort's existing skills); Linux equivalents are in `deploy/linux`. Every command below was rehearsed on
+PostgreSQL 16 in the development environment; the Windows service script has not yet been run on the
+resort's server, so check each step's result as you go.
+
+## 1. The server
+
+| Item | Recommendation |
+| --- | --- |
+| Machine | 4 CPU cores, 16 GB RAM, 500 GB SSD; a small tower server or business desktop is enough for 129 rooms |
+| System | Windows Server 2022 or Windows 11 Pro (or Ubuntu 24.04 LTS) |
+| Power | UPS that keeps it running 20+ minutes; on the generator circuit |
+| Network | Fixed IP on the management network, e.g. 10.10.0.5; not reachable from guest Wi-Fi |
+| Disk encryption | BitLocker on (guest ID numbers and financial data live here) |
+| Second copy | A second disk, a NAS share or a cloud-synced folder for off-site backups |
+
+## 2. Install the software
+
+1. **Python 3.13** from python.org (tick "Add python.exe to PATH").
+2. **Git for Windows**.
+3. **PostgreSQL 16** (EDB installer). Keep port 5432. It listens on this machine only, which is what we want.
+4. **Caddy** (caddyserver.com, Windows amd64): put `caddy.exe` in `C:\ZUMA\tools`.
+5. **NSSM** (nssm.cc): put `nssm.exe` in `C:\ZUMA\tools`.
+
+## 3. Create the databases
+
+Open **SQL Shell (psql)** as the `postgres` user and run, with your own passwords:
+
+```sql
+CREATE USER zuma_pms WITH PASSWORD 'long-password-1';
+CREATE USER zuma_ledger WITH PASSWORD 'long-password-2';
+CREATE DATABASE zuma_pms OWNER zuma_pms;
+CREATE DATABASE zuma_ledger OWNER zuma_ledger;
+```
+
+The ledger has its own database and user: the PMS user cannot read or change the books.
+
+## 4. Get the code
+
+```bash
+cd C:\ZUMA
+```
+```bash
+git clone https://github.com/Striver25/smart-hotel.git
+```
+```bash
+cd smart-hotel
+```
+```bash
+py -3.13 -m venv .venv
+```
+```bash
+.\.venv\Scripts\python.exe -m pip install -r pms\requirements.txt -r zuma-connect\requirements.txt -r ledger\requirements.txt
+```
+
+## 5. Settings
+
+1. Copy `deploy\pms.env.example` to `pms\.env` and `deploy\ledger.env.example` to `ledger\.env`.
+2. Fill in the database passwords from step 3.
+3. Make each `CHANGE-ME` secret a long random value. Generate one per setting:
+   ```bash
+   .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+4. `PMS_LEDGER_API_KEY` must equal `LEDGER_HMS_API_KEY`, and `PMS_LEDGER_SECRET` must equal `LEDGER_HMS_SECRET`.
+5. The servers refuse to start without `PMS_SECRET_KEY` / `LEDGER_SECRET_KEY`.
+
+`.env` files hold passwords: never email them or commit them (git ignores them).
+
+Create the tables and the first accounts (run from the folder that holds the `.env`):
+
+```bash
+cd C:\ZUMA\smart-hotel\pms
+```
+```bash
+..\.venv\Scripts\python.exe -m app.seed --admin-user itadmin --admin-password "at-least-10-characters"
+```
+```bash
+cd C:\ZUMA\smart-hotel\ledger
+```
+```bash
+..\.venv\Scripts\python.exe -m zuma_ledger.seed --admin-user fc --admin-password "at-least-10-characters"
+```
+
+## 6. Run as services, with HTTPS
+
+1. In PowerShell **as Administrator**:
+   ```bash
+   powershell -ExecutionPolicy Bypass -File C:\ZUMA\smart-hotel\deploy\windows\install-services.ps1
+   ```
+   It upgrades both databases, installs `zuma-pms` (port 8000) and `zuma-ledger` (port 8100) as services that
+   start with Windows and restart if they stop, and schedules the nightly backup.
+2. Check: `Get-Service zuma-*` shows both Running, and http://127.0.0.1:8000/health and
+   http://127.0.0.1:8100/health answer `{"status":"ok"}`.
+3. DNS on the MikroTik, so staff PCs find the server by name:
+   ```
+   /ip dns static add name=pms.zumarock.local address=10.10.0.5
+   /ip dns static add name=accounts.zumarock.local address=10.10.0.5
+   ```
+4. HTTPS: copy `deploy\Caddyfile` to `C:\ZUMA\tools`, then install Caddy as a service:
+   ```bash
+   C:\ZUMA\tools\nssm.exe install zuma-https C:\ZUMA\tools\caddy.exe "run --config C:\ZUMA\tools\Caddyfile"
+   ```
+5. Caddy is its own certificate authority for the LAN. Install its root certificate once on every staff PC and
+   tablet: copy `%APPDATA%\Caddy\pki\authorities\local\root.crt` (of the account Caddy runs as) and import it into
+   **Trusted Root Certification Authorities** (double-click it, or push it by Group Policy).
+6. Staff now use https://pms.zumarock.local and https://accounts.zumarock.local. Ports 8000 and 8100 answer only
+   on the server itself.
+
+### Guest app certificate (decision needed)
+
+Guests' phones will not trust Caddy's private certificate and would see a warning. Use a name under the
+resort's public domain (for example `guest.<resort-domain>`) with a real certificate: either Caddy's automatic
+certificate with a DNS-provider plugin, or a purchased certificate for that name. Point the name at the server's
+guest-facing address and set `PMS_GUEST_APP_URL` to it. The Caddyfile serves only `/g/*` and `/static/*` on
+this name, so staff pages and APIs stay unreachable from guest Wi-Fi (firewall rule in `docs/GUEST-APP.md`).
+
+## 7. Backups
+
+The nightly task (02:30) runs `ops/backup.py` from `C:\ZUMA\backup`:
+
+1. Copy `deploy\backup.env.example` to `C:\ZUMA\backup\.env` and fill it in.
+2. Set `BACKUP_OFFSITE_DIR` to a second disk, a NAS share or a cloud-synced folder, not the server's own disk.
+3. Run it once by hand and read the result:
+   ```bash
+   cd C:\ZUMA\backup
+   ```
+   ```bash
+   C:\ZUMA\smart-hotel\.venv\Scripts\python.exe C:\ZUMA\smart-hotel\ops\backup.py
+   ```
+
+What it does: dumps both PostgreSQL databases and copies Zuma Connect's SQLite file, records a SHA-256 for each
+file, copies each to the off-site folder and checks the copy, and deletes backups older than `BACKUP_KEEP_DAYS`.
+Results go to `backup.log`; the exit code is 1 if anything failed.
+
+**Every month**, prove the backups restore:
+```bash
+C:\ZUMA\smart-hotel\.venv\Scripts\python.exe C:\ZUMA\smart-hotel\ops\backup.py --test
+```
+It restores the newest backups into scratch databases, checks the key tables are there and filled, then deletes
+the scratch copies. Record the result.
+
+**Restoring for real** (after a disk failure, for example): stop the services, then
+```bash
+"C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" --clean --if-exists --no-owner --dbname=postgresql://zuma_pms:PASSWORD@127.0.0.1/zuma_pms D:\ZumaBackups\pms-YYYYMMDD-HHMMSS.dump
+```
+and the same for `zuma_ledger`; start the services and check `/health`.
+
+## 8. Upgrading
+
+1. Take a backup now (step 7, by hand).
+2. `git pull` in `C:\ZUMA\smart-hotel`.
+3. `.\.venv\Scripts\python.exe -m pip install -r pms\requirements.txt -r zuma-connect\requirements.txt -r ledger\requirements.txt`
+4. `Restart-Service zuma-pms, zuma-ledger`. Each server applies any database changes (migrations) as it
+   starts. To apply them by hand first: `python -m app.migrate` in `pms` and `python -m zuma_ledger.migrate`
+   in `ledger`; `python -m app.migrate current` shows the database's version.
+5. Check `/health` and sign in.
+
+If an upgrade goes wrong: restore the backup from step 1 and `git checkout` the previous version.
+
+## 9. Security checklist
+
+| Control | Status |
+| --- | --- |
+| Named staff accounts, scrypt-hashed passwords, roles per page | Done |
+| Five wrong passwords lock an account for 15 minutes (PMS and ledger) | Done |
+| CSRF protection on every form; signed session cookies, `Secure` over HTTPS | Done |
+| Security headers: Content-Security-Policy, no framing, nosniff, HSTS behind HTTPS; pages never cached | Done |
+| Server refuses to start without a secret key | Done |
+| Signed messages between PMS, Wi-Fi service and ledger; hashed POS API keys | Done |
+| Audit trail of logins and every booking, payment, journal and setting change | Done |
+| Ledger separate: own database user, own logins; the PMS can only hand it a day | Done |
+| Database structure versioned (migrations); a test fails on an unrecorded change | Done |
+| Nightly backups with off-site copy and a restore test | Done (schedule on the server) |
+| HTTPS for staff with Caddy | Ready (install on the server) |
+| Trusted certificate for the guest app | Decision needed (above) |
+| Firewall: only Caddy's port 443 open to the staff network; guest VLAN reaches only the guest site | To do on the server and MikroTik |
+| Two-step sign-in for the Financial Controller and admins | Not yet built |
+| Independent security test before go-live | Recommended |
+
+## 10. Monitoring
+
+* `/health` on each system answers 200 when its database responds, 503 when it does not.
+* Service logs: `C:\ZUMA\logs\zuma-pms.log` and `zuma-ledger.log` (rotated at 10 MB).
+* Backup log: `C:\ZUMA\backup\backup.log` plus Task Scheduler history. Check it every Monday.

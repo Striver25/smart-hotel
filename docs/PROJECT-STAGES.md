@@ -10,7 +10,7 @@ not mean tested on the resort's real hardware yet (that is stage 7).
 | 3 | Core build | PMS front desk, rooms, Wi-Fi (Zuma Connect), restaurant & bar, golf, spa, events, reports, staff | Done |
 | 4 | Hardware & outlet integration | Thermal printers (ESC/POS), external POS interface API, card-terminal references, cash drawer, gym | **Done in code; hardware test pending** |
 | 5 | Real data & migration | Room mix and rates, menus, fees, venues, gym prices; import from Hotelman | Next |
-| 6 | Hardening | Database migrations (Alembic), PostgreSQL, nightly off-site backup, HTTPS, security review, GitHub CI | Next |
+| 6 | Hardening | Database migrations (Alembic), PostgreSQL, nightly off-site backup, HTTPS, security review, GitHub CI | Built: migrations, PostgreSQL, backups + restore test, HTTPS config, security fixes, CI on PostgreSQL. On the server: install (docs/OPERATIONS.md) |
 | 7 | Lab test with real hardware | Spare MikroTik + one UniFi U6+, one network receipt printer, one cash drawer, one card terminal | Next |
 | 8 | Training & acceptance | Staff training per role using the user guide; acceptance tests signed by department heads | Later |
 | 9 | Pilot | One 22-room block for 10 weeks; go / no-go | Later |
