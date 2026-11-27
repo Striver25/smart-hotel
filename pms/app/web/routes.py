@@ -144,6 +144,45 @@ def rooms(request: Request, db=Depends(db_session), user=Depends(allow(ROOMS))):
     return render(request, "rooms.html", user, blocks=blocks, occupied=occupied)
 
 
+TYPE_ABBR = {"classic": "CL", "deluxe-view": "DV", "deluxe-balcony": "DB", "executive-suite": "ES",
+             "executive-suite-balcony": "EB", "penthouse-1br": "P1", "penthouse-2br": "P2", "penthouse-3br": "P3",
+             "standard": "ST", "junior-suite": "JS"}
+
+
+@router.get("/rooms/map", response_class=HTMLResponse)
+def rooms_map(request: Request, tv: int = 0, db=Depends(db_session), user=Depends(allow(ROOMS | {Role.FINANCE}))):
+    """Every room on one screen: green occupied, yellow available, red out of service, grey not for sale."""
+    t = today(request)
+    blocks = list(db.scalars(select(Block).options(joinedload(Block.rooms).joinedload(Room.room_type))
+                             .order_by(Block.code)).unique())
+    occupied = {r.room_id: r for r in desk(request, db, user).dashboard(t)["in_house"]}
+    counts = {"occupied": 0, "available": 0, "dirty": 0, "out": 0, "not_for_sale": 0}
+    rows = []
+    for b in blocks:
+        tiles = []
+        for room in sorted(b.rooms, key=lambda x: x.number):
+            res = occupied.get(room.id)
+            if res:
+                state = "occupied"
+            elif room.status == RoomStatus.OUT_OF_ORDER:
+                state = "out"
+            elif not (room.sellable and room.room_type.sellable):
+                state = "not_for_sale"
+            else:
+                state = "available"
+            counts[state] += 1
+            dirty = state == "available" and room.status == RoomStatus.DIRTY
+            counts["dirty"] += dirty
+            tiles.append({"room": room, "state": state, "res": res, "dirty": dirty,
+                          "due_out": bool(res and res.departure <= t),
+                          "abbr": TYPE_ABBR.get(room.room_type.code, room.room_type.code[:2].upper())})
+        rows.append({"block": b, "tiles": tiles})
+    sellable = counts["occupied"] + counts["available"]
+    occupancy = round(100 * counts["occupied"] / sellable) if sellable else 0
+    return render(request, "rooms_map.html", user, rows=rows, counts=counts, occupancy=occupancy, tv=bool(tv),
+                  now=datetime.now(request.app.state.settings.timezone))
+
+
 @router.post("/rooms/{room_id}/status", dependencies=[Depends(csrf)])
 def room_status(request: Request, room_id: int, status: str = Form(...), db=Depends(db_session),
                 user=Depends(allow(ROOMS))):

@@ -62,3 +62,29 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .qrbox svg{width:150px;height:150px;display:block;background:#fff;border-radius:8px}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 .bar nav a{padding:6px 6px;font-size:13.5px}.bar strong{font-size:16px}
+/* --- Room map: every room on one screen --- */
+.map-legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.map-legend .lg{padding:6px 12px;border-radius:8px;font-size:14px;border:1px solid var(--line);background:var(--panel)}
+.map-legend .lg b{font-size:18px;margin-right:4px}
+.lg.occupied{border-left:8px solid #1e8a4c}.lg.available{border-left:8px solid #f2c230}.lg.out{border-left:8px solid #c62828}
+.lg.not_for_sale{border-left:8px solid #9aa29e}
+.map{display:flex;flex-direction:column;gap:6px}
+.map-row{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.map-block{width:64px;flex:none;font-weight:700;font-size:13px}
+.map-tiles{display:flex;flex-wrap:wrap;gap:4px}
+.tile{position:relative;width:46px;height:42px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ text-decoration:none;line-height:1.1;font-size:11px}
+.tile b{font-size:14px}
+.tile.occupied{background:#1e8a4c;color:#fff}
+.tile.available{background:#f2c230;color:#1d2321}
+.tile.out{background:#c62828;color:#fff}
+.tile.not_for_sale{background:#9aa29e;color:#1d2321}
+.tile:hover,.tile:focus{outline:3px solid var(--ink);outline-offset:1px}
+.tile .flag{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:8px;font-weight:700;background:var(--ink);color:var(--panel);
+ border-radius:4px;padding:0 3px;line-height:12px}
+.map-key{font-size:12px;margin-top:10px}
+body.tv header{display:none}body.tv main{max-width:none;padding:12px 20px}
+body.tv .tile{width:74px;height:84px;font-size:13px;border-radius:8px}body.tv .tile b{font-size:23px}body.tv .map-block{width:88px;font-size:17px}
+body.tv .map{gap:10px}body.tv .map-tiles{gap:6px}body.tv .map-legend .lg{font-size:17px}body.tv .map-legend .lg b{font-size:24px}
+body.tv .tile .flag{font-size:11px;line-height:15px;top:-8px}
+@media print{.tile{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

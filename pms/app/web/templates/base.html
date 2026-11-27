@@ -1,11 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Front desk{% endblock %} · Zuma Rock PMS</title><link rel="stylesheet" href="/static/app.css"></head><body>
+<title>{% block title %}Front desk{% endblock %} · Zuma Rock PMS</title><link rel="stylesheet" href="/static/app.css">{% block head %}{% endblock %}</head><body class="{% block bodyclass %}{% endblock %}">
 {% if user %}<header><div class="bar"><strong>Zuma Rock PMS</strong>
 <nav>{% set p = request.url.path %}{% set myrole = user.role.value %}
 {% set items = [
   ('/', 'Today', ['admin','manager','front_desk','finance']),
   ('/reservations', 'Bookings', ['admin','manager','front_desk','finance']),
   ('/reservations/new', '+ Booking', ['admin','manager','front_desk']),
+  ('/rooms/map', 'Room map', ['admin','manager','front_desk','housekeeping','finance']),
   ('/rooms', 'Rooms', ['admin','manager','front_desk','housekeeping']),
   ('/requests', 'Requests', ['admin','manager','front_desk','housekeeping']),
   ('/pos', 'F&B', ['admin','manager','front_desk','outlet']),
@@ -17,7 +18,7 @@
   ('/reports', 'Reports', ['admin','manager','finance']),
   ('/staff', 'Staff', ['admin','manager']),
   ('/printers', 'Devices', ['admin','manager']) ] %}
-{% for href, label, roles in items if myrole in roles %}<a href="{{ href }}" class="{{ 'on' if (p == href) or (href not in ('/', '/reservations') and p.startswith(href) and p != '/reservations/new') or (href == '/reservations' and p.startswith('/reservations/') and p != '/reservations/new') }}">{{ label }}</a>{% endfor %}</nav>
+{% for href, label, roles in items if myrole in roles %}<a href="{{ href }}" class="{{ 'on' if (p == href) or (href not in ('/', '/reservations', '/rooms') and p.startswith(href) and p != '/reservations/new') or (href == '/rooms' and p.startswith('/rooms') and not p.startswith('/rooms/map')) or (href == '/reservations' and p.startswith('/reservations/') and p != '/reservations/new') }}">{{ label }}</a>{% endfor %}</nav>
 <div class="me"><a href="/account" style="color:inherit">{{ user.full_name }}</a><span class="role"> · {{ user.role.value.replace('_',' ') }}</span>
 <form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Sign out</button></form></div>
 </div></header>{% endif %}

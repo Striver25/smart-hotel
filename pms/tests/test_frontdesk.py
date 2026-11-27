@@ -197,3 +197,25 @@ def test_due_at_checkout_includes_unposted_nights(fd, db):
     fd.record_payment(r, fd.due_at_checkout(r, TODAY), "card")
     fd.check_out(r, TODAY)
     assert r.status == ResStatus.CHECKED_OUT and r.balance_kobo == 0
+
+
+def test_room_map_colours_every_room(app, fd, db):
+    from fastapi.testclient import TestClient
+    from tests.conftest import login
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    day = datetime.now(ZoneInfo("Africa/Lagos")).date()
+    r = book(fd, db, arrival=day, nights=1)
+    room = fd.assignable_rooms(r)[0]
+    fd.check_in(r, room.id, day, "NIN", "12345678901")
+    broken = db.scalar(select(Room).where(Room.number == "B8-121"))
+    fd.set_room_status(broken, RoomStatus.OUT_OF_ORDER)
+    c = TestClient(app)
+    login(c, "desk", "desk-password-1")
+    page = c.get("/rooms/map").text
+    assert page.count('class="tile ') == 129
+    assert page.count('class="tile occupied"') == 1 and page.count('class="tile out"') == 1
+    assert page.count('class="tile not_for_sale"') == 11                  # 8 Standard, 2 Junior Suite, B6 3-bed
+    assert page.count('class="tile available"') == 129 - 1 - 1 - 11
+    assert f'href="/reservations/{r.id}"' in page and "Bello" in page
+    assert '<body class="tv">' in c.get("/rooms/map?tv=1").text

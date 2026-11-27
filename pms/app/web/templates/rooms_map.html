@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Room map{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="{{ 60 if tv else 120 }}">{% endblock %}
+{% block bodyclass %}{{ 'tv' if tv }}{% endblock %}
+{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:10px">
+<h1 style="margin:0">Room map <span class="muted" style="font-size:14px;font-weight:400">· {{ now.strftime('%a %d %b, %H:%M') }} · updates every {{ 1 if tv else 2 }} min</span></h1>
+<div class="actions no-print">{% if tv %}<a class="btn ghost" href="/rooms/map">Leave TV mode</a>{% else %}<a class="btn ghost" href="/rooms/map?tv=1">TV mode</a>{% endif %}</div></div>
+<div class="map-legend">
+<span class="lg occupied"><b>{{ counts.occupied }}</b> Occupied</span>
+<span class="lg available"><b>{{ counts.available }}</b> Available{% if counts.dirty %} <small>({{ counts.dirty }} to clean)</small>{% endif %}</span>
+<span class="lg out"><b>{{ counts.out }}</b> Out of service</span>
+{% if counts.not_for_sale %}<span class="lg not_for_sale"><b>{{ counts.not_for_sale }}</b> Not for sale</span>{% endif %}
+<span class="lg occ-pct"><b>{{ occupancy }}%</b> Occupancy</span></div>
+<div class="map">{% for row in rows %}<div class="map-row"><div class="map-block">{{ row.block.name }}</div><div class="map-tiles">
+{% for x in row.tiles %}{% set r = x.room %}{% set label = r.number ~ ' · ' ~ r.room_type.name ~ ' · ' ~ (('Occupied: ' ~ x.res.guest.full_name ~ ', out ' ~ x.res.departure.strftime('%d %b')) if x.res else ('Out of service' if x.state == 'out' else ('Not for sale' if x.state == 'not_for_sale' else ('Available, needs cleaning' if x.dirty else 'Available')))) %}
+<a class="tile {{ x.state }}" href="{{ '/reservations/' ~ x.res.id if x.res else '/rooms' }}" title="{{ label }}" aria-label="{{ label }}">
+<b>{{ r.number.split('-')[-1] }}</b><span>{{ x.abbr }}</span>{% if x.due_out %}<i class="flag" title="Due out today">OUT</i>{% elif x.dirty %}<i class="flag" title="Needs cleaning">●</i>{% endif %}</a>{% endfor %}
+</div></div>{% endfor %}</div>
+<p class="muted map-key">CL Classic · DV Deluxe View · DB Deluxe Balcony · ES Executive Suite · EB Exec. Suite Balcony · JS Junior Suite · P1/P2/P3 Penthouse bedrooms · ST Standard.
+OUT = due to check out today; ● = available but not yet cleaned. Click a room to open it.</p>
+{% endblock %}
