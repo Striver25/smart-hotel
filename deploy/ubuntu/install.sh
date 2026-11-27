@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+# Zuma Rock: install the PMS, Zuma Ledger, HTTPS and nightly backups on a fresh Ubuntu Server 24.04 LTS.
+#
+#   curl -fsSL https://raw.githubusercontent.com/Striver25/smart-hotel/main/deploy/ubuntu/install.sh -o install.sh
+#   sudo bash install.sh
+#
+# Safe to run again: it keeps existing passwords, settings and data, and only fills in what is missing.
+# Optional settings (put before the command, e.g.  sudo BACKUP_OFFSITE_DIR=/mnt/nas/zuma bash install.sh):
+#   PMS_HOST, LEDGER_HOST, GUEST_HOST   names staff and guests use   (pms/accounts/guest.zumarock.local)
+#   BACKUP_OFFSITE_DIR                  second copy of backups: a mounted NAS share or disk (strongly recommended)
+#   SKIP_FIREWALL=1                     do not change the firewall (ufw)
+set -euo pipefail
+shopt -s inherit_errexit          # a failure inside $(...) stops the script too
+
+ZUMA_HOME="${ZUMA_HOME:-/opt/zuma}"
+REPO_URL="${REPO_URL:-https://github.com/Striver25/smart-hotel.git}"
+BRANCH="${BRANCH:-main}"
+PMS_HOST="${PMS_HOST:-pms.zumarock.local}"
+LEDGER_HOST="${LEDGER_HOST:-accounts.zumarock.local}"
+GUEST_HOST="${GUEST_HOST:-guest.zumarock.local}"
+BACKUP_OFFSITE_DIR="${BACKUP_OFFSITE_DIR:-}"
+DB_PORT="${DB_PORT:-5432}"
+# For testing this script outside a real server only:
+SKIP_APT="${SKIP_APT:-0}"; SKIP_SYSTEMD="${SKIP_SYSTEMD:-0}"; SKIP_FIREWALL="${SKIP_FIREWALL:-0}"
+PG_ADMIN_ARGS="${PG_ADMIN_ARGS:-}"
+
+CODE="$ZUMA_HOME/smart-hotel"; VENV="$ZUMA_HOME/venv"; PY="$VENV/bin/python"
+LOGINS=/root/zuma-first-logins.txt
+
+say()  { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33mNOTE: %s\033[0m\n' "$*"; }
+die()  { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+secret() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "${1:-48}"; }
+as_zuma() { runuser -u zuma -- "$@"; }
+psql_admin() { runuser -u postgres -- psql $PG_ADMIN_ARGS -v ON_ERROR_STOP=1 -tA "$@"; }
+envget() { [ -f "$1" ] && grep -E "^$2=" "$1" | head -1 | cut -d= -f2- || true; }
+
+[ "$(id -u)" = 0 ] || die "Run with sudo: sudo bash install.sh"
+grep -q 'VERSION_ID="24.04"' /etc/os-release || warn "This script is written for Ubuntu 24.04 LTS; continuing anyway"
+
+# 1. Packages ------------------------------------------------------------------------------------------
+if [ "$SKIP_APT" != 1 ]; then
+  say "1/9 Installing PostgreSQL 16, Python, Caddy and the Proxmox guest agent"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -q
+  apt-get install -y -q postgresql python3-venv python3-dev git curl openssl caddy qemu-guest-agent ufw
+  systemctl enable --now postgresql qemu-guest-agent >/dev/null 2>&1 || true
+fi
+
+# 2. Service account and folders --------------------------------------------------------------------------
+say "2/9 Creating the zuma service account and folders under $ZUMA_HOME"
+id zuma >/dev/null 2>&1 || useradd --system --home-dir "$ZUMA_HOME" --shell /usr/sbin/nologin zuma
+install -d -o zuma -g zuma -m 750 "$ZUMA_HOME" "$ZUMA_HOME/backup" "$ZUMA_HOME/backups"
+[ -n "$BACKUP_OFFSITE_DIR" ] && install -d -o zuma -g zuma "$BACKUP_OFFSITE_DIR"
+
+# 3. Code ---------------------------------------------------------------------------------------------------
+say "3/9 Getting the code from $REPO_URL ($BRANCH)"
+if [ -d "$CODE/.git" ]; then
+  as_zuma git -C "$CODE" pull --ff-only
+else
+  as_zuma git clone --branch "$BRANCH" "$REPO_URL" "$CODE"
+fi
+
+# 4. Python packages -------------------------------------------------------------------------------------------
+say "4/9 Installing Python packages"
+[ -x "$PY" ] || as_zuma python3 -m venv "$VENV"
+as_zuma "$PY" -m pip install -q --upgrade pip
+as_zuma "$PY" -m pip install -q -r "$CODE/pms/requirements.txt" -r "$CODE/ledger/requirements.txt" -r "$CODE/zuma-connect/requirements.txt"
+
+# 5. Databases and settings ---------------------------------------------------------------------------------------
+say "5/9 Databases and settings"
+if ! psql_admin -c "SELECT 1" >/dev/null 2>&1; then
+  systemctl start postgresql 2>/dev/null || pg_ctlcluster 16 main start 2>/dev/null || true
+  for i in $(seq 20); do psql_admin -c "SELECT 1" >/dev/null 2>&1 && break; sleep 1; done
+fi
+psql_admin -c "SELECT 1" >/dev/null || die "PostgreSQL is not answering: check  sudo systemctl status postgresql"
+db_password() {  # $1 role, $2 existing password (may be empty), $3 "nodb" = no database -> prints the password
+  local role=$1 pw=${2:-} has_role has_db
+  [ -n "$pw" ] || pw=$(secret 32)
+  has_role=$(psql_admin -c "SELECT count(*) FROM pg_roles WHERE rolname='$role'")
+  if [ "$has_role" = 1 ]; then
+    psql_admin -c "ALTER ROLE $role WITH LOGIN PASSWORD '$pw'" >/dev/null
+  else
+    psql_admin -c "CREATE ROLE $role WITH LOGIN PASSWORD '$pw'" >/dev/null
+  fi
+  if [ "${3:-}" != nodb ]; then
+    has_db=$(psql_admin -c "SELECT count(*) FROM pg_database WHERE datname='$role'")
+    [ "$has_db" = 1 ] || psql_admin -c "CREATE DATABASE $role OWNER $role" >/dev/null
+  fi
+  echo "$pw"
+}
+PMS_ENV="$CODE/pms/.env"; LEDGER_ENV="$CODE/ledger/.env"; BACKUP_ENV="$ZUMA_HOME/backup/.env"
+url_pw() { envget "$1" "$2" | sed -n 's#.*://[^:]*:\([^@]*\)@.*#\1#p'; }
+PMS_DB_PW=$(db_password zuma_pms "$(url_pw "$PMS_ENV" PMS_DATABASE_URL)")
+LEDGER_DB_PW=$(db_password zuma_ledger "$(url_pw "$LEDGER_ENV" LEDGER_DATABASE_URL)")
+PMS_URL="postgresql+psycopg://zuma_pms:$PMS_DB_PW@127.0.0.1:$DB_PORT/zuma_pms"
+LEDGER_URL="postgresql+psycopg://zuma_ledger:$LEDGER_DB_PW@127.0.0.1:$DB_PORT/zuma_ledger"
+RESTORE_PW=$(db_password zuma_restore "$(url_pw "$BACKUP_ENV" RESTORE_TEST_URL)" nodb)
+psql_admin -c "ALTER ROLE zuma_restore CREATEDB" >/dev/null       # only for the monthly restore test
+RESTORE_URL="postgresql://zuma_restore:$RESTORE_PW@127.0.0.1:$DB_PORT"
+HMS_KEY=$(envget "$LEDGER_ENV" LEDGER_HMS_API_KEY); HMS_KEY=${HMS_KEY:-$(secret 32)}
+HMS_SECRET=$(envget "$LEDGER_ENV" LEDGER_HMS_SECRET); HMS_SECRET=${HMS_SECRET:-$(secret 48)}
+
+write_env() {  # $1 file; the rest are KEY=VALUE lines. Existing values win, so manual changes survive.
+  local file=$1; shift
+  touch "$file"
+  for kv in "$@"; do
+    local key=${kv%%=*}
+    grep -qE "^$key=" "$file" || echo "$kv" >> "$file"
+  done
+  chown zuma:zuma "$file"; chmod 600 "$file"
+}
+sed -i "s#^PMS_DATABASE_URL=.*#PMS_DATABASE_URL=$PMS_URL#" "$PMS_ENV" 2>/dev/null || true
+sed -i "s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#" "$LEDGER_ENV" 2>/dev/null || true
+write_env "$PMS_ENV" "PMS_DATABASE_URL=$PMS_URL" "PMS_SECRET_KEY=$(secret)" "PMS_SECURE_COOKIES=1" "PMS_TZ=Africa/Lagos" \
+  "PMS_CASHIER_SHIFTS=1" "PMS_GUEST_APP_URL=https://$GUEST_HOST" "PMS_WIFI_SSID=ROYAL-GUEST" \
+  "PMS_WIFI_URL=" "PMS_LEDGER_URL=http://127.0.0.1:8100" "PMS_LEDGER_API_KEY=$HMS_KEY" "PMS_LEDGER_SECRET=$HMS_SECRET"
+write_env "$LEDGER_ENV" "LEDGER_DATABASE_URL=$LEDGER_URL" "LEDGER_SECRET_KEY=$(secret)" "LEDGER_SECURE_COOKIES=1" \
+  "LEDGER_TZ=Africa/Lagos" "LEDGER_HMS_API_KEY=$HMS_KEY" "LEDGER_HMS_SECRET=$HMS_SECRET"
+sed -i "s#^PMS_DATABASE_URL=.*#PMS_DATABASE_URL=$PMS_URL#; s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#; s#^RESTORE_TEST_URL=.*#RESTORE_TEST_URL=$RESTORE_URL#" "$BACKUP_ENV" 2>/dev/null || true
+write_env "$BACKUP_ENV" "PMS_DATABASE_URL=$PMS_URL" "LEDGER_DATABASE_URL=$LEDGER_URL" "BACKUP_DIR=$ZUMA_HOME/backups" \
+  "BACKUP_KEEP_DAYS=30" "BACKUP_OFFSITE_DIR=$BACKUP_OFFSITE_DIR" "RESTORE_TEST_URL=$RESTORE_URL"
+
+# 6. Tables, rooms and first accounts ------------------------------------------------------------------------------
+say "6/9 Creating tables, loading the room list and the first accounts"
+(cd "$CODE/pms" && as_zuma "$PY" -m app.migrate)
+(cd "$CODE/ledger" && as_zuma "$PY" -m zuma_ledger.migrate)
+if [ ! -f "$ZUMA_HOME/.first-accounts-made" ]; then
+  PMS_ADMIN_PW=$(secret 16); FC_PW=$(secret 16)
+  (cd "$CODE/pms" && as_zuma "$PY" -m app.seed --admin-user itadmin --admin-password "$PMS_ADMIN_PW")
+  (cd "$CODE/ledger" && as_zuma "$PY" -m zuma_ledger.seed --admin-user fc --admin-password "$FC_PW")
+  umask 077
+  cat > "$LOGINS" <<EOF
+Zuma Rock first logins (created $(date '+%d %b %Y %H:%M')). Change both passwords at first sign-in, then delete this file.
+PMS          https://$PMS_HOST       user: itadmin   password: $PMS_ADMIN_PW
+Zuma Ledger  https://$LEDGER_HOST   user: fc        password: $FC_PW
+EOF
+  touch "$ZUMA_HOME/.first-accounts-made"
+else
+  (cd "$CODE/pms" && as_zuma "$PY" -m app.seed >/dev/null)
+  (cd "$CODE/ledger" && as_zuma "$PY" -m zuma_ledger.seed >/dev/null)
+fi
+
+# 7. Services ----------------------------------------------------------------------------------------------------
+say "7/9 Installing the services"
+if [ "$SKIP_SYSTEMD" != 1 ]; then
+  for unit in zuma-pms.service zuma-ledger.service zuma-backup.service zuma-backup.timer; do
+    sed "s#/opt/zuma#$ZUMA_HOME#g" "$CODE/deploy/linux/$unit" > "/etc/systemd/system/$unit"
+  done
+  systemctl daemon-reload
+  systemctl enable zuma-pms zuma-ledger zuma-backup.timer >/dev/null
+  systemctl restart zuma-pms zuma-ledger
+  systemctl start zuma-backup.timer
+else
+  warn "SKIP_SYSTEMD=1: starting the servers directly (testing only)"
+  (cd "$CODE/pms" && nohup runuser -u zuma -- "$VENV/bin/uvicorn" app.main:create_app --factory --host 127.0.0.1 --port 8000 >"$ZUMA_HOME/pms.log" 2>&1 &)
+  (cd "$CODE/ledger" && nohup runuser -u zuma -- "$VENV/bin/uvicorn" zuma_ledger.main:create_app --factory --host 127.0.0.1 --port 8100 >"$ZUMA_HOME/ledger.log" 2>&1 &)
+fi
+
+# 8. HTTPS and firewall -------------------------------------------------------------------------------------------
+say "8/9 HTTPS (Caddy) and firewall"
+CADDYFILE=/etc/caddy/Caddyfile
+[ "$SKIP_SYSTEMD" = 1 ] && CADDYFILE="$ZUMA_HOME/Caddyfile"
+sed "s#pms.zumarock.local#$PMS_HOST#; s#accounts.zumarock.local#$LEDGER_HOST#; s#guest.zumarock.local#$GUEST_HOST#" \
+  "$CODE/deploy/Caddyfile" > "$CADDYFILE"
+if command -v caddy >/dev/null; then
+  caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1 || die "Caddyfile is not valid: caddy validate --config $CADDYFILE"
+  if [ "$SKIP_SYSTEMD" != 1 ]; then
+    systemctl enable caddy >/dev/null; systemctl restart caddy
+    for i in $(seq 20); do [ -f /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt ] && break; sleep 1; done
+    cp /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt "$ZUMA_HOME/zuma-staff-root.crt" 2>/dev/null \
+      || warn "Caddy's root certificate is not there yet; run this script again in a minute"
+  fi
+fi
+if [ "$SKIP_FIREWALL" != 1 ] && command -v ufw >/dev/null; then
+  ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+  ufw default deny incoming >/dev/null; ufw --force enable >/dev/null
+fi
+
+# 9. Check, back up, prove the backup restores ---------------------------------------------------------------------
+say "9/9 Checking the servers, taking the first backup and testing that it restores"
+ok=1
+for port in 8000 8100; do
+  for i in $(seq 30); do curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1 && break; sleep 1; done
+  if curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1; then echo "  port $port: healthy"; else echo "  port $port: NOT answering"; ok=0; fi
+done
+(cd "$ZUMA_HOME/backup" && as_zuma "$PY" "$CODE/ops/backup.py" && as_zuma "$PY" "$CODE/ops/backup.py" --test) || ok=0
+
+IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+cat <<EOF
+
+========================================================================================================
+ Zuma Rock is installed on this server ($IP)
+   PMS            https://$PMS_HOST
+   Zuma Ledger    https://$LEDGER_HOST
+   First logins   $LOGINS   (read it with: sudo cat $LOGINS)
+ Still to do:
+   1. DNS on the MikroTik (management network):
+        /ip dns static add name=$PMS_HOST address=$IP
+        /ip dns static add name=$LEDGER_HOST address=$IP
+   2. Install $ZUMA_HOME/zuma-staff-root.crt on every staff PC and tablet
+      (Windows: double-click > Install Certificate > Local Machine > Trusted Root Certification Authorities)
+   3. $( [ -n "$BACKUP_OFFSITE_DIR" ] && echo "Off-site backups go to $BACKUP_OFFSITE_DIR" || echo "Set an off-site backup folder: sudo BACKUP_OFFSITE_DIR=/mnt/nas/zuma bash install.sh" )
+   4. Turn on Proxmox backups of this VM (snapshot mode, nightly)
+ Updates later:  sudo bash $CODE/deploy/ubuntu/update.sh
+========================================================================================================
+EOF
+[ "$ok" = 1 ] || die "Something did not pass; read the messages above (logs: journalctl -u zuma-pms -u zuma-ledger)"

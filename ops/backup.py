@@ -9,6 +9,9 @@ Settings (environment variables or a .env file in the folder you run it from):
     BACKUP_DIR                              where backups go            (default: backups)
     BACKUP_OFFSITE_DIR                      second copy: another disk, a network share or a cloud-synced folder
     BACKUP_KEEP_DAYS                        how long to keep backups    (default: 30)
+    RESTORE_TEST_URL                        PostgreSQL server address of an account allowed to create databases,
+                                            used only for --test, e.g. postgresql://zuma_restore:PASSWORD@127.0.0.1:5432
+                                            (default: the database's own account)
     PG_BIN                                  folder with pg_dump/pg_restore if not on PATH,
                                             e.g. C:\\Program Files\\PostgreSQL\\16\\bin
 Exit code 0 = all good; 1 = something failed (Task Scheduler and cron can alert on it).
@@ -196,7 +199,8 @@ def restore_test() -> bool:
             if f.suffix == ".dump":
                 import psycopg
                 scratch = f"restore_test_{name.replace('-', '_')}_{datetime.now():%Y%m%d%H%M%S}"
-                base = libpq(url).rsplit("/", 1)[0]
+                admin = os.getenv("RESTORE_TEST_URL", "")
+                base = libpq(admin).rstrip("/") if admin else libpq(url).rsplit("/", 1)[0]
                 with psycopg.connect(base + "/postgres", autocommit=True) as c:
                     c.execute(f'CREATE DATABASE "{scratch}"')
                 try:
