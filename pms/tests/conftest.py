@@ -45,7 +45,8 @@ def wifi(tmp_path, router):
 
 @pytest.fixture
 def app(tmp_path, wifi):
-    s = Settings(database_url=f"sqlite:///{tmp_path / 'pms.db'}", secret_key="test", secure_cookies=False,
+    from tests.dburl import fresh_url
+    s = Settings(database_url=fresh_url(tmp_path, "pms"), secret_key="test", secure_cookies=False,
                  wifi_url="http://zc")
     application = create_app(s, wifi=wifi)
     with application.state.Session() as db:

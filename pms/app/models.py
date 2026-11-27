@@ -4,7 +4,7 @@ from __future__ import annotations
 import enum
 from datetime import date, datetime, timezone
 
-from sqlalchemy import (Boolean, Date, DateTime, Enum, ForeignKey, Integer, LargeBinary, String, Text, Time,
+from sqlalchemy import (BigInteger, Boolean, Date, DateTime, Enum, ForeignKey, Integer, LargeBinary, String, Text, Time,
                         UniqueConstraint)
 from datetime import time
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -55,9 +55,9 @@ class Block(Base):
 class RoomType(Base):
     __tablename__ = "room_types"
     id: Mapped[int] = mapped_column(primary_key=True)
-    code: Mapped[str] = mapped_column(String(20), unique=True)         # standard, deluxe, suite, chalet
+    code: Mapped[str] = mapped_column(String(40), unique=True)         # classic, executive-suite-balcony ...
     name: Mapped[str] = mapped_column(String(60))
-    base_rate_kobo: Mapped[int] = mapped_column(Integer)
+    base_rate_kobo: Mapped[int] = mapped_column(BigInteger)
     max_guests: Mapped[int] = mapped_column(Integer, default=2)
     bedrooms: Mapped[int] = mapped_column(Integer, default=1)
     sellable: Mapped[bool] = mapped_column(default=True)                # False: never offered at booking (e.g. Standard)
@@ -104,7 +104,7 @@ class Reservation(Base):
     departure: Mapped[date] = mapped_column(Date)
     adults: Mapped[int] = mapped_column(Integer, default=1)
     children: Mapped[int] = mapped_column(Integer, default=0)
-    rate_kobo: Mapped[int] = mapped_column(Integer)                     # per night
+    rate_kobo: Mapped[int] = mapped_column(BigInteger)                     # per night
     event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id"))  # conference room block
     status: Mapped[ResStatus] = mapped_column(Enum(ResStatus), default=ResStatus.TENTATIVE)
     source: Mapped[str] = mapped_column(String(30), default="direct")   # direct, phone, whatsapp, walk-in, ota, corporate
@@ -136,7 +136,7 @@ class FolioLine(Base):
     reservation_id: Mapped[int] = mapped_column(ForeignKey("reservations.id"))
     kind: Mapped[str] = mapped_column(String(20))           # room, fnb, golf, spa, laundry, wifi, other, payment, deposit, refund
     description: Mapped[str] = mapped_column(String(200))
-    amount_kobo: Mapped[int] = mapped_column(Integer)
+    amount_kobo: Mapped[int] = mapped_column(BigInteger)
     method: Mapped[str | None] = mapped_column(String(20))  # card, transfer, cash, paystack, city_ledger
     posted_by: Mapped[str] = mapped_column(String(60))
     posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -177,7 +177,7 @@ class Sale(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     outlet: Mapped[str] = mapped_column(String(20))          # restaurant, bar, golf, spa, conference, wifi
     business_date: Mapped[date] = mapped_column(Date)
-    amount_kobo: Mapped[int] = mapped_column(Integer)
+    amount_kobo: Mapped[int] = mapped_column(BigInteger)
     settlement: Mapped[str] = mapped_column(String(20))      # room, cash, card, transfer, paystack, event
     description: Mapped[str] = mapped_column(String(200))
     reference: Mapped[str] = mapped_column(String(40))       # e.g. POS-000012, GOLF-000003
@@ -205,7 +205,7 @@ class MenuItem(Base):
     outlet_id: Mapped[int] = mapped_column(ForeignKey("outlets.id"))
     category: Mapped[str] = mapped_column(String(40))
     name: Mapped[str] = mapped_column(String(80))
-    price_kobo: Mapped[int] = mapped_column(Integer)
+    price_kobo: Mapped[int] = mapped_column(BigInteger)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     outlet: Mapped[Outlet] = relationship(back_populates="items")
 
@@ -243,7 +243,7 @@ class PosLine(Base):
     item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"))
     name: Mapped[str] = mapped_column(String(80))                # copied: menu changes do not alter old bills
     qty: Mapped[int] = mapped_column(Integer)
-    unit_price_kobo: Mapped[int] = mapped_column(Integer)
+    unit_price_kobo: Mapped[int] = mapped_column(BigInteger)
     note: Mapped[str | None] = mapped_column(String(120))
     sent_qty: Mapped[int] = mapped_column(Integer, default=0)    # already printed on a kitchen ticket
     order: Mapped[PosOrder] = relationship(back_populates="lines")
@@ -260,7 +260,7 @@ class TeeTime(Base):
     lead_name: Mapped[str] = mapped_column(String(80))
     phone: Mapped[str | None] = mapped_column(String(20))
     reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
-    fee_kobo: Mapped[int] = mapped_column(Integer)               # total green fees
+    fee_kobo: Mapped[int] = mapped_column(BigInteger)               # total green fees
     status: Mapped[str] = mapped_column(String(12), default="booked")  # booked | checked_in | cancelled
     settlement: Mapped[str | None] = mapped_column(String(20))
     created_by: Mapped[str] = mapped_column(String(60))
@@ -285,7 +285,7 @@ class Treatment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(80))
     minutes: Mapped[int] = mapped_column(Integer)
-    price_kobo: Mapped[int] = mapped_column(Integer)
+    price_kobo: Mapped[int] = mapped_column(BigInteger)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -299,7 +299,7 @@ class SpaAppointment(Base):
     guest_name: Mapped[str] = mapped_column(String(80))
     phone: Mapped[str | None] = mapped_column(String(20))
     reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
-    price_kobo: Mapped[int] = mapped_column(Integer)
+    price_kobo: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(12), default="booked")  # booked | completed | cancelled
     settlement: Mapped[str | None] = mapped_column(String(20))
     created_by: Mapped[str] = mapped_column(String(60))
@@ -318,7 +318,7 @@ class Venue(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(60))
     capacity: Mapped[int] = mapped_column(Integer)
-    day_rate_kobo: Mapped[int] = mapped_column(Integer)
+    day_rate_kobo: Mapped[int] = mapped_column(BigInteger)
 
 
 class Event(Base):
@@ -360,7 +360,7 @@ class EventLine(Base):
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
     kind: Mapped[str] = mapped_column(String(20))                # venue, catering, av, other, payment
     description: Mapped[str] = mapped_column(String(200))
-    amount_kobo: Mapped[int] = mapped_column(Integer)
+    amount_kobo: Mapped[int] = mapped_column(BigInteger)
     method: Mapped[str | None] = mapped_column(String(20))
     posted_by: Mapped[str] = mapped_column(String(60))
     posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -373,7 +373,7 @@ class GymPlan(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(60))
     days: Mapped[int] = mapped_column(Integer)                   # 1 = day pass, 30 = monthly ...
-    price_kobo: Mapped[int] = mapped_column(Integer)
+    price_kobo: Mapped[int] = mapped_column(BigInteger)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -511,7 +511,7 @@ class AccountsSend(Base):
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     status: Mapped[str] = mapped_column(String(12))          # sent | failed | downloaded
     detail: Mapped[str | None] = mapped_column(Text)
-    total_kobo: Mapped[int] = mapped_column(Integer, default=0)
+    total_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
 
 
 class CashierShift(Base):
@@ -522,15 +522,15 @@ class CashierShift(Base):
     station: Mapped[str] = mapped_column(String(30))                 # frontdesk, restaurant, bar, golf, spa, gym ...
     business_date: Mapped[date] = mapped_column(Date, index=True)
     opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
-    float_kobo: Mapped[int] = mapped_column(Integer, default=0)
+    float_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
     status: Mapped[str] = mapped_column(String(10), default="open")  # open | closed | verified
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     denominations: Mapped[str | None] = mapped_column(Text)          # JSON {"1000": 12, "500": 3, ...}
-    counted_cash: Mapped[int | None] = mapped_column(Integer)
-    counted_card: Mapped[int | None] = mapped_column(Integer)        # card terminal batch total
-    expected_cash: Mapped[int | None] = mapped_column(Integer)
-    expected_card: Mapped[int | None] = mapped_column(Integer)
-    variance: Mapped[int | None] = mapped_column(Integer)            # counted - expected cash (negative = short)
+    counted_cash: Mapped[int | None] = mapped_column(BigInteger)
+    counted_card: Mapped[int | None] = mapped_column(BigInteger)        # card terminal batch total
+    expected_cash: Mapped[int | None] = mapped_column(BigInteger)
+    expected_card: Mapped[int | None] = mapped_column(BigInteger)
+    variance: Mapped[int | None] = mapped_column(BigInteger)            # counted - expected cash (negative = short)
     close_note: Mapped[str | None] = mapped_column(String(300))
     verified_by: Mapped[str | None] = mapped_column(String(40))
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -548,7 +548,7 @@ class CashMovement(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     shift_id: Mapped[int] = mapped_column(ForeignKey("cashier_shifts.id"))
     kind: Mapped[str] = mapped_column(String(10))                    # drop | topup
-    amount_kobo: Mapped[int] = mapped_column(Integer)
+    amount_kobo: Mapped[int] = mapped_column(BigInteger)
     note: Mapped[str | None] = mapped_column(String(200))
     by: Mapped[str] = mapped_column(String(40))
     witness: Mapped[str | None] = mapped_column(String(40))

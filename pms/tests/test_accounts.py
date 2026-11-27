@@ -30,7 +30,8 @@ KEY, SECRET = "ledger-key", "ledger-secret"
 
 @pytest.fixture
 def ledger(tmp_path):
-    app = create_ledger(LedgerSettings(database_url=f"sqlite:///{tmp_path / 'ledger.db'}", secret_key="x",
+    from tests.dburl import fresh_url
+    app = create_ledger(LedgerSettings(database_url=fresh_url(tmp_path, "ledger"), secret_key="x",
                                        hms_api_key=KEY, hms_secret=SECRET, secure_cookies=False))
     with app.state.Session() as s:
         seed_ledger(s)

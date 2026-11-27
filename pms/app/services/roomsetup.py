@@ -35,7 +35,7 @@ def save_type(db: Session, actor: str, *, name: str, rate_kobo: int, max_guests:
             raise SetupError("Room type not found")
         old = (t.name, t.base_rate_kobo, t.sellable)
     else:
-        code = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:20]
+        code = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40]
         if db.scalar(select(RoomType).where(RoomType.code == code)):
             raise SetupError("A room type with that name exists")
         t, old = RoomType(code=code), None

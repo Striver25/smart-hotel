@@ -20,7 +20,8 @@ PW = "test-password"
 
 @pytest.fixture
 def db(tmp_path):
-    Session = make_session_factory(make_engine(f"sqlite:///{tmp_path / 'l.db'}"))
+    from tests.dburl import fresh_url
+    Session = make_session_factory(make_engine(fresh_url(tmp_path, "l")))
     with Session() as s:
         seed(s)
         for u, r in [("fc", Role.CONTROLLER), ("acc", Role.ACCOUNTANT), ("acc2", Role.ACCOUNTANT), ("ap", Role.AP_CLERK),

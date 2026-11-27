@@ -15,7 +15,8 @@ from tests.conftest import D, KEY, PW, SECRET, package, sign
 
 @pytest.fixture
 def app(tmp_path):
-    a = create_app(Settings(database_url=f"sqlite:///{tmp_path / 'w.db'}", secret_key="t", hms_api_key=KEY,
+    from tests.dburl import fresh_url
+    a = create_app(Settings(database_url=fresh_url(tmp_path, "w"), secret_key="t", hms_api_key=KEY,
                             hms_secret=SECRET, secure_cookies=False))
     with a.state.Session() as db:
         seed(db)
