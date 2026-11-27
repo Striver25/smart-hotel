@@ -20,14 +20,43 @@ from .web.modules import router as modules_router
 from .web.routes import LoginRequired, router
 
 
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                               "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
+}
+
+
+def add_security_headers(app: FastAPI) -> None:
+    @app.middleware("http")
+    async def _headers(request: Request, call_next):
+        response = await call_next(request)
+        for k, v in SECURITY_HEADERS.items():
+            response.headers.setdefault(k, v)
+        if response.headers.get("content-type", "").startswith("text/html"):
+            response.headers.setdefault("Cache-Control", "no-store")     # guest and money data never cached
+        if request.headers.get("x-forwarded-proto", request.url.scheme) == "https":
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        return response
+
+
+def require_secret(secret: str, var: str) -> None:
+    if not secret:
+        raise RuntimeError(f"Set {var} to a long random value (see docs/OPERATIONS.md); the server will not start without it")
+
+
 def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None) -> FastAPI:
     s = settings or Settings()
+    require_secret(s.secret_key, "PMS_SECRET_KEY")
     app = FastAPI(title="Zuma Rock PMS", version="0.2.0", docs_url="/api/docs", redoc_url=None)
     engine = make_engine(s.database_url)
     app.state.settings, app.state.engine = s, engine
     app.state.Session = make_session_factory(engine)
     app.state.wifi = wifi or WifiGateway(s)
-    app.add_middleware(SessionMiddleware, secret_key=s.secret_key or secrets.token_urlsafe(32),
+    add_security_headers(app)
+    app.add_middleware(SessionMiddleware, secret_key=s.secret_key,
                        session_cookie="zr_pms", max_age=12 * 3600, same_site="strict",
                        https_only=s.secure_cookies)
     app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "web" / "static")), name="static")

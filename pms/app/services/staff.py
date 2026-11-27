@@ -76,6 +76,7 @@ class StaffAdmin:
         if len(password) < MIN_PASSWORD:
             raise StaffError(f"Password must be at least {MIN_PASSWORD} characters")
         u.password_hash = hash_password(password)
+        u.failed_logins, u.locked_until = 0, None             # a reset also unlocks the account
         self._audit("reset-password", u.username)
         self.db.commit()
 

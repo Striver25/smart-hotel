@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -11,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
-from ..models import Block, ResStatus, Role, Room, RoomStatus, RoomType, StaffUser
+from ..models import AuditLog, Block, ResStatus, Role, Room, RoomStatus, RoomType, StaffUser
 from ..money import naira, to_kobo
 from ..security import verify_password
 from ..services.frontdesk import CHARGE_KINDS, FrontDesk, FrontDeskError
@@ -122,12 +122,32 @@ def login_form(request: Request):
     return render(request, "login.html")
 
 
+LOCK_AFTER, LOCK_MINUTES = 5, 15
+
+
+def _utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
 @router.post("/login", dependencies=[Depends(csrf)])
 def login(request: Request, username: str = Form(...), password: str = Form(...), db=Depends(db_session)):
     user = db.scalar(select(StaffUser).where(StaffUser.username == username.strip().lower()))
+    now = datetime.now(timezone.utc)
+    if user and user.locked_until and _utc(user.locked_until) > now:
+        flash(request, f"Account locked after {LOCK_AFTER} wrong passwords. Try again in {LOCK_MINUTES} minutes or ask a manager.", "error")
+        return back("/login")
     if not user or not user.active or not verify_password(password, user.password_hash):
+        if user:
+            user.failed_logins = (user.failed_logins or 0) + 1
+            if user.failed_logins >= LOCK_AFTER:
+                user.locked_until, user.failed_logins = now + timedelta(minutes=LOCK_MINUTES), 0
+                db.add(AuditLog(actor=user.username, action="locked", entity="staff", entity_id=user.username))
+            db.commit()
         flash(request, "Wrong username or password", "error")
         return back("/login")
+    user.failed_logins, user.locked_until = 0, None
+    db.add(AuditLog(actor=user.username, action="login", entity="staff", entity_id=user.username))
+    db.commit()
     request.session.clear()
     request.session.update(uid=user.id, csrf=secrets.token_urlsafe(24))
     home = {Role.HOUSEKEEPING: "/rooms", Role.OUTLET: "/pos", Role.SALES: "/events"}.get(user.role, "/")

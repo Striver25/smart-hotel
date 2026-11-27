@@ -2,7 +2,25 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from zoneinfo import ZoneInfo
+
+
+def load_env_file(path: str | None = None) -> None:
+    """Read KEY=VALUE lines from a .env file into the environment (real environment variables win).
+    The file is .env in the folder the server is started from, or the path in LEDGER_ENV_FILE."""
+    p = Path(path or os.getenv("LEDGER_ENV_FILE", "") or ".env")
+    if not p.is_file():
+        return
+    for line in p.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+load_env_file()
 
 
 @dataclass(frozen=True)

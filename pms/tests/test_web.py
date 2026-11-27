@@ -89,3 +89,40 @@ def test_manager_runs_night_audit_desk_cannot(app):
     login(c2, "boss", "boss-password-1")
     r = c2.post("/night-audit", data={"csrf": csrf_of(c2.get("/").text)}, follow_redirects=True)
     assert "Night audit" in r.text
+
+
+def test_lockout_after_five_wrong_passwords(app):
+    c = TestClient(app)
+    for _ in range(5):
+        login(c, "desk", "wrong-password")
+    r = login(c, "desk", "desk-password-1")
+    assert r.headers["location"] == "/login"
+    assert "Account locked" in c.get("/login").text
+
+
+def test_security_headers_and_no_caching(app):
+    c = TestClient(app)
+    r = c.get("/login")
+    assert r.headers["x-frame-options"] == "DENY" and "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert r.headers["cache-control"] == "no-store" and r.headers["x-content-type-options"] == "nosniff"
+    assert "strict-transport-security" in c.get("/login", headers={"x-forwarded-proto": "https"}).headers
+
+
+def test_server_refuses_to_start_without_secret_key(tmp_path):
+    import pytest
+    from app.config import Settings
+    from app.main import create_app
+    with pytest.raises(RuntimeError, match="PMS_SECRET_KEY"):
+        create_app(Settings(database_url=f"sqlite:///{tmp_path / 'x.db'}", secret_key=""))
+
+
+def test_env_file_is_read(tmp_path, monkeypatch):
+    from app.config import load_env_file
+    f = tmp_path / ".env"
+    f.write_text("# comment\nPMS_TEST_SETTING='from file'\nPMS_HOLD_HOURS=99\n")
+    monkeypatch.setenv("PMS_HOLD_HOURS", "12")                     # a real environment variable wins
+    monkeypatch.delenv("PMS_TEST_SETTING", raising=False)
+    load_env_file(str(f))
+    import os
+    assert os.environ["PMS_TEST_SETTING"] == "from file" and os.environ["PMS_HOLD_HOURS"] == "12"
+    monkeypatch.delenv("PMS_TEST_SETTING")

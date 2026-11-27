@@ -18,8 +18,14 @@ def test_models_match_migrations(tmp_path):
 
 def test_pilot_database_made_before_migrations_is_adopted(tmp_path):
     url = fresh_url(tmp_path, "old")
-    old = create_engine(url)
-    Base.metadata.create_all(old)                     # how pilot databases were made before migrations
+    old = create_engine(url)                          # a pilot database as made before migrations: the baseline
+    from alembic import command                       # structure, with no version record
+    from zuma_ledger.db import alembic_config
+    with old.begin() as conn:
+        cfg = alembic_config(url)
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "0001")
+        conn.exec_driver_sql("DROP TABLE alembic_version")
     old.dispose()
     engine = make_engine(url)
     assert "alembic_version" in inspect(engine).get_table_names()
