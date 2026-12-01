@@ -88,3 +88,5 @@ body.tv .tile{width:74px;height:84px;font-size:13px;border-radius:8px}body.tv .t
 body.tv .map{gap:10px}body.tv .map-tiles{gap:6px}body.tv .map-legend .lg{font-size:17px}body.tv .map-legend .lg b{font-size:24px}
 body.tv .tile .flag{font-size:11px;line-height:15px;top:-8px}
 @media print{.tile{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.print-only{display:none}@media print{.print-only{display:inline}}a.kpi{color:inherit;text-decoration:none}a.kpi:hover{border-color:var(--brand)}
+.scroll{overflow-x:auto}

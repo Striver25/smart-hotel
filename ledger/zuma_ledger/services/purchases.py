@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Allocation, BankAccount, Bill, Role, Supplier, SupplierPayment, User
+from ..models import Allocation, BankAccount, Bill, GoodsReceived, Role, Supplier, SupplierPayment, User
 from . import ledger as L
 
 
@@ -67,12 +67,35 @@ def enter_bill(db: Session, actor: str, *, supplier: Supplier, supplier_ref: str
     return b
 
 
+def enter_bill_for_delivery(db: Session, actor: str, *, grn: GoodsReceived, supplier: Supplier, supplier_ref: str,
+                            on: date, net: int, vat: int = 0, due: date | None = None) -> Bill:
+    """The supplier's invoice for goods the stores already received. Clears GRNI at the delivery's value; any
+    difference between invoice and order price goes to purchase price differences."""
+    if grn.bill_id:
+        raise PurchaseError(f"{grn.number} is already on {grn.bill.number}")
+    b = enter_bill(db, actor, supplier=supplier, supplier_ref=supplier_ref, on=on, due=due,
+                   description=f"{grn.number} {grn.order} into {grn.store} store", account_id=L.by_tag(db, "grni").id,
+                   department_id=None, net=net, vat=vat)
+    b.grn_id, grn.bill_id = grn.id, b.id
+    L.audit(db, actor, "bill-for-grn", "bill", b.number, grn.number)
+    db.commit()
+    return b
+
+
 def approve_bill(db: Session, actor: str, b: Bill) -> Bill:
     if b.status != "draft":
         raise PurchaseError("Bill is already posted")
     if b.created_by == actor:
         raise PurchaseError("You entered this bill; another person must approve it")
-    lines = [L.Line(b.account_id, debit=b.net, department_id=b.department_id, memo=b.description)]
+    if b.grn_id:
+        g = b.grn
+        diff = b.net - g.amount
+        lines = [L.Line(b.account_id, debit=g.amount, memo=f"{g.number} {g.order}")]
+        if diff:
+            lines.append(L.Line(L.by_tag(db, "price_variance").id, debit=max(diff, 0), credit=max(-diff, 0),
+                                memo=f"{g.number}: invoice {b.net / 100:,.2f}, order price {g.amount / 100:,.2f}"))
+    else:
+        lines = [L.Line(b.account_id, debit=b.net, department_id=b.department_id, memo=b.description)]
     if b.vat:
         lines.append(L.Line(L.by_tag(db, "vat_input").id, debit=b.vat, memo=b.description))
     lines.append(L.Line(L.by_tag(db, "creditors").id, credit=b.total, supplier_id=b.supplier_id,
@@ -87,6 +110,10 @@ def approve_bill(db: Session, actor: str, b: Bill) -> Bill:
 def delete_bill(db: Session, actor: str, b: Bill) -> None:
     if b.status != "draft":
         raise PurchaseError("Posted bills cannot be deleted; enter a supplier credit as a journal")
+    if b.grn_id:
+        b.grn.bill_id = None
+        b.grn_id = None
+        db.flush()
     L.audit(db, actor, "bill-delete", "bill", b.number)
     db.delete(b)
     db.commit()

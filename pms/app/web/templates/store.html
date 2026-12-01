@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs, item_options, line_rows, status %}{% block title %}{{ store.name }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between"><h1 style="margin:0">{{ store.name }} <span class="muted" style="font-size:15px;font-weight:400">{{ total|naira }}</span></h1>
+<form class="actions no-print" method="get"><select name="category" aria-label="Category"><option value="">All categories</option>{% for k, v in categories.items() %}<option value="{{ k }}" {{ 'selected' if k == category }}>{{ v }}</option>{% endfor %}</select><button class="ghost">Show</button></form></div>
+<div style="margin-top:12px">{{ tabs(user, '') }}</div>
+{% if open_count %}<div class="flash warn">Stock count <a href="/stores/counts/{{ open_count.id }}">{{ open_count.number }}</a> is {{ open_count.status }}.</div>{% endif %}
+<section class="panel scroll"><table><tr><th>Item</th><th>Category</th><th class="num">In stock</th><th class="num">Average cost</th><th class="num">Value</th><th class="num">Reorder at</th></tr>
+{% for lv in rows %}<tr{% if lv.reorder_level|float > 0 and lv.qty|float <= lv.reorder_level|float %} style="background:var(--warn-bg)"{% endif %}>
+<td><a href="/stores/s/{{ store.code }}/item/{{ lv.item_id }}">{{ lv.item.name }}</a> <span class="muted">{{ lv.item.code }}</span></td><td>{{ categories.get(lv.item.category, lv.item.category) }}</td>
+<td class="num">{{ fmt(lv.qty) }} {{ lv.item.unit }}</td><td class="num">{{ (unit_cost(lv)|round|int)|naira }}</td><td class="num">{{ lv.value_kobo|naira }}</td>
+<td class="num">{% if keeper %}<form class="inline" method="post" action="/stores/s/{{ store.code }}/reorder"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="item" value="{{ lv.item_id }}"><input name="reorder" value="{{ fmt(lv.reorder_level) }}" inputmode="decimal" aria-label="Reorder level for {{ lv.item.name }}" style="max-width:70px;text-align:right"> <button class="small ghost">Set</button></form>{% else %}{{ fmt(lv.reorder_level) }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">Nothing in this store yet. Record opening stock below, or receive a purchase order.</td></tr>{% endfor %}</table></section>
+{% if keeper %}<div class="grid g2" style="align-items:start;margin-top:16px">
+<section class="panel"><h2>Transfer to another store</h2>
+<form method="post" action="/stores/s/{{ store.code }}/transfer"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row"><div><label for="to">To</label><select id="to" name="to">{% for s in stores if s.id != store.id %}<option value="{{ s.code }}">{{ s.name }}</option>{% endfor %}</select></div><div><label for="tn">Note</label><input id="tn" name="note"></div></div>
+{{ line_rows(items, 4) }}<button>Transfer</button></form></section>
+<div>
+<section class="panel"><h2>Stock count</h2><p class="muted">Freezes the system quantities; count every shelf and enter what you find. A manager approves the differences.</p>
+{% if not open_count %}<form method="post" action="/stores/s/{{ store.code }}/count"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Start a stock count</button></form>{% endif %}
+{% if counts %}<table style="margin-top:8px">{% for c in counts %}<tr><td><a href="/stores/counts/{{ c.id }}">{{ c.number }}</a></td><td>{{ (c.started_at|local).strftime('%d %b %Y') }}</td><td>{{ status(c.status) }}</td></tr>{% endfor %}</table>{% endif %}</section>
+<section class="panel" style="margin-top:16px"><h2>Opening stock</h2><p class="muted">For go-live: what is on the shelves today and what each unit cost. Later stock arrives only through purchase orders.</p>
+<form method="post" action="/stores/s/{{ store.code }}/opening"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="oi">Item</label><select id="oi" name="item" required>{{ item_options(items) }}</select></div>
+<div><label for="oq">Quantity</label><input id="oq" name="qty" inputmode="decimal" required></div>
+<div><label for="oc">Cost per unit (₦)</label><input id="oc" name="cost" inputmode="decimal" required></div></div>
+<button class="ghost">Record opening stock</button></form></section></div></div>{% endif %}
+{% endblock %}

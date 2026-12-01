@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs %}{% block title %}Bin card · {{ item.name }}{% endblock %}{% block body %}
+<h1>{{ item.name }} <span class="muted" style="font-size:15px;font-weight:400">{{ item.code }} · {{ store.name }}</span></h1>{{ tabs(user, '') }}
+<div class="kpis"><div class="kpi"><b>{{ fmt(lv.qty) }} {{ item.unit }}</b><span>In stock</span></div><div class="kpi"><b>{{ lv.value_kobo|naira }}</b><span>Value</span></div>
+<div class="kpi"><b>{{ (unit_cost(lv)|round|int)|naira }}</b><span>Average cost per {{ item.unit }}</span></div></div>
+<section class="panel scroll"><h2>Bin card</h2><table><tr><th>Date</th><th>Reference</th><th>Movement</th><th>Section</th><th class="num">In / out</th><th class="num">Balance</th><th class="num">Value</th><th>By</th></tr>
+{% for m in moves %}<tr><td>{{ m.business_date.strftime('%d %b %Y') }}</td><td>{{ m.reference }}</td><td>{{ m.kind }}</td><td>{{ m.section.name if m.section else '' }}</td>
+<td class="num" style="{{ 'color:var(--err)' if m.qty|float < 0 }}">{{ '+' if m.qty|float > 0 }}{{ fmt(m.qty) if m.qty|float >= 0 else '-' ~ fmt(-m.qty) }}</td><td class="num">{{ fmt(m.qty_after) }}</td><td class="num">{{ m.value_kobo|naira }}</td><td>{{ m.by }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No movements.</td></tr>{% endfor %}</table></section>{% endblock %}

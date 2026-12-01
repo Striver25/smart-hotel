@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs %}{% block title %}Stores{% endblock %}{% block body %}
+<h1>Stores</h1>{{ tabs(user, '/stores') }}
+<div class="kpis">
+<a class="kpi" href="/stores/requests?status=submitted"><b>{{ todo.pr_approve }}</b><span>Purchase requests to approve</span></a>
+<a class="kpi" href="/stores/requests?status=approved"><b>{{ todo.pr_order }}</b><span>Approved requests to order</span></a>
+<a class="kpi" href="/stores/orders?status=draft"><b>{{ todo.po_approve }}</b><span>Orders to approve</span></a>
+<a class="kpi" href="/stores/orders?status=open"><b>{{ todo.po_receive }}</b><span>Orders awaiting delivery</span></a>
+<a class="kpi" href="/stores/requisitions?status=submitted"><b>{{ todo.sr_approve }}</b><span>Requisitions to approve</span></a>
+<a class="kpi" href="/stores/requisitions?status=open"><b>{{ todo.sr_release }}</b><span>Approved, to release</span></a>
+{% if todo.counts %}<div class="kpi"><b>{{ todo.counts }}</b><span>Stock counts to approve</span></div>{% endif %}
+</div>
+<div class="grid g2">{% for s in stores %}
+<section class="panel"><h2><a href="/stores/s/{{ s.code }}">{{ s.name }}</a></h2>
+<p style="font-size:24px;font-weight:700;margin:0">{{ values[s.id]|naira0 }}</p><p class="muted" style="margin-top:2px">stock value · {{ lines[s.id] }} items</p>
+<p class="muted" style="font-size:13px">Serves: {{ s.sections|map(attribute='name')|join(', ') }}</p>
+<a class="btn ghost small" href="/stores/s/{{ s.code }}">Open store</a></section>{% endfor %}</div>
+<section class="panel" style="margin-top:16px"><h2>Low stock</h2>
+{% if low %}<table><tr><th>Store</th><th>Item</th><th class="num">In stock</th><th class="num">Reorder at</th></tr>
+{% for lv in low %}<tr><td>{{ lv.store.name }}</td><td><a href="/stores/s/{{ lv.store.code }}/item/{{ lv.item_id }}">{{ lv.item.name }}</a></td><td class="num">{{ fmt(lv.qty) }} {{ lv.item.unit }}</td><td class="num">{{ fmt(lv.reorder_level) }}</td></tr>{% endfor %}</table>
+{% if user.role.value in ['admin','manager','stores'] %}<p><a class="btn small" href="/stores/requests">Raise a purchase request</a></p>{% endif %}
+{% else %}<p class="muted">Nothing at or below its reorder level.</p>{% endif %}</section>
+{% endblock %}

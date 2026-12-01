@@ -21,7 +21,7 @@ from tests.mock_router_zc import MockRouter                       # noqa: E402
 from app.config import Settings                                  # noqa: E402
 from app.main import create_app                                  # noqa: E402
 from app.models import Role                                      # noqa: E402
-from app.seed import create_user, seed, seed_leisure                           # noqa: E402
+from app.seed import create_user, seed, seed_leisure, seed_stores                          # noqa: E402
 from app.services.frontdesk import FrontDesk                     # noqa: E402
 from app.services.wifi import WifiGateway                        # noqa: E402
 
@@ -52,13 +52,15 @@ def app(tmp_path, wifi):
     with application.state.Session() as db:
         seed(db)
         seed_leisure(db)
+        seed_stores(db)
         create_user(db, "waiter", "waiter-pass-1", Role.OUTLET, "Wale Waiter")
         create_user(db, "sales", "sales-pass-12", Role.SALES, "Sade Sales")
         create_user(db, "admin", "admin-pass-12", Role.ADMIN, "Ada Admin")
         create_user(db, "desk", "desk-password-1", Role.FRONT_DESK, "Ada Desk")
         create_user(db, "hk", "hk-password-12", Role.HOUSEKEEPING, "Hope Keeping")
         create_user(db, "boss", "boss-password-1", Role.MANAGER, "Musa Manager")
-    return application
+    yield application
+    application.state.engine.dispose()     # free the connections (PostgreSQL allows only so many)
 
 
 @pytest.fixture

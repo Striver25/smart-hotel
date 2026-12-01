@@ -29,7 +29,9 @@ ACCOUNTS = [  # code, name, type, tag, control
     ("1600", "Guest ledger (in-house guests)", A, "guest_ledger", True),
     ("1610", "Debtors control (city ledger)", A, "debtors", True),
     ("1620", "Event ledger", A, "event_ledger", True),
-    ("1700", "Stock", A, None, False),
+    ("1700", "Stock: Central Store", A, None, False),
+    ("1701", "Stock: Maintenance Store", A, None, False),
+    ("1702", "Stock: Housekeeping Store", A, None, False),
     ("1710", "Prepayments", A, None, False),
     ("1720", "Input VAT", A, "vat_input", False),
     ("1730", "WHT receivable (credit notes)", A, None, False),
@@ -44,6 +46,7 @@ ACCOUNTS = [  # code, name, type, tag, control
     ("2300", "Deferred income: golf memberships", L, "deferred_golf", False),
     ("2310", "Deferred income: gym memberships", L, "deferred_gym", False),
     ("2400", "Accruals", L, None, False),
+    ("2410", "Goods received, not yet invoiced", L, "grni", False),
     ("2500", "Loans", L, None, False),
     ("3000", "Share capital", E, None, False),
     ("3100", "Retained earnings", E, "retained_earnings", False),
@@ -73,13 +76,18 @@ ACCOUNTS = [  # code, name, type, tag, control
     ("7100", "Repairs and maintenance", X, None, False),
     ("7200", "Laundry and cleaning", X, None, False),
     ("7300", "Guest supplies", X, None, False),
+    ("7310", "Linen", X, None, False),
     ("7400", "Marketing", X, None, False),
     ("7410", "OTA commission", X, None, False),
     ("7500", "Bank and card charges", X, "bank_charges", False),
     ("7600", "IT and software", X, None, False),
+    ("7620", "Printing and stationery", X, None, False),
     ("7700", "Insurance", X, None, False),
     ("7800", "Professional fees", X, None, False),
     ("7900", "Cash over and short", X, "cash_over_short", False),
+    ("7950", "Stock losses and count differences", X, "stock_loss", False),
+    ("7960", "Purchase price differences", X, "price_variance", False),
+    ("7990", "Other operating supplies", X, None, False),
     ("8000", "Depreciation", X, None, False),
     ("8100", "Interest", X, None, False),
     ("8200", "Rent and rates", X, None, False),
@@ -123,21 +131,39 @@ MAPPINGS = [  # HMS code, description, account code, department, taxed
     ("deposit", "Advance deposits", "2100", None, False),
     ("event", "Event ledger", "1620", None, False),
     ("city", "City ledger (company accounts)", "1610", None, False),
+    # Stores (inventory). Issues are charged to the department of the section that drew the items.
+    ("stock:central", "Central Store stock", "1700", None, False),
+    ("stock:maintenance", "Maintenance Store stock", "1701", None, False),
+    ("stock:housekeeping", "Housekeeping Store stock", "1702", None, False),
+    ("grni", "Goods received, not yet invoiced", "2410", None, False),
+    ("stock:opening", "Opening stock taken on", "3900", None, False),
+    ("stock:loss", "Stock count differences", "7950", None, False),
+    ("issue:food", "Food issued from stores", "5000", None, False),
+    ("issue:beverage", "Beverages issued from stores", "5010", None, False),
+    ("issue:cleaning", "Cleaning materials issued", "7200", None, False),
+    ("issue:amenities", "Guest amenities issued", "7300", None, False),
+    ("issue:linen", "Linen issued", "7310", None, False),
+    ("issue:parts", "Spare parts and tools issued", "7100", None, False),
+    ("issue:stationery", "Stationery issued", "7620", None, False),
+    ("issue:*", "Other supplies issued", "7990", None, False),
 ]
 
 
 def seed(db) -> None:
-    if not db.scalar(select(Account)):
-        db.add_all(Account(code=c, name=n, type=t, tag=tag, control=ctl) for c, n, t, tag, ctl in ACCOUNTS)
-        db.flush()
-    if not db.scalar(select(Department)):
-        db.add_all(Department(code=c, name=n, operated=o) for c, n, o in DEPARTMENTS)
-        db.flush()
+    """Adds whatever is missing (safe on a live ledger after an upgrade); never changes what Finance edited."""
+    have = {a.code for a in db.scalars(select(Account))}
+    tags = {a.tag for a in db.scalars(select(Account)) if a.tag}
+    db.add_all(Account(code=c, name=n, type=t, tag=tag if tag not in tags else None, control=ctl)
+               for c, n, t, tag, ctl in ACCOUNTS if c not in have)
+    have = {d.code for d in db.scalars(select(Department))}
+    db.add_all(Department(code=c, name=n, operated=o) for c, n, o in DEPARTMENTS if c not in have)
+    db.flush()
     acc = {a.code: a for a in db.scalars(select(Account))}
     dept = {d.code: d for d in db.scalars(select(Department))}
-    if not db.scalar(select(Mapping)):
-        db.add_all(Mapping(code=c, description=d, account_id=acc[a].id, department_id=dept[p].id if p else None,
-                           taxed=t) for c, d, a, p, t in MAPPINGS)
+    have = {m.code for m in db.scalars(select(Mapping))}
+    db.add_all(Mapping(code=c, description=d, account_id=acc[a].id if a in acc else None,
+                       department_id=dept[p].id if p in dept else None, taxed=t)
+               for c, d, a, p, t in MAPPINGS if c not in have)
     if not db.scalar(select(BankAccount)):
         db.add(BankAccount(name="Zenith current", bank="Zenith Bank", number=None, account_id=acc["1520"].id,
                            receives_cards=True))

@@ -93,3 +93,18 @@ def test_bank_transfers_stay_itemised_for_reconciliation(db):
     zenith = L.by_code(db, "1520").id
     assert sorted(l.debit for l in lines if l.account_id == zenith) == [50_000_00, 100_000_00]
     assert [l.debit for l in lines if l.account_id == L.by_tag(db, "cash").id] == [3_225_00]   # cash summed
+
+
+def test_seed_adds_missing_records_on_an_existing_ledger(db):
+    """An upgraded ledger gets the stores accounts and mappings; Finance's own edits are left alone."""
+    from zuma_ledger.models import Account, Mapping
+    from zuma_ledger.seed import seed
+    for code in ("stock:central", "grni", "issue:food"):
+        db.delete(db.scalar(select(Mapping).where(Mapping.code == code)))
+    db.delete(db.scalar(select(Account).where(Account.code == "7960")))
+    db.scalar(select(Account).where(Account.code == "4000")).name = "Rooms (edited by Finance)"
+    db.commit()
+    seed(db)
+    assert db.scalar(select(Mapping).where(Mapping.code == "grni")).account.code == "2410"
+    assert db.scalar(select(Account).where(Account.code == "7960")).tag == "price_variance"
+    assert db.scalar(select(Account).where(Account.code == "4000")).name == "Rooms (edited by Finance)"

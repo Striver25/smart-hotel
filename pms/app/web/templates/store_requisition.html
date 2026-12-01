@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs, status as tag %}{% block title %}{{ sr.number }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between"><h1 style="margin:0">{{ sr.number }} {{ tag(sr.status) }} <span class="muted" style="font-size:15px;font-weight:400">{{ sr.section.name }} from the {{ sr.section.store.name }}</span></h1><button class="ghost no-print" onclick="window.print()">Print issue note</button></div>
+<div class="no-print" style="margin-top:12px">{{ tabs(user, '/stores/requisitions') }}</div>
+<section class="panel"><p>Raised by <b>{{ sr.requested_by }}</b> on {{ (sr.requested_at|local).strftime('%d %b %Y %H:%M') }}.{% if sr.note %} {{ sr.note }}{% endif %}</p>
+{% if sr.approved_by %}<p>{{ 'Rejected' if sr.status == 'rejected' else 'Approved' }} by <b>{{ sr.approved_by }}</b>{% if sr.decision_note %}: {{ sr.decision_note }}{% endif %}{% if sr.released_by %} · released by <b>{{ sr.released_by }}</b>{% endif %}</p>{% endif %}
+{% set deciding = sr.status == 'submitted' and manager %}{% set releasing = sr.status in ['approved','part_released'] and keeper %}
+<form method="post" action="/stores/requisitions/{{ sr.id }}/{{ 'decide' if deciding else 'release' }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+<table><tr><th>Item</th><th class="num">Requested</th><th class="num">Approved</th><th class="num">Released</th>{% if deciding or releasing %}<th class="num">In store now</th>{% endif %}{% if deciding %}<th class="num no-print">Approve</th>{% elif releasing %}<th class="num no-print">Release now</th>{% endif %}</tr>
+{% for l in sr.lines %}<tr><td>{{ l.item.name }}</td><td class="num">{{ fmt(l.qty) }} {{ l.item.unit }}</td><td class="num">{{ fmt(l.approved) if l.approved is not none else '' }}</td><td class="num">{{ fmt(l.released) }}</td>
+{% if deciding or releasing %}<td class="num" style="{{ 'color:var(--err);font-weight:700' if stock[l.item_id]|float < (left(l) if releasing else l.qty)|float }}">{{ fmt(stock[l.item_id]) }}</td>{% endif %}
+{% if deciding %}<td class="num no-print"><input name="appr_{{ l.id }}" value="{{ fmt(l.qty) }}" inputmode="decimal" aria-label="Approve quantity of {{ l.item.name }}" style="max-width:90px;text-align:right"></td>
+{% elif releasing %}<td class="num no-print">{% if left(l) > 0 %}<input name="rel_{{ l.id }}" value="{{ fmt([left(l), stock[l.item_id]]|min) if stock[l.item_id]|float > 0 else '' }}" inputmode="decimal" aria-label="Release quantity of {{ l.item.name }}" style="max-width:90px;text-align:right">{% endif %}</td>{% endif %}</tr>{% endfor %}</table>
+{% if deciding %}<div class="row no-print" style="margin-top:12px"><div><label for="dn">Note (required to reject)</label><input id="dn" name="note"></div></div>
+<button class="no-print" name="decision" value="approve">Approve</button> <button class="danger no-print" name="decision" value="reject">Reject</button>
+{% elif releasing %}<p class="no-print"><button onclick="return confirm('Hand these items over now?')">Release items</button></p>{% endif %}</form>
+<p class="print-only" style="margin-top:40px">Received by: ______________________ &nbsp; Signature: ____________ &nbsp; Date: ________</p></section>
+{% endblock %}

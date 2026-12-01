@@ -170,10 +170,24 @@ and the same for `zuma_ledger`; start the services and check `/health`.
 1. Take a backup now (step 7, by hand).
 2. `git pull` in `C:\ZUMA\smart-hotel`.
 3. `.\.venv\Scripts\python.exe -m pip install -r pms\requirements.txt -r zuma-connect\requirements.txt -r ledger\requirements.txt`
-4. `Restart-Service zuma-pms, zuma-ledger`. Each server applies any database changes (migrations) as it
+4. Add any new standard records (for example the three stores and the stock accounts). It only adds what is
+   missing and never changes what you edited:
+   ```bash
+   cd C:\ZUMA\smart-hotel\pms
+   ```
+   ```bash
+   ..\.venv\Scripts\python.exe -m app.seed
+   ```
+   ```bash
+   cd C:\ZUMA\smart-hotel\ledger
+   ```
+   ```bash
+   ..\.venv\Scripts\python.exe -m zuma_ledger.seed
+   ```
+5. `Restart-Service zuma-pms, zuma-ledger`. Each server applies any database changes (migrations) as it
    starts. To apply them by hand first: `python -m app.migrate` in `pms` and `python -m zuma_ledger.migrate`
    in `ledger`; `python -m app.migrate current` shows the database's version.
-5. Check `/health` and sign in.
+6. Check `/health` and sign in.
 
 If an upgrade goes wrong: restore the backup from step 1 and `git checkout` the previous version.
 

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs %}{% block title %}Stores reports{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between"><h1 style="margin:0">Stores reports</h1>
+<form class="actions no-print" method="get"><input type="date" name="frm" value="{{ frm }}" aria-label="From"><input type="date" name="to" value="{{ to }}" aria-label="To"><button class="ghost">Show</button></form></div>
+<div class="no-print" style="margin-top:12px">{{ tabs(user, '/stores/reports') }}</div>
+<p class="muted">{{ frm.strftime('%d %b %Y') }} to {{ to.strftime('%d %b %Y') }}</p>
+<div class="kpis">{% for s in stores %}<div class="kpi"><b>{{ values[s.id]|naira0 }}</b><span>{{ s.name }} now</span></div>{% endfor %}
+<div class="kpi"><b>{{ receipts|sum(attribute='value_kobo')|naira0 }}</b><span>Received in the period</span></div><div class="kpi"><b>{{ by_section.values()|sum|naira0 }}</b><span>Issued in the period</span></div></div>
+<div class="grid g2" style="align-items:start">
+<section class="panel scroll"><h2>Consumption by section</h2><table><tr><th>Section</th><th>Category</th><th class="num">Issues</th><th class="num">Cost</th></tr>
+{% for r in rows %}<tr><td>{{ r.section }}</td><td>{{ r.category }}</td><td class="num">{{ r.lines }}</td><td class="num">{{ r.value|naira }}</td></tr>{% else %}<tr><td colspan="4" class="muted">Nothing issued.</td></tr>{% endfor %}
+{% for s, v in by_section.items() %}<tr class="sub"><td colspan="3">{{ s }} total</td><td class="num">{{ v|naira }}</td></tr>{% endfor %}</table></section>
+<section class="panel scroll"><h2>Goods received</h2><table><tr><th>GRN</th><th>Date</th><th>Supplier</th><th>Order</th><th class="num">Value</th></tr>
+{% for g in receipts %}<tr><td>{{ g.number }}</td><td>{{ g.business_date.strftime('%d %b') }}</td><td>{{ g.order.vendor.name }}</td><td><a href="/stores/orders/{{ g.order_id }}">{{ g.order.number }}</a></td><td class="num">{{ g.value_kobo|naira }}</td></tr>{% else %}<tr><td colspan="5" class="muted">Nothing received.</td></tr>{% endfor %}</table></section></div>
+<section class="panel" style="margin-top:16px"><h2>Low stock</h2>{% if low %}<table><tr><th>Store</th><th>Item</th><th class="num">In stock</th><th class="num">Reorder at</th></tr>
+{% for lv in low %}<tr><td>{{ lv.store.name }}</td><td>{{ lv.item.name }}</td><td class="num">{{ fmt(lv.qty) }} {{ lv.item.unit }}</td><td class="num">{{ fmt(lv.reorder_level) }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Nothing at or below its reorder level.</p>{% endif %}</section>
+{% endblock %}

@@ -1,12 +1,17 @@
 """Day packages from the HMS: receive -> review -> post as one balanced journal; a re-send reverses and reposts.
 
 Package format "zuma-day/1" (all amounts integer kobo, gross of the taxes included in HMS prices):
-  entries:     [{"debit": code, "credit": code, "amount": int, "memo": str}]
+  entries:     [{"debit": code, "credit": code, "amount": int, "memo": str, "department": code (optional)}]
                codes: guest, deposit, event, pay:<method>, room:<type>, outlet:<code>, charge:<kind>,
-                      golf:membership, gym:membership
+                      golf:membership, gym:membership,
+                      stores: stock:<store>, grni, issue:<category>, stock:loss, stock:opening
+               "department" charges the expense side (issue:*, stock:loss) to that department instead of the mapping's
   city_ledger: [{"account": company name, "reference": str, "amount": int, "credit": "guest" | "event"}]
   stats:       {"rooms_available": int, "rooms_sold": int}
-  balances:    {"guest": int, "deposit": int, "event": int}   signed, debit positive, at the end of the day
+  balances:    {"guest": int, "deposit": int, "event": int, "stock": {store: int}}   signed, debit positive,
+               at the end of the day
+  goods_received: [{"grn", "order", "supplier", "store", "delivery_note", "amount"}]   deliveries into the stores,
+               waiting in GRNI for the supplier's invoice
 """
 from __future__ import annotations
 
@@ -19,11 +24,12 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Allocation, BankAccount, Customer, HmsDay, Journal, Mapping, SalesInvoice
+from ..models import Allocation, BankAccount, Customer, Department, GoodsReceived, HmsDay, Journal, Mapping, SalesInvoice
 from . import ledger as L
 
 FORMAT = "zuma-day/1"
 SYSTEM = {"guest", "deposit", "event", "city"}
+DEPT_SIDE = ("issue:", "stock:loss")     # codes that take the department named on the entry
 
 
 class HmsError(ValueError):
@@ -46,7 +52,7 @@ def receive(db: Session, raw: bytes) -> tuple[HmsDay, bool]:
         raise HmsError(f"Unknown package format {p.get('format')!r}; expected {FORMAT}")
     if version < 1 or not isinstance(entries, list):
         raise HmsError("Version must be 1 or more and entries a list")
-    for e in entries + p.get("city_ledger", []):
+    for e in entries + p.get("city_ledger", []) + p.get("goods_received", []):
         if not isinstance(e.get("amount"), int) or e["amount"] <= 0:
             raise HmsError("Every amount must be a whole number of kobo above zero")
     digest = hashlib.sha256(raw).hexdigest()
@@ -111,12 +117,14 @@ def preview(db: Session, day: HmsDay) -> dict:
     # Bank lines stay one per HMS entry (each transfer is a line on the statement); the rest are summed.
     banks = set(db.scalars(select(BankAccount.account_id)))
 
-    def add(m: Mapping, side: str, amount: int, taxed: bool, memo: str = ""):
+    depts = {d.code: d.id for d in db.scalars(select(Department))}
+
+    def add(m: Mapping, side: str, amount: int, taxed: bool, memo: str = "", dept_id: int | None = None):
         parts = []
         if taxed and m.taxed and rates:
             amount, parts = L.split_inclusive(amount, [bp for _, bp in rates])
         itemise = m.account_id in banks and memo
-        k = (m.account_id, m.department_id, memo if itemise else "", side if itemise else "")
+        k = (m.account_id, dept_id or m.department_id, memo if itemise else "", side if itemise else "")
         agg[k][0 if side == "dr" else 1] += amount
         agg[k][2] = memo if itemise else m.description
         for (tag, _), part in zip(rates, parts):
@@ -129,9 +137,16 @@ def preview(db: Session, day: HmsDay) -> dict:
         dm, cm = resolve(db, e["debit"], cache), resolve(db, e["credit"], cache)
         if not dm or not cm:
             continue
+        dept = None
+        if e.get("department"):
+            dept = depts.get(e["department"])
+            if dept is None:
+                errors.append(f"Department '{e['department']}' from the HMS is not in the ledger. Add it on Departments.")
         # Taxes are split out of revenue: on the credit side for sales, the debit side for refunds/allowances.
-        add(dm, "dr", e["amount"], e["debit"] not in SYSTEM and not e["debit"].startswith("pay:"), e.get("memo", ""))
-        add(cm, "cr", e["amount"], e["credit"] not in SYSTEM and not e["credit"].startswith("pay:"), e.get("memo", ""))
+        add(dm, "dr", e["amount"], e["debit"] not in SYSTEM and not e["debit"].startswith("pay:"), e.get("memo", ""),
+            dept if e["debit"].startswith(DEPT_SIDE) else None)
+        add(cm, "cr", e["amount"], e["credit"] not in SYSTEM and not e["credit"].startswith("pay:"), e.get("memo", ""),
+            dept if e["credit"].startswith(DEPT_SIDE) else None)
     lines = []
     for (acc_id, dept_id, _memo, _side), (dr, cr, memo) in agg.items():
         net = dr - cr
@@ -175,7 +190,14 @@ def preview(db: Session, day: HmsDay) -> dict:
             if inv.allocated:
                 errors.append(f"{inv.number} from version {earlier.version} already has money allocated; "
                               "remove the allocation before re-posting this day")
+    new_grns = {g["grn"]: g for g in p.get("goods_received", [])}
+    for g in db.scalars(select(GoodsReceived).where(GoodsReceived.business_date == day.business_date,
+                                                    GoodsReceived.bill_id.is_not(None))):
+        if g.number not in new_grns or new_grns[g.number]["amount"] != g.amount:
+            errors.append(f"{g.number} is already billed ({g.bill.number}); this version changes or drops it. "
+                          "Delete the draft bill or correct the HMS first")
     return {"lines": lines, "city": city, "errors": errors, "warnings": warnings, "debits": dr, "credits": cr,
+            "goods_received": list(new_grns.values()),
             "stats": p.get("stats", {}), "balances": p.get("balances", {}), "cashiers": p.get("cashiers", [])}
 
 
@@ -259,11 +281,35 @@ def post(db: Session, day: HmsDay, actor: str) -> dict:
                             due=day.business_date + timedelta(days=cust.terms_days), reference=c["reference"][:60],
                             description="Guest or event account transferred from the HMS", total=c["amount"],
                             journal_id=j.id, source="hms"))
+    _sync_goods_received(db, day, pv["goods_received"])
     day.status, day.journal_id, day.posted_by = "posted", j.id, actor
     day.note = "; ".join(check_balances(db, day)) or None
     L.audit(db, actor, "hms-post", "hms_day", f"{day.business_date} v{day.version}", j.number)
     db.commit()
     return {"journal": j, "reversal": reversal, "differences": day.note}
+
+
+def _sync_goods_received(db: Session, day: HmsDay, grns: list[dict]) -> None:
+    """Deliveries of the day become GRNI items. A re-sent day replaces the ones not yet billed."""
+    existing = {g.number: g for g in db.scalars(select(GoodsReceived).where(GoodsReceived.business_date == day.business_date))}
+    for n, g in existing.items():
+        if n not in {x["grn"] for x in grns} and g.bill_id is None:
+            db.delete(g)
+    for x in grns:
+        g = existing.get(x["grn"]) or db.scalar(select(GoodsReceived).where(GoodsReceived.number == x["grn"]))
+        if not g:
+            g = GoodsReceived(number=str(x["grn"])[:20])
+            db.add(g)
+        if g.bill_id is None:
+            g.business_date, g.order, g.store = day.business_date, str(x.get("order", ""))[:20], str(x.get("store", ""))[:20]
+            g.supplier, g.amount = str(x.get("supplier", ""))[:120], int(x["amount"])
+            g.delivery_note = (str(x.get("delivery_note") or "")[:60]) or None
+        g.hms_day_id = day.id
+
+
+def grni_open(db: Session) -> list[GoodsReceived]:
+    return list(db.scalars(select(GoodsReceived).where(GoodsReceived.bill_id.is_(None))
+                           .order_by(GoodsReceived.business_date, GoodsReceived.id)))
 
 
 def reject(db: Session, day: HmsDay, actor: str, reason: str) -> None:
@@ -292,6 +338,14 @@ def check_balances(db: Session, day: HmsDay) -> list[str]:
         if ours != bal[key]:
             out.append(f"{label}: ledger {ours / 100:,.2f}, HMS {bal[key] / 100:,.2f}, "
                        f"difference {(ours - bal[key]) / 100:,.2f}")
+    for store, amount in (bal.get("stock") or {}).items():
+        m = resolve(db, f"stock:{store}")
+        if not m:
+            continue
+        ours = L.balance(db, m.account_id, upto=day.business_date)
+        if ours != amount:
+            out.append(f"Stock, {store} store: ledger {ours / 100:,.2f}, HMS {amount / 100:,.2f}, "
+                       f"difference {(ours - amount) / 100:,.2f}")
     return out
 
 

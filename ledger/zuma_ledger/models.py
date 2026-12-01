@@ -248,6 +248,8 @@ class Bill(Base):
     supplier: Mapped[Supplier] = relationship()
     account: Mapped[Account] = relationship()
     department: Mapped["Department | None"] = relationship()
+    grn_id: Mapped[int | None] = mapped_column(ForeignKey("goods_received.id", use_alter=True, name="fk_bills_grn_id"))   # bill for a delivery from the stores
+    grn: Mapped["GoodsReceived | None"] = relationship(foreign_keys=[grn_id], post_update=True)
     __table_args__ = (UniqueConstraint("supplier_id", "supplier_ref"),)
 
     @property
@@ -341,6 +343,23 @@ class HmsDay(Base):
     posted_by: Mapped[str | None] = mapped_column(String(40))
     note: Mapped[str | None] = mapped_column(String(300))
     __table_args__ = (UniqueConstraint("business_date", "version"),)
+
+
+class GoodsReceived(Base):
+    """A delivery into the stores, from the HMS day package. It sits in "goods received, not invoiced" (GRNI)
+    until the supplier's invoice is entered against it as a bill."""
+    __tablename__ = "goods_received"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    number: Mapped[str] = mapped_column(String(20), unique=True)      # GRN-000001 (the HMS number)
+    business_date: Mapped[date] = mapped_column(Date, index=True)
+    order: Mapped[str] = mapped_column(String(20))                    # PO-000001
+    supplier: Mapped[str] = mapped_column(String(120))                # supplier name as the HMS has it
+    store: Mapped[str] = mapped_column(String(20))
+    delivery_note: Mapped[str | None] = mapped_column(String(60))
+    amount: Mapped[int] = mapped_column(BigInteger)                   # order price x quantity, before VAT
+    hms_day_id: Mapped[int] = mapped_column(ForeignKey("hms_days.id"))
+    bill_id: Mapped[int | None] = mapped_column(ForeignKey("bills.id"))
+    bill: Mapped["Bill | None"] = relationship(foreign_keys=[bill_id])
 
 
 class Setting(Base):

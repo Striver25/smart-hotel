@@ -19,8 +19,8 @@ import httpx
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..models import (AccountsSend, AuditLog, EventLine, FolioLine, Reservation, ResStatus, Room, RoomStatus, RoomType,
-                      Sale)
+from ..models import (AccountsSend, AuditLog, EventLine, FolioLine, GoodsReceipt, PurchaseOrder, Reservation, ResStatus,
+                      Room, RoomStatus, RoomType, Sale, StockMove, Store)
 from .reports import _as_utc, _local_day_bounds
 
 FORMAT = "zuma-day/1"
@@ -58,13 +58,13 @@ def night_audit_missing(db: Session, d: date) -> list[str]:
 
 def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> dict:
     lo, hi = _local_day_bounds(d, tz)
-    entries: dict[tuple[str, str, str], int] = defaultdict(int)
+    entries: dict[tuple[str, str, str, str], int] = defaultdict(int)
     city: list[dict] = []
     cashiers: dict[tuple[str, str], int] = defaultdict(int)
 
-    def add(debit: str, credit: str, amount: int, memo: str):
+    def add(debit: str, credit: str, amount: int, memo: str, department: str = ""):
         if amount:
-            entries[(debit, credit, memo)] += amount
+            entries[(debit, credit, memo, department)] += amount
 
     lines = [l for l in db.scalars(select(FolioLine).options(joinedload(FolioLine.reservation).joinedload(Reservation.room_type),
                                                              joinedload(FolioLine.reservation).joinedload(Reservation.guest)))
@@ -136,6 +136,7 @@ def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> 
             add("pay:cash", "cash:over-short", sh.variance, f"Cash over {sh.number} {sh.username}"[:60])
         shifts.append({"shift": sh.number, "user": sh.username, "station": sh.station,
                        "expected_cash": sh.expected_cash, "counted_cash": sh.counted_cash, "variance": sh.variance})
+    goods_received, stock = _stores(db, d, add)
     # Closing balances for the ledger to compare with.
     guest = deposit = 0
     for r in db.scalars(select(Reservation).options(selectinload(Reservation.folio))):
@@ -151,17 +152,50 @@ def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> 
     posted_nights = sum(1 for l in lines if l.kind == "room" and l.amount_kobo > 0)   # what the room revenue pays for
     return {"format": FORMAT, "business_date": d.isoformat(), "version": version, "sent_by": sent_by,
             "sent_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "entries": [{"debit": dr, "credit": cr, "memo": m, "amount": a} for (dr, cr, m), a in sorted(entries.items()) if a > 0],
+            "entries": [{"debit": dr, "credit": cr, "memo": m, "amount": a, **({"department": dp} if dp else {})}
+                        for (dr, cr, m, dp), a in sorted(entries.items()) if a > 0],
             "city_ledger": city, "stats": {"rooms_available": sellable, "rooms_sold": sold, "room_nights_posted": posted_nights},
-            "balances": {"guest": guest, "deposit": deposit, "event": event},
+            "balances": {"guest": guest, "deposit": deposit, "event": event, "stock": stock},
+            "goods_received": goods_received,
             "cashiers": [{"user": u, "method": m, "amount": a} for (u, m), a in sorted(cashiers.items()) if a],
             "shifts": shifts}
+
+
+def _stores(db: Session, d: date, add) -> tuple[list[dict], dict[str, int]]:
+    """The stores' day: deliveries (stock up, owed to suppliers through GRNI), issues to sections (cost to their
+    department), transfers between stores, count differences and opening stock. All at weighted-average cost."""
+    from .stores import value_at
+    stores = {s.id: s for s in db.scalars(select(Store))}
+    for m in db.scalars(select(StockMove).options(joinedload(StockMove.item), joinedload(StockMove.section))
+                        .where(StockMove.business_date == d).order_by(StockMove.id)):
+        st, v = stores[m.store_id], m.value_kobo
+        here = f"stock:{st.code}"
+        if m.kind == "receipt":
+            add(here, "grni", v, "Goods received into stores")
+        elif m.kind == "opening":
+            add(here, "stock:opening", v, "Opening stock")
+        elif m.kind == "issue":
+            add(f"issue:{m.item.category}", here, -v, f"Issued to {m.section.name}"[:60], m.section.department)
+        elif m.kind == "transfer" and v > 0:       # the incoming leg carries the value; the outgoing leg mirrors it
+            add(here, f"stock:{stores[m.other_store_id].code}", v, "Transfers between stores")
+        elif m.kind == "count":
+            if v < 0:
+                add("stock:loss", here, -v, "Stock count shortages", st.department)
+            else:
+                add(here, "stock:loss", v, "Stock count surpluses", st.department)
+    grns = [{"grn": g.number, "order": g.order.number, "supplier": g.order.vendor.name, "store": g.order.store.code,
+             "delivery_note": g.delivery_note or "", "amount": g.value_kobo}
+            for g in db.scalars(select(GoodsReceipt).options(joinedload(GoodsReceipt.order).joinedload(PurchaseOrder.vendor),
+                                                             joinedload(GoodsReceipt.order).joinedload(PurchaseOrder.store))
+                                .where(GoodsReceipt.business_date == d).order_by(GoodsReceipt.id)) if g.value_kobo > 0]
+    return grns, {s.code: value_at(db, s, d) for s in stores.values()}
 
 
 def summary(p: dict) -> dict:
     """Totals the manager checks before sending."""
     rev = defaultdict(int)
     pay = defaultdict(int)
+    stores = defaultdict(int)
     for e in p["entries"]:
         for code, sign in ((e["credit"], 1), (e["debit"], -1)):
             if code.startswith(("room:", "outlet:", "charge:", "golf:", "gym:")):
@@ -171,9 +205,16 @@ def summary(p: dict) -> dict:
             pay[e["debit"][4:]] += e["amount"]
         if e["credit"].startswith("pay:"):
             pay[e["credit"][4:]] -= e["amount"]
+        if e["credit"] == "grni":
+            stores["Goods received"] += e["amount"]
+        if e["debit"].startswith("issue:"):
+            stores["Issued to sections"] += e["amount"]
+        if "stock:loss" in (e["debit"], e["credit"]):
+            stores["Count shortages less surpluses"] += e["amount"] * (1 if e["debit"] == "stock:loss" else -1)
     return {"revenue": dict(sorted(rev.items())), "revenue_total": sum(rev.values()), "payments": dict(pay),
             "payments_total": sum(pay.values()), "city_total": sum(c["amount"] for c in p["city_ledger"]),
-            "unnamed_city": [c for c in p["city_ledger"] if not c["account"].strip()]}
+            "unnamed_city": [c for c in p["city_ledger"] if not c["account"].strip()],
+            "stores": {k: v for k, v in stores.items() if v}}
 
 
 def next_version(db: Session, d: date) -> int:

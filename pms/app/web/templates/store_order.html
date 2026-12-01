@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs, status as tag %}{% block title %}{{ po.number }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between"><h1 style="margin:0">{{ po.number }} {{ tag(po.status) }}</h1><button class="ghost no-print" onclick="window.print()">Print</button></div>
+<div class="no-print" style="margin-top:12px">{{ tabs(user, '/stores/orders') }}</div>
+<section class="panel"><div class="grid g2"><div><p class="muted" style="margin:0">Supplier</p><p style="margin:2px 0 8px"><b>{{ po.vendor.name }}</b>{% if po.vendor.phone %}<br>{{ po.vendor.phone }}{% endif %}{% if po.vendor.email %}<br>{{ po.vendor.email }}{% endif %}{% if po.vendor.address %}<br>{{ po.vendor.address }}{% endif %}</p></div>
+<div><p class="muted" style="margin:0">Deliver to</p><p style="margin:2px 0 8px"><b>Zuma Rock Resort, {{ po.store.name }}</b>{% if po.expected %}<br>by {{ po.expected.strftime('%d %b %Y') }}{% endif %}</p></div></div>
+<p class="muted">Raised by {{ po.created_by }} on {{ (po.created_at|local).strftime('%d %b %Y') }}{% if po.approved_by %} · approved by {{ po.approved_by }}{% endif %}{% if po.request_id %} · from <a href="/stores/requests/{{ po.request_id }}">PR-{{ '%06d'|format(po.request_id) }}</a>{% endif %}</p>
+{% if po.note %}<p>{{ po.note }}</p>{% endif %}
+<form method="post" action="/stores/orders/{{ po.id }}/receive" id="recv"><input type="hidden" name="csrf" value="{{ csrf }}">
+<table><tr><th>Item</th><th class="num">Ordered</th><th class="num">Price per unit</th><th class="num">Amount</th><th class="num">Received</th>{% if keeper and po.status in ['approved','part_received'] %}<th class="num no-print">Delivered now</th>{% endif %}</tr>
+{% for l in po.lines %}<tr><td>{{ l.item.name }}</td><td class="num">{{ fmt(l.qty) }} {{ l.item.unit }}</td><td class="num">{{ l.unit_kobo|naira }}</td><td class="num">{{ ((l.qty|float) * l.unit_kobo)|round|int|naira }}</td><td class="num">{{ fmt(l.received) }}</td>
+{% if keeper and po.status in ['approved','part_received'] %}<td class="num no-print">{% if left(l) > 0 %}<input name="recv_{{ l.id }}" inputmode="decimal" placeholder="{{ fmt(left(l)) }}" aria-label="Quantity of {{ l.item.name }} delivered" style="max-width:100px;text-align:right">{% endif %}</td>{% endif %}</tr>{% endfor %}
+<tr class="sub"><td colspan="3">Total before VAT</td><td class="num">{{ po.total_kobo|naira }}</td><td></td>{% if keeper and po.status in ['approved','part_received'] %}<td class="no-print"></td>{% endif %}</tr></table>
+{% if keeper and po.status in ['approved','part_received'] %}<div class="row no-print" style="margin-top:12px"><div><label for="dn">Supplier's delivery note number</label><input id="dn" name="delivery_note"></div></div>
+<button class="no-print" onclick="return confirm('Record this delivery? Stock goes up at the order price.')">Record goods received</button>{% endif %}</form></section>
+{% if grns %}<section class="panel" style="margin-top:16px"><h2>Goods received</h2><table><tr><th>GRN</th><th>Date</th><th>Delivery note</th><th>Received by</th><th class="num">Value</th></tr>
+{% for g in grns %}<tr><td>{{ g.number }}</td><td>{{ g.business_date.strftime('%d %b %Y') }}</td><td>{{ g.delivery_note or '' }}</td><td>{{ g.received_by }}</td><td class="num">{{ g.value_kobo|naira }}</td></tr>{% endfor %}</table>
+<p class="muted" style="font-size:13px">Each receipt goes to Zuma Ledger with the day's package as "goods received, not yet invoiced". The accounts team turns it into the supplier's bill when the invoice arrives.</p></section>{% endif %}
+<div class="actions no-print" style="margin-top:16px">
+{% if po.status == 'draft' and manager %}<form method="post" action="/stores/orders/{{ po.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Approve order</button></form>{% endif %}
+{% if po.status in ['draft','approved'] and buyer %}<form class="actions" method="post" action="/stores/orders/{{ po.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" placeholder="Reason for cancelling" aria-label="Reason for cancelling" required><button class="danger">Cancel order</button></form>{% endif %}</div>
+{% endblock %}

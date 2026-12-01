@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs, line_rows, status as tag %}{% block title %}Requisitions{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between"><h1 style="margin:0">Store requisitions</h1>
+<form class="actions no-print" method="get"><select name="status" aria-label="Status"><option value="">All</option><option value="open" {{ 'selected' if status == 'open' }}>not yet fully released</option>{% for x in ['submitted','approved','part_released','released','rejected'] %}<option value="{{ x }}" {{ 'selected' if x == status }}>{{ x.replace('_',' ') }}</option>{% endfor %}</select><button class="ghost">Show</button></form></div>
+<div style="margin-top:12px">{{ tabs(user, '/stores/requisitions') }}</div>
+<p class="muted">A section asks the store for items; a manager approves (and can reduce the quantities); the storekeeper releases them. The cost is charged to the section's department.</p>
+<section class="panel scroll"><table><tr><th>Requisition</th><th>Section</th><th>Store</th><th>Raised by</th><th>Date</th><th>Status</th></tr>
+{% for r in rows %}<tr><td><a href="/stores/requisitions/{{ r.id }}">{{ r.number }}</a></td><td>{{ r.section.name }}</td><td>{{ r.section.store.name }}</td><td>{{ r.requested_by }}</td><td>{{ (r.requested_at|local).strftime('%d %b %H:%M') }}</td><td>{{ tag(r.status) }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No requisitions.</td></tr>{% endfor %}</table></section>
+<section class="panel" style="margin-top:16px"><h2>New requisition</h2>
+<form method="post" action="/stores/requisitions"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="sc">Section</label><select id="sc" name="section">{% for s in sections %}<option value="{{ s.id }}">{{ s.name }} (from {{ s.store.name }})</option>{% endfor %}</select></div>
+<div><label for="sn">Note</label><input id="sn" name="note" placeholder="e.g. weekend functions"></div></div>
+{{ line_rows(items, n) }}<button>Send for approval</button></form></section>
+{% endblock %}

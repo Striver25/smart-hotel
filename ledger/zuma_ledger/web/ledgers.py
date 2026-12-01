@@ -7,10 +7,10 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 
-from ..models import (Account, AccountType, BankAccount, Bill, Customer, Department, JournalLine, Receipt, Role,
-                      SalesInvoice, StatementLine, Supplier, SupplierPayment)
+from ..models import (Account, AccountType, BankAccount, Bill, Customer, Department, GoodsReceived, JournalLine, Receipt,
+                      Role, SalesInvoice, StatementLine, Supplier, SupplierPayment)
 from ..money import parse_kobo
-from ..services import bank as B, importers as I, ledger as L, purchases as P, sales as S
+from ..services import bank as B, hms as H, importers as I, ledger as L, purchases as P, sales as S
 from .common import APPROVE, BUY, FIN, READ, SALES, allow, back, csrf, db_session, flash, parse_date, render, today
 
 router = APIRouter(include_in_schema=False)
@@ -188,7 +188,26 @@ def bills(request: Request, status: str = "", db=Depends(db_session), user=Depen
     q = select(Bill).order_by(Bill.date.desc(), Bill.id.desc()).limit(300)
     if status:
         q = q.where(Bill.status == status)
-    return render(request, "bills.html", user, rows=list(db.scalars(q)), status=status, fin=user.role in FIN)
+    suppliers = list(db.scalars(select(Supplier).where(Supplier.active).order_by(Supplier.name)))
+    by_name = {x.name.lower(): x.id for x in suppliers}
+    return render(request, "bills.html", user, rows=list(db.scalars(q)), status=status, fin=user.role in FIN,
+                  grni=H.grni_open(db), suppliers=suppliers, by_name=by_name, can_enter=user.role in BUY)
+
+
+@router.post("/grni/{gid}/bill", dependencies=[Depends(csrf)])
+def grni_bill(request: Request, gid: int, supplier_id: int = Form(...), supplier_ref: str = Form(...), on: str = Form(...),
+              net: str = Form(...), vat: str = Form(""), db=Depends(db_session), user=Depends(allow(BUY))):
+    g = db.get(GoodsReceived, gid) or _404()
+    s = db.get(Supplier, supplier_id) or _404()
+    try:
+        b = P.enter_bill_for_delivery(db, user.username, grn=g, supplier=s, supplier_ref=supplier_ref,
+                                      on=date.fromisoformat(on), net=parse_kobo(net, allow_zero=False),
+                                      vat=parse_kobo(vat or 0))
+        flash(request, f"{b.number} entered for {g.number}; another person approves it")
+    except (P.PurchaseError, L.LedgerError, ValueError) as e:
+        db.rollback()
+        flash(request, str(e), "error")
+    return back("/bills#grni")
 
 
 @router.post("/bills/{bid}/{action}", dependencies=[Depends(csrf)])

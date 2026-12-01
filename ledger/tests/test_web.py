@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import date, timedelta
 
@@ -7,7 +8,7 @@ from sqlalchemy import select
 
 from zuma_ledger.config import Settings
 from zuma_ledger.main import create_app
-from zuma_ledger.models import BankAccount, Customer, HmsDay, Role, Supplier
+from zuma_ledger.models import Account, BankAccount, Customer, HmsDay, Role, Supplier
 from zuma_ledger.seed import create_user, seed
 from zuma_ledger.services import hms, purchases as P, sales as S, ledger as L
 from tests.conftest import D, KEY, PW, SECRET, package, sign
@@ -135,3 +136,33 @@ def test_lockout_after_five_wrong_passwords(app):
     r = c.get("/login")
     r = c.post("/login", data={"username": "acc", "password": PW, "csrf": csrf_of(r.text)}, follow_redirects=True)
     assert "locked" in r.text
+
+
+def test_goods_received_billed_from_the_bills_page(app):
+    """A stores delivery from the day package waits in GRNI; AP enters the invoice there and Finance approves."""
+    body = package(entries=[{"debit": "stock:central", "credit": "grni", "amount": 600_000_00, "memo": "Goods received"},
+                            {"debit": "issue:food", "credit": "stock:central", "amount": 120_000_00, "memo": "Issued",
+                             "department": "cilantro"}])
+    p = json.loads(body)
+    p["goods_received"] = [{"grn": "GRN-000001", "order": "PO-000001", "supplier": "Suleja Foods Ltd", "store": "central",
+                            "delivery_note": "DN-9", "amount": 600_000_00}]
+    p["balances"] = {"stock": {"central": 480_000_00}}
+    with app.state.Session() as db:
+        day, _ = hms.receive(db, json.dumps(p).encode())
+        res = hms.post(db, day, "acc")
+        assert res["differences"] is None
+        sup = P.save_supplier(db, "ap", name="Suleja Foods Ltd")
+    ap = login(app, "ap")
+    page = ap.get("/bills").text
+    assert "GRN-000001" in page and f'value="{sup.id}" selected' in page
+    gid = re.search(r'action="/grni/(\d+)/bill"', page).group(1)
+    r = ap.post(f"/grni/{gid}/bill", data={"csrf": csrf_of(page), "supplier_id": sup.id, "supplier_ref": "INV-77",
+                                          "on": D.isoformat(), "net": "590,000", "vat": "44,250"}, follow_redirects=True)
+    assert "entered for GRN-000001" in r.text and "Nothing waiting for an invoice" in r.text
+    fc = login(app, "fc")
+    bid = re.search(r'action="/bills/(\d+)/approve"', fc.get("/bills").text).group(1)
+    fc.post(f"/bills/{bid}/approve", data={"csrf": csrf_of(fc.get("/bills").text)})
+    with app.state.Session() as db:
+        acc = {a.code: a.id for a in db.scalars(select(Account))}
+        assert L.balance(db, acc["2410"]) == 0 and L.balance(db, acc["7960"]) == -10_000_00   # cheaper than ordered
+        assert L.balance(db, acc["5000"]) == 120_000_00

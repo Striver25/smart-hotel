@@ -13,7 +13,8 @@ from sqlalchemy import select
 
 from .config import Settings
 from .db import make_engine, make_session_factory
-from .models import Block, GymPlan, MenuItem, Outlet, Role, Room, RoomType, StaffUser, Therapist, Treatment, Venue
+from .models import (Block, GymPlan, MenuItem, Outlet, Role, Room, RoomType, Section, StaffUser, Store, Therapist,
+                     Treatment, Venue)
 from .security import hash_password
 
 ROOM_TYPES = [  # code, name, rate in naira (resort price list, Nov 2026), max guests (placeholder), bedrooms, for sale
@@ -116,6 +117,30 @@ def seed_leisure(session) -> None:
     session.commit()
 
 
+STORES = [  # code, name, ledger department (count differences), sections: code, name, department bearing the cost
+    ("central", "Central Store", "restaurant", [
+        ("restaurant", "Rock Restaurant", "restaurant"), ("cilantro", "Cilantro", "cilantro"),
+        ("club-main", "Club House Main", "club-main"), ("club-secondary", "Club House Secondary", "club-secondary")]),
+    ("maintenance", "Maintenance Store", "maintenance", [("maintenance", "Maintenance", "maintenance")]),
+    ("housekeeping", "Housekeeping Store", "rooms", [
+        ("housekeeping", "Housekeeping (rooms)", "rooms"), ("laundry", "Laundry", "rooms")]),
+]
+
+
+def seed_stores(session) -> None:
+    """The three stores and the sections that draw from them. Adds what is missing; never changes edits."""
+    for code, name, dept, sections in STORES:
+        store = session.scalar(select(Store).where(Store.code == code))
+        if not store:
+            store = Store(code=code, name=name, department=dept)
+            session.add(store)
+            session.flush()
+        for scode, sname, sdept in sections:
+            if not session.scalar(select(Section).where(Section.code == scode)):
+                session.add(Section(code=scode, name=sname, store_id=store.id, department=sdept))
+    session.commit()
+
+
 def create_user(session, username: str, password: str, role: Role, full_name: str) -> StaffUser:
     if len(password) < 10:
         raise SystemExit("Password must be at least 10 characters")
@@ -135,6 +160,7 @@ def main():
     with Session() as db:
         seed(db)
         seed_leisure(db)
+        seed_stores(db)
         if args.admin_user and args.admin_password:
             create_user(db, args.admin_user, args.admin_password, Role.ADMIN, "Administrator")
         print(f"Rooms: {len(list(db.scalars(select(Room))))}")

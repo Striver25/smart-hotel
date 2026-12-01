@@ -18,7 +18,7 @@ from zuma_ledger.seed import seed as seed_ledger                   # noqa: E402
 from zuma_ledger.services import hms as ledger_hms, ledger as L    # noqa: E402
 
 from app.config import Settings                                    # noqa: E402
-from app.models import Outlet, RoomType                            # noqa: E402
+from app.models import Outlet, Role, RoomType                          # noqa: E402
 from app.services import accounts as acct                          # noqa: E402
 from app.services.events import Events                             # noqa: E402
 from app.services.frontdesk import FrontDeskError                  # noqa: E402
@@ -35,7 +35,8 @@ def ledger(tmp_path):
                                        hms_api_key=KEY, hms_secret=SECRET, secure_cookies=False))
     with app.state.Session() as s:
         seed_ledger(s)
-    return app
+    yield app
+    app.state.engine.dispose()
 
 
 def settings():
@@ -143,3 +144,82 @@ def test_manager_sees_send_panel(app, db, fd):
     c2 = TestClient(app)
     login(c2, "desk", "desk-password-1")
     assert "Send day to Accounts" not in c2.get("/reports").text
+
+
+def test_stores_day_reaches_the_ledger(db, ledger):
+    """Deliveries, issues, a transfer, a count and opening stock: stock accounts in the ledger equal the stores,
+    issues land on the section's department, and the supplier's invoice clears GRNI with the price difference."""
+    from decimal import Decimal as Q
+
+    from zuma_ledger.models import Account, Bill, Department, GoodsReceived, JournalLine, Role as LRole, Supplier
+    from zuma_ledger.seed import create_user as create_ledger_user
+    from zuma_ledger.services import purchases as LP
+
+    from app.models import Section, StaffUser
+    from app.seed import create_user
+    from app.services import stores as st
+
+    d = datetime(2026, 11, 20).date()
+    create_user(db, "store1", "store-pass-12", Role.STORES, "Sule Store")
+    boss = db.scalar(select(StaffUser).where(StaffUser.username == "boss"))
+    central, hk = st.store_by_code(db, "central"), st.store_by_code(db, "housekeeping")
+    rice = st.save_item(db, "store1", code="rice", name="Rice 50kg", unit="bag", category="food")
+    soap = st.save_item(db, "store1", code="soap", name="Soap", unit="piece", category="amenities")
+    st.opening(db, "store1", hk, soap, Q(100), 15_000, d)                            # 15,000.00 opening
+    vendor = st.save_vendor(db, "buyer", name="Suleja Foods Ltd")
+    po = st.create_order(db, "buyer", vendor, central, [(rice, Q(10), 6_000_000)])
+    st.approve_order(db, boss, po)
+    grn = st.receive(db, "store1", po, {po.lines[0].id: Q(10)}, d, "DN-9")          # 600,000.00 into central
+    kitchen = db.scalar(select(Section).where(Section.code == "cilantro"))
+    sr = st.create_requisition(db, "waiter", kitchen, [(rice, Q(2))])
+    st.decide_requisition(db, boss, sr, True)
+    st.release(db, "store1", sr, {sr.lines[0].id: Q(2)}, d)                          # 120,000.00 food cost, cilantro
+    st.transfer(db, "store1", central, hk, [(rice, Q(1))], d)                        # 60,000.00 central -> hk
+    c = st.start_count(db, "store1", hk)
+    st.submit_count(db, "store1", c, {l.id: (Q(90) if l.item.code == "SOAP" else Q(1)) for l in c.lines})
+    st.decide_count(db, boss, c, True, d)                                            # 10 soaps short: 1,500.00
+
+    client = TestClient(ledger, base_url="http://ledger")
+    log = acct.send(db, settings(), d, "boss", d, client=client)
+    assert log.status == "sent", log.detail
+    with ledger.state.Session() as ldb:
+        day = ldb.scalar(select(HmsDay))
+        p = ledger_hms.payload(day)
+        assert p["balances"]["stock"] == {"central": 42_000_000, "maintenance": 0, "housekeeping": 7_350_000}
+        assert p["goods_received"][0]["grn"] == grn.number and p["goods_received"][0]["supplier"] == "Suleja Foods Ltd"
+        pv = ledger_hms.preview(ldb, day)
+        assert not pv["errors"], pv["errors"]
+        res = ledger_hms.post(ldb, day, "accountant")
+        assert res["differences"] is None, res["differences"]                       # ledger stock = stores
+        acc = {a.code: a.id for a in ldb.scalars(select(Account))}
+        assert L.balance(ldb, acc["1700"]) == 42_000_000
+        assert L.balance(ldb, acc["1702"]) == 7_350_000
+        assert L.balance(ldb, acc["2410"]) == -60_000_000                            # owed, not yet invoiced
+        assert L.balance(ldb, acc["5000"]) == 12_000_000
+        cil = ldb.scalar(select(Department).where(Department.code == "cilantro"))
+        food = ldb.scalar(select(JournalLine).where(JournalLine.account_id == acc["5000"]))
+        assert food.department_id == cil.id
+        assert L.balance(ldb, acc["7950"]) == 150_000
+
+        # The supplier invoices 610,000 + VAT: GRNI clears at 600,000, 10,000 is a price difference.
+        g = ldb.scalar(select(GoodsReceived))
+        sup = LP.save_supplier(ldb, "ap", name="Suleja Foods Ltd")
+        b = LP.enter_bill_for_delivery(ldb, "ap", grn=g, supplier=sup, supplier_ref="INV-77", on=d,
+                                       net=61_000_000, vat=4_575_000)
+        create_ledger_user(ldb, "fc2", "fc2-password-1", LRole.CONTROLLER, "FC")
+        LP.approve_bill(ldb, "fc2", b)
+        assert L.balance(ldb, acc["2410"]) == 0
+        assert L.balance(ldb, acc["7960"]) == 1_000_000
+        assert ledger_hms.grni_open(ldb) == []
+        with pytest.raises(LP.PurchaseError):
+            LP.enter_bill_for_delivery(ldb, "ap", grn=g, supplier=sup, supplier_ref="INV-78", on=d, net=1)
+        assert ldb.scalar(select(Bill)).grn_id == g.id and ldb.scalar(select(Supplier)).name == "Suleja Foods Ltd"
+
+    # Sending the day again keeps the billed delivery (same amount) and reposts cleanly.
+    acct.send(db, settings(), d, "boss", d, client=client)
+    with ledger.state.Session() as ldb:
+        v2 = ldb.scalar(select(HmsDay).where(HmsDay.version == 2))
+        assert not ledger_hms.preview(ldb, v2)["errors"]
+        ledger_hms.post(ldb, v2, "accountant")
+        assert ldb.scalar(select(GoodsReceived)).bill_id is not None
+        assert ledger_hms.check_balances(ldb, v2) == []

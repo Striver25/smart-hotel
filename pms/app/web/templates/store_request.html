@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs, status as tag %}{% block title %}{{ pr.number }}{% endblock %}{% block body %}
+<h1>{{ pr.number }} {{ tag(pr.status) }} <span class="muted" style="font-size:15px;font-weight:400">{{ pr.store.name }}</span></h1>{{ tabs(user, '/stores/requests') }}
+<section class="panel"><p>Raised by <b>{{ pr.requested_by }}</b> on {{ (pr.requested_at|local).strftime('%d %b %Y %H:%M') }}{% if pr.needed_by %}, needed by {{ pr.needed_by.strftime('%d %b %Y') }}{% endif %}.{% if pr.note %} Reason: {{ pr.note }}{% endif %}</p>
+{% if pr.decided_by %}<p>{{ pr.status|capitalize if pr.status != 'ordered' else 'Approved' }} by <b>{{ pr.decided_by }}</b>{% if pr.decision_note %}: {{ pr.decision_note }}{% endif %}</p>{% endif %}
+<table><tr><th>Item</th><th class="num">Quantity</th><th class="num">Estimated price</th><th class="num">Estimate</th></tr>
+{% for l in pr.lines %}<tr><td>{{ l.item.name }}</td><td class="num">{{ fmt(l.qty) }} {{ l.item.unit }}</td><td class="num">{{ l.est_unit_kobo|naira }}</td><td class="num">{{ ((l.qty|float) * l.est_unit_kobo)|round|int|naira }}</td></tr>{% endfor %}
+<tr class="sub"><td colspan="3">Total estimate</td><td class="num">{{ pr.estimate_kobo|naira }}</td></tr></table>
+{% for o in orders %}<p>Ordered on <a href="/stores/orders/{{ o.id }}">{{ o.number }}</a> ({{ o.vendor.name }}, {{ o.status.replace('_', ' ') }}).</p>{% endfor %}</section>
+{% if pr.status == 'submitted' and manager %}<section class="panel" style="margin-top:16px"><h2>Decision</h2>
+<form method="post" action="/stores/requests/{{ pr.id }}/decide"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row"><div><label for="dn">Note (required to reject)</label><input id="dn" name="note"></div></div>
+<button name="decision" value="approve">Approve</button> <button class="danger" name="decision" value="reject">Reject</button></form></section>{% endif %}
+{% if pr.status == 'approved' and buyer %}<section class="panel" style="margin-top:16px"><h2>Make the purchase order</h2>
+<form method="post" action="/stores/orders"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="request" value="{{ pr.id }}"><div class="row">
+<div><label for="ov">Supplier</label><select id="ov" name="vendor" required><option value="">Choose…</option>{% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select></div>
+<div><label for="oe">Expected delivery</label><input id="oe" type="date" name="expected"></div><div><label for="on">Note</label><input id="on" name="note"></div></div>
+<table><tr><th>Item</th><th class="num">Quantity</th><th class="num">Agreed price per unit, before VAT (₦)</th></tr>
+{% for l in pr.lines %}<tr><td>{{ l.item.name }}<input type="hidden" name="item_{{ loop.index0 }}" value="{{ l.item_id }}"></td>
+<td class="num"><input name="qty_{{ loop.index0 }}" value="{{ fmt(l.qty) }}" inputmode="decimal" aria-label="Quantity of {{ l.item.name }}" style="max-width:110px;text-align:right"></td>
+<td class="num"><input name="price_{{ loop.index0 }}" value="{{ '%.2f'|format(l.est_unit_kobo / 100) if l.est_unit_kobo else '' }}" inputmode="decimal" required aria-label="Price of {{ l.item.name }}" style="max-width:130px;text-align:right"></td></tr>{% endfor %}</table>
+{% if not vendors %}<p class="muted">Add the supplier first under <a href="/stores/items#suppliers">Items &amp; suppliers</a>.</p>{% endif %}
+<button>Create purchase order</button></form></section>{% endif %}
+{% endblock %}

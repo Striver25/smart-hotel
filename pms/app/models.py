@@ -4,7 +4,7 @@ from __future__ import annotations
 import enum
 from datetime import date, datetime, timezone
 
-from sqlalchemy import (BigInteger, Boolean, Date, DateTime, Enum, ForeignKey, Integer, LargeBinary, String, Text, Time,
+from sqlalchemy import (BigInteger, Numeric, Boolean, Date, DateTime, Enum, ForeignKey, Integer, LargeBinary, String, Text, Time,
                         UniqueConstraint)
 from datetime import time
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -42,6 +42,9 @@ class Role(str, enum.Enum):
     FINANCE = "finance"
     OUTLET = "outlet"            # restaurant, bar, golf, spa staff
     SALES = "sales"              # conferences and events
+    STORES = "stores"            # storekeeper: receives goods, releases items, counts stock
+    PROCUREMENT = "procurement"  # purchasing: suppliers and purchase orders
+    MAINTENANCE = "maintenance"  # maintenance staff: request items from the maintenance store
 
 
 class Block(Base):
@@ -556,3 +559,237 @@ class CashMovement(Base):
     witness: Mapped[str | None] = mapped_column(String(40))
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     shift: Mapped[CashierShift] = relationship(back_populates="movements")
+
+
+# --- Stores, inventory and procurement -----------------------------------------------------------------------
+ITEM_CATEGORIES = {  # code -> label; the code decides the expense account in Zuma Ledger (issue:<code>)
+    "food": "Food", "beverage": "Beverages", "cleaning": "Cleaning materials", "amenities": "Guest amenities",
+    "linen": "Linen", "parts": "Spare parts and tools", "stationery": "Stationery", "other": "Other supplies",
+}
+
+
+class Store(Base):
+    __tablename__ = "stores"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True)        # central, maintenance, housekeeping
+    name: Mapped[str] = mapped_column(String(60))
+    department: Mapped[str] = mapped_column(String(30))             # ledger department for count differences
+    sections: Mapped[list["Section"]] = relationship(back_populates="store", order_by="Section.id")
+
+
+class Section(Base):
+    """A place that draws items from a store, e.g. Rock Restaurant kitchen from the central store."""
+    __tablename__ = "store_sections"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
+    department: Mapped[str] = mapped_column(String(30))             # ledger department that bears the cost
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    store: Mapped[Store] = relationship(back_populates="sections")
+
+
+class Item(Base):
+    __tablename__ = "items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    unit: Mapped[str] = mapped_column(String(20))                   # kg, litre, piece, carton, roll ...
+    category: Mapped[str] = mapped_column(String(20))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class StockLevel(Base):
+    """Quantity and total value of one item in one store; the unit cost is value / quantity (weighted average)."""
+    __tablename__ = "stock_levels"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"))
+    qty: Mapped[float] = mapped_column(Numeric(14, 3), default=0)
+    value_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    reorder_level: Mapped[float] = mapped_column(Numeric(14, 3), default=0)
+    store: Mapped[Store] = relationship()
+    item: Mapped[Item] = relationship()
+    __table_args__ = (UniqueConstraint("store_id", "item_id"),)
+
+
+class StockMove(Base):
+    """Every change to stock. Positive quantity and value = into the store."""
+    __tablename__ = "stock_moves"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"), index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))        # opening, receipt, issue, transfer, count
+    qty: Mapped[float] = mapped_column(Numeric(14, 3))
+    value_kobo: Mapped[int] = mapped_column(BigInteger)
+    qty_after: Mapped[float] = mapped_column(Numeric(14, 3))
+    reference: Mapped[str] = mapped_column(String(30))   # GRN-000001, SR-000004, TRF-000002, CNT-000001
+    section_id: Mapped[int | None] = mapped_column(ForeignKey("store_sections.id"))
+    other_store_id: Mapped[int | None] = mapped_column(ForeignKey("stores.id"))
+    business_date: Mapped[date] = mapped_column(Date, index=True)
+    by: Mapped[str] = mapped_column(String(40))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    store: Mapped[Store] = relationship(foreign_keys=[store_id])
+    item: Mapped[Item] = relationship()
+    section: Mapped["Section | None"] = relationship()
+
+
+class Vendor(Base):
+    """Supplier, as procurement knows it. Zuma Ledger keeps the supplier's account (matched by name)."""
+    __tablename__ = "vendors"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True)
+    phone: Mapped[str | None] = mapped_column(String(30))
+    email: Mapped[str | None] = mapped_column(String(120))
+    address: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class PurchaseRequest(Base):
+    __tablename__ = "purchase_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
+    status: Mapped[str] = mapped_column(String(16), default="submitted")   # submitted approved rejected ordered
+    requested_by: Mapped[str] = mapped_column(String(40))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    needed_by: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(300))
+    decided_by: Mapped[str | None] = mapped_column(String(40))
+    decision_note: Mapped[str | None] = mapped_column(String(300))
+    store: Mapped[Store] = relationship()
+    lines: Mapped[list["PurchaseRequestLine"]] = relationship(back_populates="request", order_by="PurchaseRequestLine.id",
+                                                             cascade="all, delete-orphan")
+
+    @property
+    def number(self) -> str:
+        return f"PR-{self.id:06d}"
+
+    @property
+    def estimate_kobo(self) -> int:
+        return sum(round(float(l.qty) * l.est_unit_kobo) for l in self.lines)
+
+
+class PurchaseRequestLine(Base):
+    __tablename__ = "purchase_request_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("purchase_requests.id"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"))
+    qty: Mapped[float] = mapped_column(Numeric(14, 3))
+    est_unit_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    request: Mapped[PurchaseRequest] = relationship(back_populates="lines")
+    item: Mapped[Item] = relationship()
+
+
+class PurchaseOrder(Base):
+    __tablename__ = "purchase_orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vendor_id: Mapped[int] = mapped_column(ForeignKey("vendors.id"))
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
+    request_id: Mapped[int | None] = mapped_column(ForeignKey("purchase_requests.id"))
+    status: Mapped[str] = mapped_column(String(16), default="draft")   # draft approved part_received received cancelled
+    expected: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(300))
+    created_by: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    approved_by: Mapped[str | None] = mapped_column(String(40))
+    vendor: Mapped[Vendor] = relationship()
+    store: Mapped[Store] = relationship()
+    lines: Mapped[list["PurchaseOrderLine"]] = relationship(back_populates="order", order_by="PurchaseOrderLine.id",
+                                                           cascade="all, delete-orphan")
+
+    @property
+    def number(self) -> str:
+        return f"PO-{self.id:06d}"
+
+    @property
+    def total_kobo(self) -> int:
+        return sum(round(float(l.qty) * l.unit_kobo) for l in self.lines)
+
+
+class PurchaseOrderLine(Base):
+    __tablename__ = "purchase_order_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("purchase_orders.id"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"))
+    qty: Mapped[float] = mapped_column(Numeric(14, 3))
+    unit_kobo: Mapped[int] = mapped_column(BigInteger)                 # agreed price per unit, before VAT
+    received: Mapped[float] = mapped_column(Numeric(14, 3), default=0)
+    order: Mapped[PurchaseOrder] = relationship(back_populates="lines")
+    item: Mapped[Item] = relationship()
+
+
+class GoodsReceipt(Base):
+    __tablename__ = "goods_receipts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("purchase_orders.id"))
+    delivery_note: Mapped[str | None] = mapped_column(String(60))
+    business_date: Mapped[date] = mapped_column(Date, index=True)
+    value_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    received_by: Mapped[str] = mapped_column(String(40))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    order: Mapped[PurchaseOrder] = relationship()
+
+    @property
+    def number(self) -> str:
+        return f"GRN-{self.id:06d}"
+
+
+class StoreRequisition(Base):
+    __tablename__ = "store_requisitions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section_id: Mapped[int] = mapped_column(ForeignKey("store_sections.id"))
+    status: Mapped[str] = mapped_column(String(16), default="submitted")  # submitted approved rejected part_released released
+    requested_by: Mapped[str] = mapped_column(String(40))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    note: Mapped[str | None] = mapped_column(String(300))
+    approved_by: Mapped[str | None] = mapped_column(String(40))
+    decision_note: Mapped[str | None] = mapped_column(String(300))
+    released_by: Mapped[str | None] = mapped_column(String(40))
+    section: Mapped[Section] = relationship()
+    lines: Mapped[list["StoreRequisitionLine"]] = relationship(back_populates="requisition", order_by="StoreRequisitionLine.id",
+                                                              cascade="all, delete-orphan")
+
+    @property
+    def number(self) -> str:
+        return f"SR-{self.id:06d}"
+
+
+class StoreRequisitionLine(Base):
+    __tablename__ = "store_requisition_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    requisition_id: Mapped[int] = mapped_column(ForeignKey("store_requisitions.id"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"))
+    qty: Mapped[float] = mapped_column(Numeric(14, 3))
+    approved: Mapped[float | None] = mapped_column(Numeric(14, 3))
+    released: Mapped[float] = mapped_column(Numeric(14, 3), default=0)
+    requisition: Mapped[StoreRequisition] = relationship(back_populates="lines")
+    item: Mapped[Item] = relationship()
+
+
+class StockCount(Base):
+    __tablename__ = "stock_counts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"))
+    status: Mapped[str] = mapped_column(String(16), default="counting")   # counting submitted approved rejected
+    started_by: Mapped[str] = mapped_column(String(40))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    approved_by: Mapped[str | None] = mapped_column(String(40))
+    note: Mapped[str | None] = mapped_column(String(300))
+    store: Mapped[Store] = relationship()
+    lines: Mapped[list["StockCountLine"]] = relationship(back_populates="count", order_by="StockCountLine.id",
+                                                        cascade="all, delete-orphan")
+
+    @property
+    def number(self) -> str:
+        return f"CNT-{self.id:06d}"
+
+
+class StockCountLine(Base):
+    __tablename__ = "stock_count_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    count_id: Mapped[int] = mapped_column(ForeignKey("stock_counts.id"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"))
+    system_qty: Mapped[float] = mapped_column(Numeric(14, 3))
+    counted: Mapped[float | None] = mapped_column(Numeric(14, 3))
+    count: Mapped[StockCount] = relationship(back_populates="lines")
+    item: Mapped[Item] = relationship()

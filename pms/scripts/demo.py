@@ -4,7 +4,7 @@
     python scripts/demo.py --lan              # whole local network, so phones can scan the guest app QR
     python scripts/demo.py --lan --port 8080  # another port
 
-Users: admin, manager, desk, finance, waiter, sales, hk - password: demo-password.
+Users: admin, manager, desk, finance, waiter, sales, hk, store, buyer, maint - password: demo-password.
 
 Zuma Ledger (accounts) starts alongside on port+100 (http://127.0.0.1:8100), already linked to the PMS:
 the manager sends a day from Reports; Finance posts it in the ledger.
@@ -32,7 +32,7 @@ from tests.mock_router_zc import MockRouter                    # noqa: E402
 from app.config import Settings                                # noqa: E402
 from app.main import create_app                                # noqa: E402
 from app.models import Role, RoomType                          # noqa: E402
-from app.seed import create_user, seed, seed_leisure                         # noqa: E402
+from app.seed import create_user, seed, seed_leisure, seed_stores                        # noqa: E402
 from app.services.frontdesk import FrontDesk                   # noqa: E402
 from app.services.wifi import WifiGateway                      # noqa: E402
 from sqlalchemy import select                                  # noqa: E402
@@ -74,6 +74,7 @@ app = create_app(s, wifi=wifi)
 with app.state.Session() as db:
     seed(db)
     seed_leisure(db)
+    seed_stores(db)
     for u, role, name in [("desk", Role.FRONT_DESK, "Ada Front Desk"), ("manager", Role.MANAGER, "Musa Manager"),
                           ("hk", Role.HOUSEKEEPING, "Hope Housekeeping"), ("admin", Role.ADMIN, "IT Admin"),
                           ("waiter", Role.OUTLET, "Wale Outlet"), ("sales", Role.SALES, "Sade Sales"),
@@ -173,6 +174,49 @@ with app.state.Session() as db:
     GuestApp(db, house[1]).request("maintenance", "The AC is making a rattling noise")
     GUEST_LINK = f"{PUBLIC}/g/{links[house[0].code]}"
 
+    # Stores: sample items with opening stock, a delivery, and requisitions at each step.  PLACEHOLDER prices.
+    from decimal import Decimal as _Q
+    from app.models import Section, StaffUser
+    from app.services import stores as st
+    for u, role, name in [("store", Role.STORES, "Sule Storekeeper"), ("buyer", Role.PROCUREMENT, "Bisi Procurement"),
+                          ("maint", Role.MAINTENANCE, "Musa Maintenance")]:
+        create_user(db, u, "demo-password", role, name)
+    boss = db.scalar(select(StaffUser).where(StaffUser.username == "manager"))
+    stores = {x.code: x for x in st.stores(db)}
+    stock = {  # store: (code, name, unit, category, opening qty, naira per unit, reorder level)
+        "central": [("RICE50", "Rice, 50 kg bag", "bag", "food", 12, 78_000, 5), ("OIL25", "Vegetable oil, 25 L", "keg", "food", 6, 52_000, 3),
+                    ("TOMP", "Tomato paste, 2.2 kg", "tin", "food", 30, 4_800, 10), ("CHICK", "Chicken, whole", "kg", "food", 40, 4_200, 20),
+                    ("WATER", "Bottled water 75 cl (12)", "pack", "beverage", 60, 2_400, 25), ("LAGER", "Local lager (24)", "crate", "beverage", 15, 14_500, 6)],
+        "housekeeping": [("SOAP", "Guest soap, 30 g", "piece", "amenities", 800, 150, 300), ("SHAMP", "Shampoo, 30 ml", "piece", "amenities", 600, 180, 300),
+                         ("TOILET", "Toilet roll", "roll", "amenities", 400, 350, 200), ("DETERG", "Laundry detergent, 5 kg", "bag", "cleaning", 10, 9_500, 4),
+                         ("TOWEL", "Bath towel", "piece", "linen", 120, 6_500, 40)],
+        "maintenance": [("BULB9", "LED bulb 9 W", "piece", "parts", 80, 1_200, 30), ("ACGAS", "AC gas R410a", "cylinder", "parts", 2, 95_000, 2),
+                        ("PAINT", "Emulsion paint, 20 L", "bucket", "parts", 4, 38_000, 2)],
+    }
+    items = {}
+    for store, rows in stock.items():
+        for code, name, unit, cat, q, naira, reorder in rows:
+            it = items[code] = st.save_item(db, "store", code=code, name=name, unit=unit, category=cat)
+            st.opening(db, "store", stores[store], it, _Q(q), naira * 100, today)
+            st.set_reorder(db, "store", stores[store], it, _Q(reorder))
+    sup = st.save_vendor(db, "buyer", name="Suleja Foods Ltd", phone="+2348030000010")
+    st.save_vendor(db, "buyer", name="Abuja Hotel Supplies", phone="+2348030000011")
+    pr = st.create_request(db, "store", stores["central"], [(items["RICE50"], _Q(10), 78_000_00), (items["OIL25"], _Q(4), 52_000_00)],
+                           note="Below reorder level after weekend events")
+    st.decide_request(db, boss, pr, True)
+    po = st.create_order(db, "buyer", sup, stores["central"], [(items["RICE50"], _Q(10), 79_500_00), (items["OIL25"], _Q(4), 52_000_00)], request=pr)
+    st.approve_order(db, boss, po)
+    st.receive(db, "store", po, {po.lines[0].id: _Q(10)}, today, "SF-2231")            # oil still to come
+    st.create_request(db, "store", stores["housekeeping"], [(items["TOWEL"], _Q(60), 6_500_00)], note="Replace worn towels")
+    sec = {x.code: x for x in db.scalars(select(Section))}
+    r1 = st.create_requisition(db, "waiter", sec["restaurant"], [(items["RICE50"], _Q(2)), (items["TOMP"], _Q(6)), (items["CHICK"], _Q(15))])
+    st.decide_requisition(db, boss, r1, True)
+    st.release(db, "store", r1, {l.id: l.approved for l in r1.lines}, today)
+    r2 = st.create_requisition(db, "hk", sec["housekeeping"], [(items["SOAP"], _Q(200)), (items["TOILET"], _Q(120))], note="Blocks 1 to 3")
+    st.decide_requisition(db, boss, r2, True)
+    st.create_requisition(db, "maint", sec["maintenance"], [(items["BULB9"], _Q(12))], note="Block 4 corridor")
+    st.transfer(db, "store", stores["central"], stores["housekeeping"], [(items["WATER"], _Q(10))], today, "Room minibars")
+
 ledger_app = None
 if not args.no_ledger:
     from zuma_ledger.config import Settings as LedgerSettings
@@ -198,6 +242,7 @@ if __name__ == "__main__":
     print()
     print("  Zuma Rock PMS demo")
     print(f"  Staff:       {PUBLIC}   (admin, manager, desk, finance, waiter, sales, hk / demo-password)")
+    print("  Stores:      store (storekeeper), buyer (procurement), maint (maintenance) / demo-password")
     print(f"  Guest app:   {GUEST_LINK}")
     print(f"  Slips saved: {tmp / 'print-out'}")
     if ledger_app is not None:

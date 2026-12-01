@@ -150,7 +150,8 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
     db.commit()
     request.session.clear()
     request.session.update(uid=user.id, csrf=secrets.token_urlsafe(24))
-    home = {Role.HOUSEKEEPING: "/rooms", Role.OUTLET: "/pos", Role.SALES: "/events"}.get(user.role, "/")
+    home = {Role.HOUSEKEEPING: "/rooms", Role.OUTLET: "/pos", Role.SALES: "/events", Role.STORES: "/stores",
+            Role.PROCUREMENT: "/stores/orders", Role.MAINTENANCE: "/stores/requisitions"}.get(user.role, "/")
     return back(home)
 
 

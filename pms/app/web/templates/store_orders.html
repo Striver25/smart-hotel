@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs, line_rows, status as tag %}{% block title %}Purchase orders{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between"><h1 style="margin:0">Purchase orders</h1>
+<form class="actions no-print" method="get"><select name="status" aria-label="Status"><option value="">All</option><option value="open" {{ 'selected' if status == 'open' }}>not yet fully received</option>{% for x in ['draft','approved','part_received','received','cancelled'] %}<option value="{{ x }}" {{ 'selected' if x == status }}>{{ x.replace('_',' ') }}</option>{% endfor %}</select><button class="ghost">Show</button></form></div>
+<div style="margin-top:12px">{{ tabs(user, '/stores/orders') }}</div>
+<section class="panel scroll"><table><tr><th>Order</th><th>Supplier</th><th>Store</th><th>Date</th><th>Expected</th><th class="num">Total (before VAT)</th><th>Status</th></tr>
+{% for o in rows %}<tr><td><a href="/stores/orders/{{ o.id }}">{{ o.number }}</a></td><td>{{ o.vendor.name }}</td><td>{{ o.store.name }}</td><td>{{ (o.created_at|local).strftime('%d %b') }}</td>
+<td>{{ o.expected.strftime('%d %b') if o.expected else '' }}</td><td class="num">{{ o.total_kobo|naira }}</td><td>{{ tag(o.status) }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No purchase orders.</td></tr>{% endfor %}</table></section>
+{% if buyer %}<section class="panel" style="margin-top:16px"><h2>New purchase order without a request</h2>
+<p class="muted">Normally an order starts from an approved purchase request. Use this for standing supplies agreed with management.</p>
+<form method="post" action="/stores/orders"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="ov">Supplier</label><select id="ov" name="vendor" required><option value="">Choose…</option>{% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select></div>
+<div><label for="os">Deliver to</label><select id="os" name="store">{% for s in stores %}<option value="{{ s.code }}">{{ s.name }}</option>{% endfor %}</select></div>
+<div><label for="oe">Expected delivery</label><input id="oe" type="date" name="expected"></div><div><label for="on">Note</label><input id="on" name="note"></div></div>
+{{ line_rows(items, n, True, 'Agreed price per unit, before VAT (₦)') }}<button>Create purchase order</button></form></section>{% endif %}
+{% endblock %}

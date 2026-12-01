@@ -12,6 +12,9 @@ runuser -u zuma -- git -C "$CODE" pull --ff-only
 after=$(runuser -u zuma -- git -C "$CODE" rev-parse --short HEAD)
 echo "==> Python packages"
 runuser -u zuma -- "$PY" -m pip install -q -r "$CODE/pms/requirements.txt" -r "$CODE/ledger/requirements.txt" -r "$CODE/zuma-connect/requirements.txt"
+echo "==> Database changes and new standard records (stores, ledger accounts and mappings)"
+(cd "$CODE/pms" && runuser -u zuma -- "$PY" -m app.seed >/dev/null)
+(cd "$CODE/ledger" && runuser -u zuma -- "$PY" -m zuma_ledger.seed >/dev/null)
 for unit in zuma-pms.service zuma-ledger.service zuma-backup.service zuma-backup.timer; do
   sed "s#/opt/zuma#$ZUMA_HOME#g" "$CODE/deploy/linux/$unit" > "/etc/systemd/system/$unit"
 done

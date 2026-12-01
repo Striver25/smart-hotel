@@ -1,0 +1,22 @@
+{# Shared pieces for the stores pages #}
+{% macro tabs(user, here) %}{% set r = user.role.value %}
+<nav class="actions no-print" style="margin-bottom:14px;gap:6px" aria-label="Stores">
+{% for href, label, roles in [
+  ('/stores', 'Overview', ['admin','manager','stores','procurement','finance']),
+  ('/stores/requisitions', 'Requisitions', ['admin','manager','stores','procurement','finance','outlet','housekeeping','maintenance']),
+  ('/stores/requests', 'Purchase requests', ['admin','manager','stores','procurement','finance']),
+  ('/stores/orders', 'Purchase orders', ['admin','manager','stores','procurement','finance']),
+  ('/stores/items', 'Items & suppliers', ['admin','manager','stores','procurement','finance']),
+  ('/stores/reports', 'Reports', ['admin','manager','stores','procurement','finance']) ] if r in roles %}
+<a class="btn {{ '' if here == href else 'ghost' }} small" href="{{ href }}">{{ label }}</a>{% endfor %}</nav>{% endmacro %}
+
+{% macro status(s) %}<span class="tag {{ {'submitted':'tentative','draft':'tentative','counting':'tentative','approved':'confirmed','ordered':'checked_in','part_received':'checked_in','part_released':'checked_in','received':'closed','released':'closed','rejected':'cancelled','cancelled':'cancelled'}.get(s, '') }}">{{ s.replace('_', ' ') }}</span>{% endmacro %}
+
+{% macro item_options(items, selected=None) %}<option value="">Choose item…</option>{% set ns = namespace(cat=None) %}{% for i in items %}{% if i.category != ns.cat %}{% if ns.cat %}</optgroup>{% endif %}<optgroup label="{{ i.category|capitalize }}">{% set ns.cat = i.category %}{% endif %}<option value="{{ i.id }}" {{ 'selected' if selected == i.id }}>{{ i.name }} ({{ i.unit }})</option>{% endfor %}{% if ns.cat %}</optgroup>{% endif %}{% endmacro %}
+
+{% macro line_rows(items, n, priced=False, price_label='Price per unit (₦)') %}
+<table class="lines"><tr><th>Item</th><th class="num">Quantity</th>{% if priced %}<th class="num">{{ price_label }}</th>{% endif %}</tr>
+{% for k in range(n) %}<tr><td><select name="item_{{ k }}" aria-label="Item, line {{ k + 1 }}" style="width:100%">{{ item_options(items) }}</select></td>
+<td class="num"><input name="qty_{{ k }}" inputmode="decimal" aria-label="Quantity, line {{ k + 1 }}" style="max-width:110px;text-align:right"></td>
+{% if priced %}<td class="num"><input name="price_{{ k }}" inputmode="decimal" aria-label="Price per unit, line {{ k + 1 }}" style="max-width:130px;text-align:right"></td>{% endif %}</tr>{% endfor %}</table>
+<p class="muted" style="font-size:13px">Leave unused lines blank.{% if not items %} No items yet: add them under Items &amp; suppliers.{% endif %}</p>{% endmacro %}

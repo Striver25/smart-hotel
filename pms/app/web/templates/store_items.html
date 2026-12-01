@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs %}{% block title %}Items &amp; suppliers{% endblock %}{% block body %}
+<h1>Items &amp; suppliers</h1>{{ tabs(user, '/stores/items') }}
+<div class="grid g2" style="align-items:start">
+<section class="panel scroll"><h2>Items</h2>
+<table><tr><th>Code</th><th>Name</th><th>Unit</th><th>Category</th><th></th></tr>
+{% for i in rows %}<tr{% if not i.active %} class="muted"{% endif %}>{% if edit %}{% set f = 'it' ~ i.id %}
+<td><input form="{{ f }}" name="code" value="{{ i.code }}" aria-label="Code" style="max-width:100px"></td><td><input form="{{ f }}" name="name" value="{{ i.name }}" aria-label="Name"></td><td><input form="{{ f }}" name="unit" value="{{ i.unit }}" aria-label="Unit" style="max-width:80px"></td>
+<td><select form="{{ f }}" name="category" aria-label="Category">{% for k, v in categories.items() %}<option value="{{ k }}" {{ 'selected' if k == i.category }}>{{ v }}</option>{% endfor %}</select></td>
+<td class="nw"><form id="{{ f }}" class="inline" method="post" action="/stores/items"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ i.id }}"><select name="active" aria-label="In use"><option value="1">in use</option><option value="0" {{ 'selected' if not i.active }}>retired</option></select> <button class="small ghost">Save</button></form></td>
+{% else %}<td>{{ i.code }}</td><td>{{ i.name }}</td><td>{{ i.unit }}</td><td>{{ categories.get(i.category) }}</td><td>{{ '' if i.active else 'retired' }}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="5" class="muted">No items yet.</td></tr>{% endfor %}</table>
+{% if edit %}<h2 style="margin-top:16px">Add an item</h2><form method="post" action="/stores/items"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="ic">Code</label><input id="ic" name="code" required placeholder="RICE50"></div><div><label for="in">Name</label><input id="in" name="name" required placeholder="Rice, 50 kg bag"></div>
+<div><label for="iu">Unit</label><input id="iu" name="unit" required placeholder="bag, kg, litre, piece"></div>
+<div><label for="ica">Category</label><select id="ica" name="category">{% for k, v in categories.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div></div>
+<button>Add item</button></form>
+<p class="muted" style="font-size:13px">The category decides which expense account an issue is charged to in Zuma Ledger (food → food cost, cleaning → cleaning materials, and so on).</p>{% endif %}</section>
+<section class="panel scroll" id="suppliers"><h2>Suppliers</h2>
+<table><tr><th>Name</th><th>Phone</th><th>Email</th>{% if buyer %}<th></th>{% endif %}</tr>
+{% for v in vendors %}<tr>{% if buyer %}{% set f = 'v' ~ v.id %}
+<td><input form="{{ f }}" name="name" value="{{ v.name }}" aria-label="Name"></td><td><input form="{{ f }}" name="phone" value="{{ v.phone or '' }}" aria-label="Phone" style="max-width:130px"></td><td><input form="{{ f }}" name="email" value="{{ v.email or '' }}" aria-label="Email"></td><td><form id="{{ f }}" class="inline" method="post" action="/stores/vendors"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="address" value="{{ v.address or '' }}"><button class="small ghost">Save</button></form></td>
+{% else %}<td>{{ v.name }}</td><td>{{ v.phone or '' }}</td><td>{{ v.email or '' }}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="4" class="muted">No suppliers yet.</td></tr>{% endfor %}</table>
+{% if buyer %}<h2 style="margin-top:16px">Add a supplier</h2><form method="post" action="/stores/vendors"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
+<div><label for="vn">Name</label><input id="vn" name="name" required></div><div><label for="vp">Phone</label><input id="vp" name="phone"></div>
+<div><label for="ve">Email</label><input id="ve" name="email" type="email"></div><div><label for="va">Address</label><input id="va" name="address"></div></div>
+<button>Add supplier</button></form>
+<p class="muted" style="font-size:13px">Use the same name as the supplier's account in Zuma Ledger, so the accounts team can match invoices to deliveries.</p>{% endif %}</section></div>
+{% endblock %}
