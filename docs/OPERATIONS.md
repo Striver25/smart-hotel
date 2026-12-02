@@ -226,3 +226,21 @@ If an upgrade goes wrong: restore the backup from step 1 and `git checkout` the 
 | WhatsApp daily report | A Meta WhatsApp Business account: `PMS_WHATSAPP_TOKEN`, `PMS_WHATSAPP_PHONE_ID`, `PMS_WHATSAPP_REPORT_TO` (comma-separated numbers), and an approved template in `PMS_WHATSAPP_TEMPLATE` with one body variable. | Sent at 07:00 by the `zuma-report.timer` (Ubuntu) with yesterday's figures; Reports also has "Share on WhatsApp" and "Send now". Without a template WhatsApp only delivers to numbers that wrote to the business in the last 24 hours. |
 | Staff clock kiosk (`/clock`) | A tablet at the staff entrance on the staff network, opened at `https://pms.zumarock.local/clock`. HR sets each person's PIN on their staff file. | Five wrong PINs lock the kiosk session; late = more than `PMS_LATE_GRACE_MINUTES` after the shift start. |
 | Payroll | HR role user(s) on the Staff page. Check the PAYE bands in `pms/app/services/hr.py` with the tax adviser before the first live payroll. | An approved payroll goes to Zuma Ledger with the day package of its pay date (6000, 6020, 2240, 2250, 2260). |
+
+## 12. The staff app (phones, tablets and PCs)
+
+The PMS can be installed as an app, so staff tap an icon instead of typing the address. It is the same system as in
+the browser (a progressive web app), so there is nothing extra to install on the server and updates reach every
+device by themselves.
+
+1. Make sure the device trusts the hotel certificate (step 6). The app installs only over trusted HTTPS.
+   On iPhone also turn it on under Settings → General → About → Certificate Trust Settings.
+2. On the device, open `https://pms.zumarock.local/app` (or tap **Install the staff app on this device** on the
+   sign-in page) and follow the steps shown for Android, iPhone or Windows.
+3. The **Zuma Staff** icon appears on the home screen, Start menu or taskbar. It opens full screen; on phones the
+   menu folds behind **☰ Menu**. Long-press the icon on Android for shortcuts to the room map, housekeeping,
+   the staff clock and the assistant.
+
+Nothing about guests is kept on the device: only the style sheet, the icons and a "No connection" page are
+cached, and pages always come from the server. Off the hotel network the app shows "No connection".
+To force every device to fetch the cached files again, change `VERSION` in `pms/app/web/staffapp.py`.

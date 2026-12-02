@@ -20,6 +20,7 @@ from .web.wellness import router as wellness_router
 from .web.site import router as site_router
 from .web.operations import router as operations_router
 from .web.hr import router as hr_router
+from .web.staffapp import router as staffapp_router
 from .web.extras import router as extras_router
 from .web.guest import router as guest_router
 from .web.modules import router as modules_router
@@ -80,6 +81,7 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
     app.include_router(site_router)
     app.include_router(operations_router)
     app.include_router(hr_router)
+    app.include_router(staffapp_router)
     app.include_router(guest_router)
     app.include_router(pos_api_router)
 

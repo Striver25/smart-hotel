@@ -1,6 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Front desk{% endblock %} · Zuma Rock PMS</title><link rel="stylesheet" href="/static/app.css">{% block head %}{% endblock %}</head><body class="{% block bodyclass %}{% endblock %}">
+<title>{% block title %}Front desk{% endblock %} · Zuma Rock PMS</title><link rel="stylesheet" href="/static/app.css">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1F5C4A">
+<link rel="icon" href="/static/staff-48.png" sizes="48x48"><link rel="apple-touch-icon" href="/static/staff-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zuma Staff"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})}</script>{% block head %}{% endblock %}</head><body class="{% block bodyclass %}{% endblock %}">
 {% if user %}<header><div class="bar"><strong>Zuma Rock PMS</strong>
+<input type="checkbox" id="navt" class="navt" aria-label="Show the menu"><label for="navt" class="menu-btn" aria-hidden="true">☰ Menu</label>
 <nav>{% set p = request.url.path %}{% set myrole = user.role.value %}
 {% set items = [
   ('/', 'Today', ['admin','manager','front_desk','finance']),

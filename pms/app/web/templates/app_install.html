@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}Staff app{% endblock %}{% block body %}
+<div class="panel" style="max-width:720px;margin:auto">
+<div style="display:flex;gap:16px;align-items:center"><img src="/static/staff-192.png" alt="" width="72" height="72" style="border-radius:16px">
+<div><h1 style="margin:0">Zuma Rock Staff app</h1><p class="muted" style="margin:4px 0 0">Install it once; then open it from its icon like any other app.</p></div></div>
+<p id="installed" class="flash ok" hidden>The staff app is installed on this device. Open it from its icon.</p>
+<p><button type="button" id="install" hidden>Install the staff app</button></p>
+<h2>Android phone or tablet (Chrome)</h2>
+<ol><li>Open this page in <b>Chrome</b> while on the staff Wi-Fi.</li>
+<li>Tap <b>Install the staff app</b> above, or the ⋮ menu → <b>Install app</b> (or <b>Add to Home screen</b>).</li>
+<li>The <b>Zuma Staff</b> icon appears on the home screen. Press and hold it for quick links: room map, housekeeping, clock, assistant.</li></ol>
+<h2>iPhone or iPad (Safari)</h2>
+<ol><li>Open this page in <b>Safari</b>.</li>
+<li>Tap the <b>Share</b> button (square with an arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</li></ol>
+<h2>Windows PC (Edge or Chrome)</h2>
+<ol><li>Click <b>Install the staff app</b> above, or the install icon at the right of the address bar.</li>
+<li>It opens in its own window and can be pinned to the taskbar and the Start menu.</li></ol>
+<h2>Good to know</h2>
+<ul><li>The app works only on the hotel network, like the PMS in the browser. Off the network it shows "No connection".</li>
+<li>Updates arrive by themselves: when IT updates the server, the app shows the new version next time it opens.</li>
+<li>Nothing about guests is stored on the phone. Sign out if the device is shared.</li>
+<li>If the device warns about the certificate, IT must first install the hotel's certificate on it.</li></ul>
+<p><a href="/">Open the PMS</a></p></div>
+<script>(function(){var b=document.getElementById('install'),ev=null;
+if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){document.getElementById('installed').hidden=false;return}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;b.hidden=false});
+b.addEventListener('click',function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){b.hidden=true;ev=null})});
+window.addEventListener('appinstalled',function(){b.hidden=true;document.getElementById('installed').hidden=false})})();</script>
+{% endblock %}

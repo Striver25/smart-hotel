@@ -129,3 +129,12 @@ td.stay.checked_in a{background:var(--occ)}td.stay.confirmed a{background:var(--
 .hkcard button{font-size:15px}.hkcard .actions select{width:auto}
 .chat{display:flex;flex-direction:column;gap:8px;min-height:240px}.bubble{max-width:80%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.45}
 .bubble.user{align-self:flex-end;background:var(--brand);color:var(--brand-ink);border-bottom-right-radius:4px}.bubble.assistant{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+
+/* staff app: compact menu on phones, safe areas when installed full screen */
+.navt,.menu-btn{display:none}
+@media (max-width:760px){
+.bar{gap:8px}.menu-btn{display:inline-block;margin-left:auto;order:2;padding:6px 12px;border:1px solid rgba(255,255,255,.5);border-radius:6px;cursor:pointer;color:var(--brand-ink);font-size:15px}
+.bar nav{display:none;order:4;flex-basis:100%;flex-direction:column;gap:0}.navt:checked~nav{display:flex}
+.bar nav a{padding:12px 10px;font-size:16px;border-top:1px solid rgba(255,255,255,.12)}
+.bar .me{order:3;flex-basis:100%;justify-content:space-between;flex-wrap:wrap}}
+@media (display-mode:standalone){header{padding-top:env(safe-area-inset-top)}main{padding-bottom:calc(16px + env(safe-area-inset-bottom))}}

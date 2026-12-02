@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}My account{% endblock %}{% block body %}
-<h1>My account</h1><form class="panel" method="post" action="/account/password" style="max-width:480px"><input type="hidden" name="csrf" value="{{ csrf }}">
+<h1>My account</h1><p><a href="/app">Install the staff app on this device</a></p><form class="panel" method="post" action="/account/password" style="max-width:480px"><input type="hidden" name="csrf" value="{{ csrf }}">
 <p>{{ user.full_name }} · {{ user.username }} · {{ user.role.value.replace('_',' ') }}</p>
 <div class="row"><div><label for="cu">Current password</label><input id="cu" type="password" name="current" required autocomplete="current-password"></div></div>
 <div class="row"><div><label for="nw">New password (10+ characters)</label><input id="nw" type="password" name="new" required autocomplete="new-password"></div></div>
