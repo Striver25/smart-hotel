@@ -8,7 +8,7 @@
 <label for="nt" style="margin-top:8px">Notes</label><textarea id="nt" name="notes" rows="2" {{ 'disabled' if not can_edit }}>{{ g.notes or '' }}</textarea>
 <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" name="vip" style="width:auto" {{ 'checked' if g.vip }} {{ 'disabled' if not can_edit }}> VIP guest</label>
 {% if can_edit %}<button style="margin-top:8px">Save profile</button>{% endif %}
-<p class="muted" style="font-size:13px">{{ g.nationality or '' }}{{ ' · ' ~ g.id_type ~ ' on file' if g.id_number }}</p></form>
+<p class="muted" style="font-size:13px">{{ [g.nationality, (g.id_type ~ ' on file') if g.id_number else None]|select|join(' · ') }}</p></form>
 <section class="panel"><h2>Spend by department</h2>{% if prof.spend %}<table>{% for k, v in prof.spend.items() %}<tr><td>{{ k }}</td><td class="num">{{ v|naira }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Nothing charged yet.</p>{% endif %}
 {% if prof.favourites %}<h2 style="margin-top:16px">Usually orders</h2><p>{% for name, n in prof.favourites %}<span class="tag" style="margin:0 4px 4px 0">{{ name }} × {{ n }}</span>{% endfor %}</p>{% endif %}</section></div>
 <section class="panel scroll"><h2>Stays</h2><table><tr><th>Booking</th><th>Dates</th><th>Room</th><th>Status</th><th class="num">Charges</th></tr>
