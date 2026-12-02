@@ -161,8 +161,8 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
     db.commit()
     request.session.clear()
     request.session.update(uid=user.id, csrf=secrets.token_urlsafe(24))
-    home = {Role.HOUSEKEEPING: "/rooms", Role.OUTLET: "/pos", Role.SALES: "/events", Role.STORES: "/stores",
-            Role.PROCUREMENT: "/stores/orders", Role.MAINTENANCE: "/stores/requisitions"}.get(user.role, "/")
+    home = {Role.HOUSEKEEPING: "/hk", Role.OUTLET: "/pos", Role.SALES: "/events", Role.STORES: "/stores",
+            Role.PROCUREMENT: "/stores/orders", Role.MAINTENANCE: "/maintenance", Role.HR: "/hr"}.get(user.role, "/")
     return back(home)
 
 
@@ -394,6 +394,10 @@ def checkout(request: Request, res_id: int, db=Depends(db_session), user=Depends
     from ..printing import documents as docs
     from .extras import now, print_slip
     r = out[1]
+    from ..services.loyalty import earn_for_stay
+    pts = earn_for_stay(db, r, user.username, request.app.state.settings.loyalty_points_per_1000)
+    if pts:
+        flash(request, f"{r.guest.first_name} earned {pts} loyalty points (balance {r.guest.points})")
     print_slip(request, db, user, "frontdesk", "folio", f"Final bill {r.code}",
                lambda w: docs.folio(r, w, now(request), "FINAL BILL"), quiet_if_none=True)
     return back(f"/reservations/{res_id}")
@@ -450,3 +454,23 @@ def night_audit(request: Request, db=Depends(db_session), user=Depends(allow(MAN
 def inbox_page(request: Request, db=Depends(db_session), user: StaffUser = Depends(current_user)):
     from ..services import inbox
     return render(request, "inbox.html", user, todo=inbox.items(db, user.role, today(request)))
+
+
+# --- staff AI assistant ---------------------------------------------------------------------------
+@router.get("/assistant", response_class=HTMLResponse)
+def assistant(request: Request, db=Depends(db_session), user: StaffUser = Depends(current_user)):
+    from ..services import ai
+    return render(request, "assistant.html", user, msgs=ai.history(db, "staff", user.username),
+                  ai_on=request.app.state.settings.ai_enabled)
+
+
+@router.post("/assistant", dependencies=[Depends(csrf)])
+def assistant_ask(request: Request, q: str = Form(""), clear: str = Form(""), db=Depends(db_session),
+                  user: StaffUser = Depends(current_user)):
+    from ..services import ai
+    if clear:
+        ai.clear(db, "staff", user.username)
+    elif q.strip():
+        s = request.app.state.settings
+        ai.ask(db, "staff", ai.Ctx(db, today(request), s.timezone, user=user, settings=s), user.username, q)
+    return back("/assistant#end")

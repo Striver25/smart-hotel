@@ -48,4 +48,20 @@ class Settings:
     usd_rate: float = field(default_factory=lambda: float(os.getenv("PMS_USD_RATE", "0") or 0))
     # People allowed in the gym at once (the "in the gym now" gauge).
     gym_capacity: int = field(default_factory=lambda: int(os.getenv("PMS_GYM_CAPACITY", "40")))
+    # Public website and booking engine: shown on the booking confirmation so guests can pay the deposit.
+    bank_details: str = field(default_factory=lambda: os.getenv("PMS_BANK_DETAILS", ""))
+    website_holds_per_hour: int = field(default_factory=lambda: int(os.getenv("PMS_WEBSITE_HOLDS_PER_HOUR", "5")))
+    # Loyalty: points per naira 1,000 spent, and what one point is worth when redeemed (kobo).
+    loyalty_points_per_1000: int = field(default_factory=lambda: int(os.getenv("PMS_LOYALTY_POINTS_PER_1000", "1")))
+    loyalty_point_kobo: int = field(default_factory=lambda: int(os.getenv("PMS_LOYALTY_POINT_NAIRA", "10")) * 100)
+    # Staff clock: minutes of grace before an arrival counts as late.
+    late_grace_minutes: int = field(default_factory=lambda: int(os.getenv("PMS_LATE_GRACE_MINUTES", "10")))
+    # WhatsApp Cloud API for the daily report (Meta business account). Empty token: share-link only.
+    whatsapp_token: str = field(default_factory=lambda: os.getenv("PMS_WHATSAPP_TOKEN", ""))
+    whatsapp_phone_id: str = field(default_factory=lambda: os.getenv("PMS_WHATSAPP_PHONE_ID", ""))
+    whatsapp_report_to: str = field(default_factory=lambda: os.getenv("PMS_WHATSAPP_REPORT_TO", ""))   # comma-separated
+    whatsapp_template: str = field(default_factory=lambda: os.getenv("PMS_WHATSAPP_TEMPLATE", ""))
+    # AI concierge and staff assistant (Claude). Needs ANTHROPIC_API_KEY in the environment; empty = built-in answers only.
+    ai_model: str = field(default_factory=lambda: os.getenv("PMS_AI_MODEL", "claude-opus-5-5"))
+    ai_enabled: bool = field(default_factory=lambda: os.getenv("PMS_AI", "1") == "1" and bool(os.getenv("ANTHROPIC_API_KEY")))
     secure_cookies: bool = field(default_factory=lambda: os.getenv("PMS_SECURE_COOKIES", "1") == "1")

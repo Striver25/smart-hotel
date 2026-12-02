@@ -1,0 +1,1 @@
+{% macro tabs(here, user) %}<nav class="tabs" aria-label="HR">{% for href, label in [('/hr', 'Staff files'), ('/hr-leave', 'Leave'), ('/hr-rota', 'Rota'), ('/hr-attendance', 'Clock & lateness'), ('/hr-payroll', 'Payroll')] %}<a href="{{ href }}" class="{{ 'on' if here == href }}">{{ label }}</a>{% endfor %}<a href="/clock" target="_blank">Clock kiosk ↗</a></nav>{% endmacro %}

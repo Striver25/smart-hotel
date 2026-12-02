@@ -32,8 +32,8 @@ def test_post_without_csrf_rejected(app):
 def test_housekeeping_limited_to_rooms(app):
     c = client_for(app)
     r = login(c, "hk", "hk-password-12")
-    assert r.headers["location"] == "/rooms"
-    assert c.get("/rooms").status_code == 200
+    assert r.headers["location"] == "/hk"                       # their rooms for today, on the phone
+    assert c.get("/hk").status_code == 200 and c.get("/rooms").status_code == 200
     assert c.get("/reservations").status_code == 403
 
 

@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Zuma Rock Resort, Suleja: rooms, restaurants, golf, spa and events beside Zuma Rock. Book direct for the best rate.">
+<title>{% block title %}Zuma Rock Resort, Suleja{% endblock %}</title><link rel="icon" href="/static/guest-icon.svg">
+<style>
+:root{--bg:#F6F7F5;--card:#fff;--ink:#16221E;--muted:#5F6B66;--line:#E1E6E3;--brand:#1F5C4A;--gold:#C9A227;--errbg:#FBE7E7;--err:#A32020}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1C211F;--ink:#E8ECE9;--muted:#A1ACA7;--line:#2C3330;--brand:#5DB394;--errbg:#3A1717;--err:#F08A8A}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--brand)}header.top{background:#14302A;color:#fff}header.top .in{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;gap:12px;flex-wrap:wrap}
+header.top a{color:#fff;text-decoration:none;margin-left:16px;font-weight:600}header.top b{font-family:Cambria,Georgia,serif;font-size:20px;letter-spacing:.02em}
+header.top b small{display:block;font:600 11px system-ui;color:#E6D59A;letter-spacing:.12em}
+.hero{background:linear-gradient(135deg,#14302A,#1F5C4A);color:#fff;padding:56px 16px 64px}.hero .in{max-width:1100px;margin:auto}
+.hero h1{font-family:Cambria,Georgia,serif;font-size:clamp(30px,5vw,50px);margin:0 0 10px;line-height:1.1}.hero p{font-size:18px;max-width:640px;opacity:.92;margin:0 0 24px}
+main{max-width:1100px;margin:auto;padding:24px 16px 56px}h2{font-family:Cambria,Georgia,serif;font-size:28px;margin:40px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.search{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;background:var(--card);color:var(--ink);border-radius:14px;padding:16px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.btn,button{display:inline-block;font:inherit;font-weight:700;padding:12px 18px;border-radius:10px;border:0;background:var(--gold);color:#14302A;text-decoration:none;cursor:pointer;text-align:center}
+.btn.green{background:var(--brand);color:#fff}.price{font-size:24px;font-weight:700}.muted{color:var(--muted)}.err{background:var(--errbg);color:var(--err);padding:12px 14px;border-radius:10px;margin-bottom:14px}
+.offer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#FDF3DC;color:#8A5A00}
+footer{background:#14302A;color:#cfd8d4;padding:28px 16px;font-size:14px}footer .in{max-width:1100px;margin:auto}.hp{position:absolute;left:-5000px}
+</style></head><body>
+<header class="top"><div class="in"><b><small>ZUMA ROCK</small>Resort · Suleja</b><nav><a href="/site">Resort</a><a href="/site#stay">Rooms</a><a href="/site#dine">Dining</a><a href="/book">Book now</a></nav></div></header>
+{% block hero %}{% endblock %}<main>{% block body %}{% endblock %}</main>
+<footer><div class="in">Zuma Rock Resort, Suleja, Niger State, Nigeria{% if whatsapp %} · WhatsApp <a style="color:#E6D59A" href="https://wa.me/{{ whatsapp|replace('+','') }}">{{ whatsapp }}</a>{% endif %} · Book direct for the best rate.</div></footer>
+</body></html>

@@ -15,10 +15,11 @@ runuser -u zuma -- "$PY" -m pip install -q -r "$CODE/pms/requirements.txt" -r "$
 echo "==> Database changes and new standard records (stores, ledger accounts and mappings)"
 (cd "$CODE/pms" && runuser -u zuma -- "$PY" -m app.seed >/dev/null)
 (cd "$CODE/ledger" && runuser -u zuma -- "$PY" -m zuma_ledger.seed >/dev/null)
-for unit in zuma-pms.service zuma-ledger.service zuma-backup.service zuma-backup.timer; do
+for unit in zuma-pms.service zuma-ledger.service zuma-backup.service zuma-backup.timer zuma-report.service zuma-report.timer; do
   sed "s#/opt/zuma#$ZUMA_HOME#g" "$CODE/deploy/linux/$unit" > "/etc/systemd/system/$unit"
 done
 systemctl daemon-reload
+systemctl enable --now zuma-report.timer >/dev/null 2>&1 || true
 echo "==> Restarting"
 systemctl restart zuma-pms zuma-ledger
 for port in 8000 8100; do

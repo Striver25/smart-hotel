@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Payslip {{ e.full_name }} {{ run.period }}{% endblock %}{% block body %}
+<div class="actions no-print" style="justify-content:space-between;margin-bottom:8px"><a class="btn ghost" href="/hr-payroll/{{ run.period }}">← Payroll</a><button onclick="window.print()">Print</button></div>
+<section class="panel" style="max-width:640px"><h1 style="margin-bottom:4px">Zuma Rock Resort · Payslip</h1><p class="muted">{{ run.period }} · {{ e.full_name }} ({{ e.number }}) · {{ e.position }}</p>
+<table><tr><td>Basic</td><td class="num">{{ e.basic_kobo|naira }}</td></tr><tr><td>Housing</td><td class="num">{{ e.housing_kobo|naira }}</td></tr><tr><td>Transport</td><td class="num">{{ e.transport_kobo|naira }}</td></tr><tr><td>Other allowances</td><td class="num">{{ e.other_kobo|naira }}</td></tr>
+<tr><th>Gross</th><th class="num">{{ l.gross_kobo|naira }}</th></tr>{% if l.unpaid_kobo %}<tr><td>Unpaid days ({{ l.unpaid_days }})</td><td class="num">−{{ l.unpaid_kobo|naira }}</td></tr>{% endif %}
+<tr><td>Pension, employee 8% {{ '(' ~ e.pension_pfa ~ ')' if e.pension_pfa }}</td><td class="num">−{{ l.pension_employee_kobo|naira }}</td></tr><tr><td>PAYE {{ '(TIN ' ~ e.tax_id ~ ')' if e.tax_id }}</td><td class="num">−{{ l.paye_kobo|naira }}</td></tr>
+<tr><th>Net pay</th><th class="num">{{ l.net_kobo|naira }}</th></tr><tr><td class="muted">Employer pension 10% (paid to your RSA)</td><td class="num muted">{{ l.pension_employer_kobo|naira }}</td></tr></table>
+<p class="muted" style="font-size:13px">Paid to {{ e.bank_name or '—' }} {{ e.account_number or '' }}.</p></section>{% endblock %}

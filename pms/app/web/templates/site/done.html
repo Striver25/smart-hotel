@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Booking {{ r.code }} · Zuma Rock Resort{% endblock %}{% block body %}
+<h2 style="margin-top:8px">Thank you, {{ r.guest.first_name }}. Your room is held.</h2>
+<div class="card" style="max-width:640px"><p>Booking <b style="font-size:20px">{{ r.code }}</b> · {{ r.room_type.name }}<br>{{ r.arrival.strftime('%a %d %b') }} – {{ r.departure.strftime('%a %d %b %Y') }} · {{ r.nights }} night{{ 's' if r.nights != 1 }} · total {{ total|naira0 }}</p>
+{% if r.status.value == 'tentative' %}<p><span class="tag">Held</span> until {{ (r.hold_until|string)[:16].replace('T', ' ') }} (UTC). To confirm, pay a deposit of <b>{{ deposit|naira0 }}</b> (one night), quoting <b>{{ r.code }}</b>.</p>
+{% if bank %}<p style="white-space:pre-line" class="card">{{ bank }}</p>{% endif %}{% else %}<p><span class="tag" style="background:#E5F4EB;color:#1E7A46">Confirmed</span> We look forward to welcoming you.</p>{% endif %}
+{% if whatsapp %}<a class="btn green" href="https://wa.me/{{ whatsapp|replace('+','') }}?text={{ ('Hello, I have booked ' ~ r.code ~ ' and paid the deposit.')|urlencode }}">Send proof of payment on WhatsApp</a>{% endif %}
+<p class="muted" style="font-size:14px;margin-top:14px">Once your deposit is confirmed you receive a link to your own guest app: your bill, Wi-Fi, room service, spa and golf booking, and our 24-hour concierge. Keep this page's address to see your booking again.</p></div>{% endblock %}

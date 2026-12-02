@@ -117,3 +117,15 @@ body.tv .tile .flag{font-size:11px;line-height:15px;top:-8px}
 .bar .me a.inbox{color:inherit;text-decoration:none;position:relative;padding:2px 6px}.bar .me a.inbox b{background:var(--err);color:#fff;border-radius:99px;font-size:11px;padding:0 5px;margin-left:2px}
 .inboxlist{list-style:none;margin:0;padding:0}.inboxlist li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .inboxlist b{font-size:20px;min-width:44px;text-align:right}.inboxlist .urgent b{color:var(--err)}
+/* room calendar */
+table.cal{border-collapse:separate;border-spacing:0;font-size:12px;width:auto;min-width:100%}table.cal th,table.cal td{padding:3px 4px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;min-width:42px}
+table.cal th.rmc{position:sticky;left:0;background:var(--panel);text-align:left;white-space:nowrap;min-width:150px;z-index:1;text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink)}table.cal th.rmc small{color:var(--muted);font-weight:400}
+table.cal th.blk{text-align:left;background:var(--bg);font-size:12px}table.cal .we{background:rgba(127,127,127,.06)}table.cal th.td{background:var(--warn-bg);color:var(--warn)}
+table.cal td.stay{padding:2px}table.cal td.stay a{display:block;border-radius:5px;padding:3px 6px;color:#fff;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+td.stay.checked_in a{background:var(--occ)}td.stay.confirmed a{background:var(--ok)}td.stay.tentative a{background:var(--warn)}td.stay.checked_out a{background:var(--ooo)}tr.off th.rmc{opacity:.55}
+/* housekeeping cards */
+.hkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:12px}.hkcard{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--dirty);border-radius:10px;padding:12px}
+.hkcard header{display:flex;justify-content:space-between;align-items:center;background:transparent;color:var(--ink)}.hkcard header b{font-size:20px}.hkcard.p1{border-left-color:var(--err)}.hkcard.done{border-left-color:var(--ok);opacity:.8}.hkcard.cleaning{border-left-color:var(--inspected)}
+.hkcard button{font-size:15px}.hkcard .actions select{width:auto}
+.chat{display:flex;flex-direction:column;gap:8px;min-height:240px}.bubble{max-width:80%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.45}
+.bubble.user{align-self:flex-end;background:var(--brand);color:var(--brand-ink);border-bottom-right-radius:4px}.bubble.assistant{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}

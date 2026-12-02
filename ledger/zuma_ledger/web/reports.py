@@ -66,6 +66,12 @@ def departmental(request: Request, frm: str = "", to: str = "", csv: int = 0, db
     return render(request, "r_dept.html", user, r=r, frm=f, to=t)
 
 
+@router.get("/owners", response_class=HTMLResponse)
+def owners(request: Request, year: int = 0, db=Depends(db_session), user=Depends(allow(READ))):
+    t = today(request)
+    return render(request, "r_owners.html", user, o=R.owners(db, year or t.year, t), years=list(range(t.year - 3, t.year + 1)))
+
+
 @router.get("/bs", response_class=HTMLResponse)
 def bs(request: Request, on: str = "", csv: int = 0, db=Depends(db_session), user=Depends(allow(READ))):
     d = parse_date(on, today(request))

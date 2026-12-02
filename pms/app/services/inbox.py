@@ -54,6 +54,10 @@ def items(db: Session, role: Role, today: date) -> list[dict]:
         add(_n(db, select(func.count(Reservation.id)).where(Reservation.departure <= today,
                                                            Reservation.status == ResStatus.CHECKED_IN)),
             "departures still to check out", "/", True)
+    if role in MANAGERS | {Role.FRONT_DESK}:
+        add(_n(db, select(func.count(Reservation.id)).where(Reservation.source == "website",
+                                                           Reservation.status == ResStatus.TENTATIVE)),
+            "website bookings waiting for a deposit", "/reservations?status=tentative", True)
     if role in MANAGERS | {Role.FRONT_DESK, Role.HOUSEKEEPING}:
         add(_n(db, select(func.count(ServiceRequest.id)).where(ServiceRequest.status.in_(["open", "in_progress"]))),
             "guest requests open", "/requests", True)

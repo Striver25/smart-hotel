@@ -60,6 +60,8 @@
 {% for l in r.folio %}<tr><td>{{ (l.service_date or l.posted_at).strftime('%d %b') }}</td><td>{{ l.kind }}</td><td>{{ l.description }}{{ ' · ' ~ l.method if l.method }}</td><td class="hide">{{ l.posted_by }}</td><td class="num">{{ l.amount_kobo|naira }}</td></tr>
 {% else %}<tr><td colspan="5" class="muted">No entries yet.</td></tr>{% endfor %}
 <tr><th colspan="4">Balance (positive = guest owes)</th><th class="num">{{ r.balance_kobo|naira }}</th></tr></table>
+{% set pv = request.app.state.settings.loyalty_point_kobo %}<p class="muted" style="margin-top:8px">Loyalty: <b>{{ r.guest.points or 0 }}</b> points (worth {{ ((r.guest.points or 0) * pv)|naira }}){% if r.status.value == 'checked_in' and r.guest.points and r.balance_kobo > 0 %}</p>
+<form method="post" action="/reservations/{{ r.id }}/loyalty" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="points" type="number" min="1" max="{{ r.guest.points }}" value="{{ [r.guest.points, r.balance_kobo // pv]|min }}" aria-label="Points to use" style="max-width:110px"><button class="small ghost">Use points on the bill</button></form>{% else %}</p>{% endif %}
 {% if r.status.value in ('tentative','confirmed','checked_in') %}<div class="grid g2" style="margin-top:16px">
 <form method="post" action="/reservations/{{ r.id }}/payment"><input type="hidden" name="csrf" value="{{ csrf }}"><h2 style="font-size:15px">Take payment</h2>
 <div class="row"><div><label for="pk">Type</label><select id="pk" name="kind">{% if r.status.value != 'checked_in' %}<option value="deposit">Deposit (confirms booking)</option>{% endif %}<option value="payment">Payment</option><option value="refund">Refund</option></select></div>

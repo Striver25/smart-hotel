@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Book · Zuma Rock Resort{% endblock %}{% block body %}
+<h2 style="margin-top:8px">Book your stay</h2>
+<form class="search card" method="get" action="/book"><div><label for="a">Arrival</label><input id="a" type="date" name="arrival" value="{{ arrival }}" min="{{ today }}" required></div>
+<div><label for="d">Departure</label><input id="d" type="date" name="departure" value="{{ departure }}" min="{{ today }}" required></div>
+<div><label for="g">Guests</label><select id="g" name="guests">{% for n in range(1, 7) %}<option {{ 'selected' if n == guests }}>{{ n }}</option>{% endfor %}</select></div><div><button style="width:100%">Search</button></div></form>
+{% if err %}<p class="err" role="alert">{{ err }}</p>{% elif searched %}<p class="muted">{{ arrival.strftime('%a %d %b') }} – {{ departure.strftime('%a %d %b %Y') }} · {{ (departure - arrival).days }} night{{ 's' if (departure - arrival).days != 1 }} · {{ guests }} guest{{ 's' if guests != 1 }}</p>
+{% for o in offers %}<div class="card offer"><div><b style="font-size:18px">{{ o.room_type.name }}</b><br><span class="muted">Up to {{ o.room_type.max_guests }} guests · {{ o.room_type.base_rate_kobo|naira0 }} a night</span>{% if o.left <= 3 %} <span class="tag">{{ o.left }} left</span>{% endif %}</div>
+<div style="text-align:right"><div class="price">{{ o.total|naira0 }}</div><span class="muted">total for {{ o.nights }} night{{ 's' if o.nights != 1 }}</span><br><a class="btn green" style="margin-top:8px" href="/book/{{ o.room_type.id }}?arrival={{ arrival }}&departure={{ departure }}&guests={{ guests }}">Book</a></div></div>
+{% else %}<p class="card">No rooms free for these dates and guests. Try other dates{% if whatsapp %} or <a href="https://wa.me/{{ whatsapp|replace('+','') }}">WhatsApp us</a>{% endif %}.</p>{% endfor %}{% endif %}
+{% endblock %}

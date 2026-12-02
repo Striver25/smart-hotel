@@ -156,6 +156,9 @@ class GuestApp:
         sr = ServiceRequest(reservation_id=self.r.id, kind=kind, message=message[:500] or REQUEST_KINDS[kind])
         self.db.add(sr)
         self.db.commit()
+        if kind == "maintenance":               # straight onto the maintenance team's job list
+            from .operations import from_guest_request
+            from_guest_request(self.db, sr)
         return sr
 
 

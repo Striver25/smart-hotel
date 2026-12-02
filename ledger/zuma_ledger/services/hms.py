@@ -29,7 +29,7 @@ from . import ledger as L
 
 FORMAT = "zuma-day/1"
 SYSTEM = {"guest", "deposit", "event", "city"}
-DEPT_SIDE = ("issue:", "stock:loss")     # codes that take the department named on the entry
+DEPT_SIDE = ("issue:", "stock:loss", "payroll:salaries", "payroll:pension-employer")     # codes that take the department named on the entry
 
 
 class HmsError(ValueError):

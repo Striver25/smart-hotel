@@ -144,13 +144,13 @@ fi
 # 7. Services ----------------------------------------------------------------------------------------------------
 say "7/9 Installing the services"
 if [ "$SKIP_SYSTEMD" != 1 ]; then
-  for unit in zuma-pms.service zuma-ledger.service zuma-backup.service zuma-backup.timer; do
+  for unit in zuma-pms.service zuma-ledger.service zuma-backup.service zuma-backup.timer zuma-report.service zuma-report.timer; do
     sed "s#/opt/zuma#$ZUMA_HOME#g" "$CODE/deploy/linux/$unit" > "/etc/systemd/system/$unit"
   done
   systemctl daemon-reload
-  systemctl enable zuma-pms zuma-ledger zuma-backup.timer >/dev/null
+  systemctl enable zuma-pms zuma-ledger zuma-backup.timer zuma-report.timer >/dev/null
   systemctl restart zuma-pms zuma-ledger
-  systemctl start zuma-backup.timer
+  systemctl start zuma-backup.timer zuma-report.timer
 else
   warn "SKIP_SYSTEMD=1: starting the servers directly (testing only)"
   (cd "$CODE/pms" && nohup runuser -u zuma -- "$VENV/bin/uvicorn" app.main:create_app --factory --host 127.0.0.1 --port 8000 >"$ZUMA_HOME/pms.log" 2>&1 &)

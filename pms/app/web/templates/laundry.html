@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Laundry{% endblock %}{% block body %}
+<h1>Guest laundry</h1>
+<div class="grid g2" style="align-items:start"><form class="panel" method="post" action="/laundry/new"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Collect laundry</h2>
+<label for="g">Guest</label><select id="g" name="reservation_id" required><option value="">Choose room…</option>{% for r in guests %}<option value="{{ r.id }}">{{ r.room.number }} · {{ r.guest.last_name }}, {{ r.guest.first_name }}</option>{% endfor %}</select>
+<table style="margin-top:8px"><tr><th>Item</th><th class="num">Price</th><th class="num">Pieces</th></tr>{% for item, price in prices %}<tr><td>{{ item }}</td><td class="num">₦{{ '{:,}'.format(price) }}</td><td class="num"><input name="q{{ loop.index0 }}" inputmode="numeric" aria-label="{{ item }}" style="max-width:70px;text-align:right"></td></tr>{% endfor %}</table>
+<label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin-top:8px"><input type="checkbox" name="express" style="width:auto"> Express (+{{ express_pct }}%)</label>
+<button style="margin-top:8px">Receive and charge to room</button><p class="muted" style="font-size:13px">The amount goes on the guest's bill at once (laundry revenue).</p></form>
+<section class="panel scroll"><h2>In progress</h2>{% if rows %}<table><tr><th>Order</th><th>Room</th><th class="num">Amount</th><th>Status</th></tr>
+{% for o, lines in rows %}<tr><td>{{ o.number }}{{ ' <span class="tag cancelled">express</span>'|safe if o.express }}<br><small class="muted">{% for item, q, u in lines %}{{ q }} {{ item }}{{ ', ' if not loop.last }}{% endfor %}</small></td><td>{{ o.reservation.room.number if o.reservation.room else '' }}<br><small class="muted">{{ o.reservation.guest.last_name }}</small></td><td class="num">{{ o.total_kobo|naira }}</td>
+<td>{% if o.status == 'received' %}<form method="post" action="/laundry/{{ o.id }}/ready"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Ready</button></form>{% elif o.status == 'ready' %}<form method="post" action="/laundry/{{ o.id }}/delivered"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Delivered to room</button></form>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Nothing in progress.</p>{% endif %}</section></div>{% endblock %}

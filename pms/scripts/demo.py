@@ -283,6 +283,54 @@ with app.state.Session() as db:
     st.approve_order(db, boss, po2)
     st.receive(db, "store", po2, {po2.lines[0].id: _Q(24)}, today, "SF-2240", {po2.lines[0].id: today + timedelta(days=5)})
 
+    # Website booking, loyalty, housekeeping plan, maintenance, laundry, HR with rota, clock and payroll, assistant.
+    from datetime import timezone as _tzu
+    from app.models import ClockEvent, Guest as _G
+    from app.services import hr as _hr, operations as _ops, website as _web
+    _web.book(FrontDesk(db, wifi, actor="website", hold_hours=24), room_type_id=rt["deluxe-view"].id,
+              arrival=today + timedelta(days=5), departure=today + timedelta(days=7), guests=2, first_name="Kunle",
+              last_name="Adewale", phone="+2348091112222", email="kunle@example.com", requests="Anniversary, late arrival", today=today)
+    vipg = db.get(_G, house[0].guest_id)
+    vipg.points = 1_240
+    db.commit()
+    for u, name in [("amina", "Amina Attendant"), ("bola", "Bola Attendant")]:
+        create_user(db, u, "demo-password", Role.HOUSEKEEPING, name)
+    create_user(db, "hr", "demo-password", Role.HR, "Hauwa HR")
+    _ops.build_plan(db, today)
+    _ops.auto_assign(db, today, ["amina", "bola"])
+    first_task = _ops.plan(db, today, "amina")[0]
+    _ops.task_step(db, first_task, "cleaning", "amina")
+    _ops.task_step(db, first_task, "done", "amina")
+    _ops.report(db, "desk", title="Generator room: fuel gauge faulty", location="Generator house", priority="normal")
+    free_room = next(x for x in fd.assignable_rooms(house[0], any_type=True) if x.number.startswith("B4"))
+    _ops.report(db, "hk", title="Bathroom tiles cracked", room_id=free_room.id, block_room=True, priority="urgent")
+    GuestApp(db, house[1]).request("maintenance", "Shower is not draining")
+    _ops.laundry_create(db, "hk", house[0], {"Shirt": 3, "Trousers": 2, "Native attire": 1}, express=False)
+    people = [("Chika", "Eze", "rooms", "Front desk agent", 120_000, 60_000, 30_000), ("Musa", "Bello", "rooms", "Room attendant", 70_000, 35_000, 20_000),
+              ("Ifeoma", "Nwosu", "restaurant", "Chef de partie", 140_000, 70_000, 35_000), ("Yakubu", "Sani", "maintenance", "Electrician", 110_000, 55_000, 25_000),
+              ("Grace", "Okoro", "spa", "Therapist", 90_000, 45_000, 25_000), ("Tunde", "Bakare", "admin", "Accounts officer", 160_000, 80_000, 40_000)]
+    emps = []
+    for i, (fn_, ln_, dept, pos, b_, h_, t_) in enumerate(people):
+        e = _hr.save_employee(db, "hr", {"first_name": fn_, "last_name": ln_, "department": dept, "position": pos,
+                                         "start_date": today - timedelta(days=400 + i * 30), "basic_kobo": b_ * 100,
+                                         "housing_kobo": h_ * 100, "transport_kobo": t_ * 100, "phone": f"+23480355500{i:02d}",
+                                         "bank_name": "Zenith Bank", "account_number": f"10234567{i:02d}", "pension_pfa": "Stanbic IBTC Pension"})
+        _hr.set_pin(db, "hr", e, f"{1111 * (i + 1) % 10000:04d}")
+        _hr.add_contract(db, "hr", e, kind="permanent" if i % 3 else "fixed_term", starts=e.start_date,
+                         ends=None if i % 3 else today + timedelta(days=20), position=pos, monthly_kobo=e.gross_kobo)
+        emps.append(e)
+    mon = today - timedelta(days=today.weekday())
+    for e in emps:
+        for k in range(7):
+            if k < 5 or e.department in ("rooms", "restaurant"):
+                _hr.set_shift(db, "hr", e, mon + timedelta(days=k), _t(7, 0), _t(15, 0))
+    start = _dt.combine(today, _t(7, 0), tzinfo=s.timezone).astimezone(_tzu.utc)
+    for e, late in zip(emps[:4], [2, 22, 0, 41]):
+        db.add(ClockEvent(employee_id=e.id, direction="in", at=start + timedelta(minutes=late)))
+    db.commit()
+    _hr.request_leave(db, "hr", emps[4], "annual", today + timedelta(days=10), today + timedelta(days=14), "Family visit")
+    _hr.prepare_run(db, "hr", f"{today:%Y-%m}")
+
 ledger_app = None
 if not args.no_ledger:
     from zuma_ledger.config import Settings as LedgerSettings
@@ -309,6 +357,8 @@ if __name__ == "__main__":
     print("  Zuma Rock PMS demo")
     print(f"  Staff:       {PUBLIC}   (admin, manager, desk, finance, waiter, sales, hk / demo-password)")
     print("  Stores:      store (storekeeper), buyer (procurement), maint (maintenance) / demo-password")
+    print("  Also:        amina, bola (housekeeping, phones), hr (HR and payroll) / demo-password; clock kiosk /clock (PINs 1111, 2222...)")
+    print("  Website:     " + PUBLIC + "/site and /book (public booking engine)")
     print("  New:         F&B > Kitchen & bar screen, Tables & VIP, Club nights; Gym > Classes; Spa > Week, packages;")
     print("               Guests; Stores > Scan / look up, Documents, Expiry dates; Reports > Analytics; the bell (inbox)")
     print(f"  Guest app:   {GUEST_LINK}")

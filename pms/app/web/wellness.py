@@ -161,7 +161,9 @@ def guest(request: Request, guest_id: int, db=Depends(db_session), user=Depends(
     g = db.get(Guest, guest_id)
     if not g:
         raise HTTPException(404)
-    return render(request, "guest_profile.html", user, g=g, prof=gs.profile(db, g), can_edit=user.role != Role.FINANCE)
+    from ..services import loyalty
+    return render(request, "guest_profile.html", user, g=g, prof=gs.profile(db, g), can_edit=user.role != Role.FINANCE,
+                  tier=loyalty.tier(db, g.id), moves=loyalty.history(db, g.id)[:30])
 
 
 @router.post("/guests/{guest_id}", dependencies=[Depends(csrf)])

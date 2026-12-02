@@ -78,6 +78,31 @@ def month_compare(db: Session, today: date) -> dict:
             "start": start, "to": today, "prev_start": prev_start, "prev_to": prev_to}
 
 
+def owners(db: Session, year: int, upto: date) -> dict:
+    """The owners' view: each month's revenue, departmental profit, GOP and net profit, by department."""
+    from calendar import monthrange
+    months, rows, totals = [], {}, {"revenue": [], "gop": [], "net": []}
+    for m in range(1, 13):
+        first = date(year, m, 1)
+        if first > upto:
+            break
+        last = min(date(year, m, monthrange(year, m)[1]), upto)
+        r = departmental(db, first, last)
+        months.append(first)
+        for x in r["operated"]:
+            row = rows.setdefault(x["dept"].name, {"revenue": {}, "profit": {}})
+            row["revenue"][first], row["profit"][first] = x["revenue"], x["profit"]
+        totals["revenue"].append(sum(x["revenue"] for x in r["operated"]) + r["extra_revenue"])
+        totals["gop"].append(r["gop"])
+        totals["net"].append(r["net"])
+    for row in rows.values():
+        row["year_revenue"] = sum(row["revenue"].values())
+        row["year_profit"] = sum(row["profit"].values())
+    best = max(rows.items(), key=lambda kv: kv[1]["year_profit"])[0] if rows else None
+    return {"year": year, "months": months, "rows": dict(sorted(rows.items(), key=lambda kv: -kv[1]["year_profit"])),
+            "totals": totals, "year_totals": {k: sum(v) for k, v in totals.items()}, "best": best}
+
+
 def departmental(db: Session, frm: date, to: date) -> dict:
     """USALI-style: each operated department's revenue less its own costs, then undistributed costs."""
     sums = _sums(db, frm=frm, to=to, pl=True, by_dept=True)

@@ -149,6 +149,8 @@ def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> 
             add("deposit", f"pay:{b.deposit_method}", b.deposit_kobo,
                 f"Table deposit refund {b.number}"[:60] if b.deposit_method in ITEMISED else "Table deposit refunds")
             cashiers[(b.deposit_closed_by, b.deposit_method)] -= b.deposit_kobo
+    from .hr import accounts_entries as payroll_entries
+    payroll_entries(db, d, add)
     goods_received, stock = _stores(db, d, add)
     # Closing balances for the ledger to compare with.
     guest = deposit = 0

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Your details · Zuma Rock Resort{% endblock %}{% block body %}
+<h2 style="margin-top:8px">{{ rt.name }}</h2><p class="muted">{{ arrival.strftime('%a %d %b') }} – {{ departure.strftime('%a %d %b %Y') }} · {{ nights }} night{{ 's' if nights != 1 }} · {{ guests }} guest{{ 's' if guests != 1 }} · <b>{{ total|naira0 }}</b></p>
+{% if err %}<p class="err" role="alert">{{ err }}</p>{% endif %}
+<form class="card" method="post" style="max-width:640px"><input type="hidden" name="arrival" value="{{ arrival }}"><input type="hidden" name="departure" value="{{ departure }}"><input type="hidden" name="guests" value="{{ guests }}">
+<div class="grid" style="grid-template-columns:1fr 1fr"><div><label for="f">First name</label><input id="f" name="first_name" required autocomplete="given-name"></div><div><label for="l">Last name</label><input id="l" name="last_name" required autocomplete="family-name"></div></div>
+<div class="grid" style="grid-template-columns:1fr 1fr;margin-top:10px"><div><label for="p">Phone (WhatsApp)</label><input id="p" name="phone" required inputmode="tel" autocomplete="tel" placeholder="+234…"></div><div><label for="e">Email (optional)</label><input id="e" name="email" type="email" autocomplete="email"></div></div>
+<label for="r" style="margin-top:10px">Special requests (optional)</label><textarea id="r" name="requests" rows="3" placeholder="Arrival time, airport pickup, cot, celebration…"></textarea>
+<div class="hp" aria-hidden="true"><label for="w">Leave this empty</label><input id="w" name="website" tabindex="-1" autocomplete="off"></div>
+<p class="muted" style="font-size:14px">We hold the room for {{ request.app.state.settings.hold_hours }} hours. Pay a deposit of one night to confirm; details on the next page. Your details are used only for this booking.</p>
+<button class="green btn" style="width:100%">Hold my room</button></form>{% endblock %}

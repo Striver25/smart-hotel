@@ -26,12 +26,14 @@ label{font-size:14px;color:var(--muted);display:block;margin-top:10px}.two{displ
 nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs a{flex:1;text-align:center;padding:10px 0 12px;font-size:12px;color:var(--muted);text-decoration:none}nav.tabs a b{display:block;font-size:20px;line-height:1.2}
 nav.tabs a.on{color:var(--brand);font-weight:700}
+.chat{display:flex;flex-direction:column;gap:8px}.bubble{max-width:85%;padding:10px 13px;border-radius:14px;white-space:pre-wrap}.bubble.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+.bubble.assistant{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}.ex{display:flex;flex-wrap:wrap;gap:6px}.ex button{width:auto;display:inline-block;margin:0;padding:8px 12px;font-weight:500;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 </style></head><body>
 <header><small>ZUMA ROCK RESORT</small><h1>{% block heading %}Welcome, {{ r.guest.first_name }}{% endblock %}</h1>
 <p>{% if r.room %}Room {{ r.room.number }} · {% endif %}{{ r.arrival.strftime('%d %b') }} – {{ r.departure.strftime('%d %b %Y') }}</p></header>
 <main>{% if msg %}<div class="msg" role="status">{{ msg }}</div>{% endif %}{% if err %}<div class="msg err" role="alert">{{ err }}</div>{% endif %}
 {% block body %}{% endblock %}</main>
 <nav class="tabs" aria-label="Guest app">
-{% for key, label, icon, path in [('home','Stay','⌂',''),('bill','Bill','₦','/bill'),('dine','Dine','🍽','/dine'),('book','Book','⛳','/book'),('help','Help','✆','/help')] %}
+{% for key, label, icon, path in [('home','Stay','⌂',''),('bill','Bill','₦','/bill'),('dine','Dine','🍽','/dine'),('book','Book','⛳','/book'),('ask','Ask','✦','/ask'),('help','Help','✆','/help')] %}
 <a href="/g/{{ token }}{{ path }}" class="{{ 'on' if tab == key }}" {{ 'aria-current="page"' if tab == key }}><b aria-hidden="true">{{ icon }}</b>{{ label }}</a>{% endfor %}</nav>
 </body></html>

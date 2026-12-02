@@ -80,6 +80,27 @@ def figures(db, start: date, end: date, tz: ZoneInfo) -> dict:
             "adr": room_rev // nights if nights else 0, "revpar": room_rev // available if available else 0}
 
 
+def best_rooms(db, start: date, end: date) -> dict:
+    """Which room types and which rooms earn most: nights sold, room revenue and average rate."""
+    from sqlalchemy.orm import joinedload
+    from ..models import Reservation
+    types: dict[str, dict] = {}
+    rooms: dict[str, dict] = {}
+    for l in db.scalars(select(FolioLine).options(joinedload(FolioLine.reservation).joinedload(Reservation.room),
+                                                  joinedload(FolioLine.reservation).joinedload(Reservation.room_type))
+                        .where(FolioLine.kind == "room", FolioLine.service_date >= start, FolioLine.service_date <= end)):
+        r = l.reservation
+        for key, bucket in ((r.room_type.name, types), ((r.room.number if r.room else "-"), rooms)):
+            v = bucket.setdefault(key, {"nights": 0, "revenue": 0})
+            v["nights"] += 1 if l.amount_kobo > 0 else 0
+            v["revenue"] += l.amount_kobo
+    for bucket in (types, rooms):
+        for v in bucket.values():
+            v["adr"] = v["revenue"] // v["nights"] if v["nights"] else 0
+    order = lambda b: sorted(b.items(), key=lambda kv: -kv[1]["revenue"])
+    return {"types": order(types), "rooms": order(rooms)[:10]}
+
+
 def compare(db, kind: str, today: date, tz: ZoneInfo, frm: date | None = None, to: date | None = None) -> dict:
     s, e, ps, pe = period(kind, today, frm, to)
     now, before = figures(db, s, e, tz), figures(db, ps, pe, tz)
@@ -92,4 +113,4 @@ def compare(db, kind: str, today: date, tz: ZoneInfo, frm: date | None = None, t
              "change": pct(now["by_dept"].get(k, 0), before["by_dept"].get(k, 0))} for k in depts]
     peak = max([v for _, v in now["series"]] + [1])
     return {"kind": kind, "start": s, "end": e, "prev_start": ps, "prev_end": pe, "now": now, "before": before,
-            "change": change, "rows": rows, "peak": peak}
+            "change": change, "rows": rows, "peak": peak, "best": best_rooms(db, s, e)}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Maintenance{% endblock %}{% block body %}
+<h1>Maintenance</h1>
+<nav class="tabs">{% for k, v in [('open', 'Open jobs'), ('done', 'Done'), ('', 'All')] %}<a href="/maintenance?status={{ k }}" class="{{ 'on' if status == k }}">{{ v }}</a>{% endfor %}</nav>
+<div class="grid g2" style="align-items:start"><section class="panel scroll"><h2>Jobs</h2>{% if rows %}<table><tr><th>Job</th><th>Where</th><th>Status</th></tr>
+{% for w in rows %}<tr><td><b>{{ w.title }}</b><br><small class="muted">{{ w.number }} · {{ w.reported_by }} · {{ (w.created_at|local).strftime('%d %b %H:%M') }}</small>{% if w.notes %}<br><small style="white-space:pre-line">{{ w.notes }}</small>{% endif %}</td>
+<td>{{ w.room.number if w.room else w.location }}{% if w.room_blocked and w.status not in ['done', 'cancelled'] %}<br><span class="tag cancelled">out of order</span>{% endif %}</td>
+<td><span class="tag {{ 'cancelled' if w.priority == 'urgent' else '' }}">{{ w.priority }}</span> <span class="tag {{ 'confirmed' if w.status == 'done' else 'booked' if w.status == 'in_progress' else 'tentative' if w.status == 'open' else '' }}">{{ w.status.replace('_', ' ') }}</span>{% if w.assigned_to %}<br><small class="muted">{{ w.assigned_to }}</small>{% endif %}
+{% if fixer and w.status in ['open', 'in_progress'] %}<details><summary class="muted" style="font-size:13px">Update</summary>
+{% if w.status == 'open' %}<form method="post" action="/maintenance/{{ w.id }}/start" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Start</button></form>{% endif %}
+<form method="post" action="/maintenance/{{ w.id }}/done" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="notes" placeholder="What was done, parts used" aria-label="What was done"><button class="small" style="margin-top:4px">Done</button></form>
+<form method="post" action="/maintenance/{{ w.id }}/assign" style="margin-top:6px" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="assigned_to" placeholder="Assign to" value="{{ w.assigned_to or '' }}" aria-label="Assign to"><button class="small ghost">Assign</button></form>
+<form method="post" action="/maintenance/{{ w.id }}/cancelled" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="notes" value="Cancelled"><button class="small danger">Cancel</button></form>
+<p class="muted" style="font-size:12px">Parts: raise a <a href="/stores/requisitions">requisition</a> from the Maintenance Store.</p></details>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No jobs.</p>{% endif %}</section>
+<form class="panel" method="post" action="/maintenance/new"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Report a job</h2>
+<label for="t">What needs fixing</label><input id="t" name="title" placeholder="AC not cooling, leaking tap, bulb out" required>
+<div class="row" style="margin-top:8px"><div><label for="rm">Room</label><select id="rm" name="room_id"><option value="">Not a room</option>{% for r in rooms %}<option value="{{ r.id }}">{{ r.number }}</option>{% endfor %}</select></div><div><label for="lc">Or where</label><input id="lc" name="location" placeholder="Kitchen, pool, generator house"></div>
+<div><label for="pr">Priority</label><select id="pr" name="priority"><option value="urgent">Urgent</option><option value="normal" selected>Normal</option><option value="low">Low</option></select></div></div>
+{% if can_block %}<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" name="block" style="width:auto"> Take the room out of order until fixed</label>{% endif %}<button style="margin-top:8px">Log the job</button>
+<p class="muted" style="font-size:13px">Guests' maintenance requests from the guest app arrive here automatically.</p></form></div>{% endblock %}

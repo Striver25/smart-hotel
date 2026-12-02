@@ -22,6 +22,9 @@
 <section class="panel"><h2>Cash-up by staff member</h2>{% if cash %}<table><tr><th>Staff</th>{% set ms = r.payments_by_method.keys()|list %}{% for m in ms %}<th class="num">{{ m.replace('_',' ') }}</th>{% endfor %}<th class="num">Total</th></tr>
 {% for u, by in cash.items() %}<tr><td>{{ u }}</td>{% for m in ms %}<td class="num">{{ by.get(m, 0)|naira }}</td>{% endfor %}<td class="num">{{ by.values()|sum|naira }}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">No payments taken.</p>{% endif %}</section>
+<section class="panel no-print"><h2>Daily report on WhatsApp</h2><pre style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:var(--bg);padding:10px;border-radius:8px">{{ wa_text }}</pre>
+<div class="actions"><a class="btn ghost" href="{{ wa_link }}" target="_blank" rel="noopener">Share on WhatsApp</a>{% if wa_api %}<form method="post" action="/reports/whatsapp"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="d" value="{{ r.date }}"><button>Send to the report list now</button></form>{% endif %}</div>
+<p class="muted" style="font-size:13px">{{ 'Sent automatically every morning at 07:00 to the numbers in PMS_WHATSAPP_REPORT_TO.' if wa_api else 'To send it automatically every morning, set up the WhatsApp Business Cloud API (docs/OPERATIONS.md).' }}</p></section>
 {% if send %}<section class="panel no-print"><h2>Send day to Accounts</h2>
 <p class="muted">After the night audit, check this day's figures, then send them to Zuma Ledger. Finance reviews and posts them. If you correct something later, send the day again: the ledger replaces the earlier version.</p>
 {% if send.missing %}<div class="flash warn">Night audit not run for this day yet: {{ send.missing|length }} in-house booking(s) have no room charge ({{ send.missing[:5]|join(', ') }}).</div>{% endif %}

@@ -50,3 +50,12 @@ What the Zuma system has that such systems typically do not offer: Wi-Fi voucher
 app, golf tee sheet, conferences with room blocks, thermal printing, external POS API, cashier shifts with
 variances, a full double-entry ledger with VAT/WHT, supplier payments with two-person approval, bank
 reconciliation, and nightly off-site backups with restore tests.
+
+## The hotel ERP checklist (Dec 2026)
+
+The IT manager drew up this checklist of what a complete hotel ERP should do; all are now in the Zuma system (details in docs/HOTEL-ERP.md):
+website and booking engine; AI concierge day and night; an account for every stay with bill and loyalty points;
+room calendar night by night; housekeeping's daily plan on their phones; maintenance, laundry, stock and the
+restaurant connected; HR staff files, contracts and leave; staff clock with late arrivals and no-shows flagged;
+payroll with tax and pension; the owners' view of profit and loss by department every month; analytics with
+occupancy, revenue and best rooms; a daily report on WhatsApp; and an AI assistant for the team.

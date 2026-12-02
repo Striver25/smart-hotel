@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Owners' view{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between"><h1 style="margin:0">Owners' view · {{ o.year }}</h1>
+<form class="actions" method="get"><select name="year" aria-label="Year">{% for y in years %}<option {{ 'selected' if y == o.year }}>{{ y }}</option>{% endfor %}</select><button class="ghost">Show</button></form></div>
+<p class="muted">Profit and loss by department, each month, from the posted books (net of VAT). Departments are the resort's profit centres; a second property would appear as its own departments.</p>
+<div class="kpis"><div class="kpi"><b>{{ (o.year_totals.revenue|amt) or '0.00' }}</b><span>Revenue, year to date</span></div><div class="kpi"><b>{{ (o.year_totals.gop|amt) or '0.00' }}</b><span>Gross operating profit</span></div>
+<div class="kpi"><b>{{ (o.year_totals.net|amt) or '0.00' }}</b><span>Net profit{{ ' · ' ~ ((o.year_totals.net * 100 / o.year_totals.revenue)|round(1)) ~ '% of revenue' if o.year_totals.revenue }}</span></div>{% if o.best %}<div class="kpi"><b>{{ o.best }}</b><span>Most profitable department</span></div>{% endif %}</div>
+<section class="panel scroll"><h2>Departmental profit by month</h2><table><tr><th>Department</th>{% for m in o.months %}<th class="num">{{ m.strftime('%b') }}</th>{% endfor %}<th class="num">Year</th></tr>
+{% for name, row in o.rows.items() %}<tr><td>{{ name }}<br><small class="muted">revenue {{ row.year_revenue|amt }}</small></td>{% for m in o.months %}<td class="num">{{ row.profit.get(m, 0)|amt }}</td>{% endfor %}<td class="num"><b>{{ row.year_profit|amt }}</b></td></tr>{% else %}<tr><td class="muted" colspan="{{ o.months|length + 2 }}">Nothing posted this year yet.</td></tr>{% endfor %}
+<tr class="total"><td>Revenue</td>{% for v in o.totals.revenue %}<td class="num">{{ v|amt }}</td>{% endfor %}<td class="num">{{ o.year_totals.revenue|amt }}</td></tr>
+<tr class="total"><td>Gross operating profit</td>{% for v in o.totals.gop %}<td class="num">{{ v|amt }}</td>{% endfor %}<td class="num">{{ o.year_totals.gop|amt }}</td></tr>
+<tr class="total"><td>Net profit</td>{% for v in o.totals.net %}<td class="num">{{ v|amt }}</td>{% endfor %}<td class="num">{{ o.year_totals.net|amt }}</td></tr></table></section>
+<p class="muted" style="font-size:13px">For one month's detail open <a href="/reports/departmental">Departmental profit and loss</a>.</p>{% endblock %}

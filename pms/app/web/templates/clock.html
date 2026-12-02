@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff clock · Zuma Rock</title><link rel="stylesheet" href="/static/app.css"><meta http-equiv="refresh" content="60">
+<style>.kiosk{max-width:380px;margin:6vh auto;text-align:center}.kiosk input{font-size:32px;text-align:center;letter-spacing:8px}.kiosk .time{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.pad button{font-size:26px;padding:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}</style></head><body>
+<main class="kiosk"><h1>Zuma Rock · Staff clock</h1><div class="time" id="t"></div>
+{% if msg %}<div class="flash {{ 'ok' if msg[0] == 'ok' else 'error' }}" role="status">{{ msg[1] }}</div>{% endif %}
+<form method="post" class="panel" autocomplete="off"><input type="hidden" name="csrf" value="{{ csrf }}"><label for="pin">Enter your PIN</label><input id="pin" name="pin" type="password" inputmode="numeric" maxlength="8" autofocus required>
+<div class="pad">{% for k in ['1','2','3','4','5','6','7','8','9','⌫','0','✓'] %}<button type="{{ 'submit' if k == '✓' else 'button' }}" data-k="{{ k }}" aria-label="{{ 'Delete' if k == '⌫' else 'Clock' if k == '✓' else k }}">{{ k }}</button>{% endfor %}</div>
+<p class="muted">The first entry of the day clocks you in, the next clocks you out.</p></form></main>
+<script>(function(){var p=document.getElementById('pin');document.querySelectorAll('.pad button[type=button]').forEach(function(b){b.addEventListener('click',function(){p.value=b.dataset.k==='⌫'?p.value.slice(0,-1):(p.value+b.dataset.k).slice(0,8)})});
+function tick(){document.getElementById('t').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}tick();setInterval(tick,5000)})();</script></body></html>

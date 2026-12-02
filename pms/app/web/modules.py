@@ -381,7 +381,10 @@ def reports(request: Request, d: str = "", db=Depends(db_session), user=Depends(
         pkg = acct.build(db, day, tz, sent_by=user.username, version=acct.next_version(db, day))
         send = {"summary": acct.summary(pkg), "missing": acct.night_audit_missing(db, day), "version": pkg["version"],
                 "log": acct.log(db), "linked": bool(request.app.state.settings.ledger_url), "future": day > today(request)}
-    return render(request, "reports.html", user, r=rpt.daily(db, day, tz), cash=rpt.cashup(db, day, tz), send=send)
+    from ..services import whatsapp as wa
+    wa_text = wa.daily_text(db, day, tz)
+    return render(request, "reports.html", user, r=rpt.daily(db, day, tz), cash=rpt.cashup(db, day, tz), send=send,
+                  wa_text=wa_text, wa_link=wa.share_link(wa_text), wa_api=bool(request.app.state.settings.whatsapp_token))
 
 
 @router.get("/reports/analytics", response_class=HTMLResponse)
@@ -396,6 +399,18 @@ def analytics(request: Request, period: str = "month", frm: str = "", to: str = 
         f = t = None
     data = an.compare(db, period, today(request), request.app.state.settings.timezone, f, t)
     return render(request, "analytics.html", user, a=data, periods=an.PERIODS)
+
+
+@router.post("/reports/whatsapp", dependencies=[Depends(csrf)])
+def report_whatsapp(request: Request, d: str = Form(""), db=Depends(db_session), user=Depends(allow(REPORTS))):
+    from ..services import whatsapp as wa
+    day = date.fromisoformat(d) if d else today(request)
+    try:
+        res = wa.send(db, request.app.state.settings, wa.daily_text(db, day, request.app.state.settings.timezone), user.username)
+        flash(request, "WhatsApp: " + "; ".join(res), "ok" if all("sent" in r for r in res) else "warn")
+    except ValueError as e:
+        flash(request, str(e), "error")
+    return back(f"/reports?d={day}")
 
 
 @router.post("/reports/send-day", dependencies=[Depends(csrf)])

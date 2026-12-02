@@ -45,6 +45,7 @@ class Role(str, enum.Enum):
     STORES = "stores"            # storekeeper: receives goods, releases items, counts stock
     PROCUREMENT = "procurement"  # purchasing: suppliers and purchase orders
     MAINTENANCE = "maintenance"  # maintenance staff: request items from the maintenance store
+    HR = "hr"                    # human resources: staff files, leave, rota, payroll
 
 
 class Block(Base):
@@ -91,6 +92,7 @@ class Guest(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     preferences: Mapped[str | None] = mapped_column(Text)               # pillow, diet, newspaper, allergies ...
     vip: Mapped[bool] = mapped_column(Boolean, default=False)
+    points: Mapped[int] = mapped_column(Integer, default=0)               # loyalty points balance
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     @property
@@ -1010,3 +1012,218 @@ class SpaPackageSale(Base):
     @property
     def number(self) -> str:
         return f"SPAPK-{self.id:05d}"
+
+
+# --- Loyalty ---------------------------------------------------------------------------
+class LoyaltyMove(Base):
+    """Points earned (at check-out), redeemed (on a bill) or adjusted by a manager."""
+    __tablename__ = "loyalty_moves"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    guest_id: Mapped[int] = mapped_column(ForeignKey("guests.id"), index=True)
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
+    kind: Mapped[str] = mapped_column(String(10))                 # earn | redeem | adjust
+    points: Mapped[int] = mapped_column(Integer)                  # + earned, - redeemed
+    note: Mapped[str | None] = mapped_column(String(120))
+    by: Mapped[str] = mapped_column(String(60))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+# --- Housekeeping plan, maintenance, laundry ---------------------------------------------
+class HkTask(Base):
+    """One room on the day's housekeeping plan, assigned to a room attendant."""
+    __tablename__ = "hk_tasks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.id"))
+    kind: Mapped[str] = mapped_column(String(12))                 # departure | stayover | arrival | dirty
+    assigned_to: Mapped[str | None] = mapped_column(String(60))
+    status: Mapped[str] = mapped_column(String(12), default="pending")   # pending | cleaning | done | skipped
+    priority: Mapped[int] = mapped_column(Integer, default=2)     # 1 arrival today first
+    note: Mapped[str | None] = mapped_column(String(200))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    room: Mapped["Room"] = relationship()
+    __table_args__ = (UniqueConstraint("day", "room_id", name="uq_hk_task_day_room"),)
+
+
+class WorkOrder(Base):
+    __tablename__ = "work_orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id"))
+    location: Mapped[str | None] = mapped_column(String(80))      # when not a room: kitchen, pool pump ...
+    title: Mapped[str] = mapped_column(String(160))
+    priority: Mapped[str] = mapped_column(String(8), default="normal")   # urgent | normal | low
+    status: Mapped[str] = mapped_column(String(12), default="open")      # open | in_progress | done | cancelled
+    room_blocked: Mapped[bool] = mapped_column(Boolean, default=False)   # room put out of order for this job
+    request_id: Mapped[int | None] = mapped_column(ForeignKey("service_requests.id"))
+    requisition_id: Mapped[int | None] = mapped_column(ForeignKey("store_requisitions.id"))
+    reported_by: Mapped[str] = mapped_column(String(60))
+    assigned_to: Mapped[str | None] = mapped_column(String(60))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    room: Mapped["Room | None"] = relationship()
+
+    @property
+    def number(self) -> str:
+        return f"WO-{self.id:06d}"
+
+
+class LaundryOrder(Base):
+    __tablename__ = "laundry_orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reservation_id: Mapped[int] = mapped_column(ForeignKey("reservations.id"), index=True)
+    lines: Mapped[str] = mapped_column(Text)                      # JSON [[item, qty, unit_kobo], ...]
+    express: Mapped[bool] = mapped_column(Boolean, default=False)
+    total_kobo: Mapped[int] = mapped_column(BigInteger)
+    status: Mapped[str] = mapped_column(String(12), default="received")   # received | ready | delivered
+    received_by: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reservation: Mapped["Reservation"] = relationship()
+
+    @property
+    def number(self) -> str:
+        return f"LDY-{self.id:06d}"
+
+
+# --- HR, clock and payroll -----------------------------------------------------------------
+class Employee(Base):
+    __tablename__ = "employees"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    first_name: Mapped[str] = mapped_column(String(60))
+    last_name: Mapped[str] = mapped_column(String(60))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(120))
+    address: Mapped[str | None] = mapped_column(String(200))
+    next_of_kin: Mapped[str | None] = mapped_column(String(160))
+    department: Mapped[str] = mapped_column(String(30))           # ledger department code: rooms, restaurant ...
+    position: Mapped[str] = mapped_column(String(60))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    basic_kobo: Mapped[int] = mapped_column(BigInteger, default=0)        # monthly
+    housing_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    transport_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    other_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    annual_rent_kobo: Mapped[int] = mapped_column(BigInteger, default=0)  # for PAYE rent relief
+    bank_name: Mapped[str | None] = mapped_column(String(60))
+    account_number: Mapped[str | None] = mapped_column(String(20))
+    pension_pfa: Mapped[str | None] = mapped_column(String(60))
+    pension_pin: Mapped[str | None] = mapped_column(String(30))
+    tax_id: Mapped[str | None] = mapped_column(String(30))
+    username: Mapped[str | None] = mapped_column(String(60))      # PMS login, if any
+    clock_pin_hash: Mapped[str | None] = mapped_column(String(200))
+    leave_days: Mapped[int] = mapped_column(Integer, default=21)  # annual leave entitlement
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+    @property
+    def number(self) -> str:
+        return f"EMP-{self.id:04d}"
+
+    @property
+    def full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}"
+
+    @property
+    def gross_kobo(self) -> int:
+        return self.basic_kobo + self.housing_kobo + self.transport_kobo + self.other_kobo
+
+
+class Contract(Base):
+    __tablename__ = "contracts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))                 # permanent | fixed_term | casual | probation
+    starts: Mapped[date] = mapped_column(Date)
+    ends: Mapped[date | None] = mapped_column(Date)
+    position: Mapped[str] = mapped_column(String(60))
+    monthly_kobo: Mapped[int] = mapped_column(BigInteger)
+    notes: Mapped[str | None] = mapped_column(String(300))
+    created_by: Mapped[str] = mapped_column(String(60))
+    employee: Mapped[Employee] = relationship()
+
+
+class LeaveRequest(Base):
+    __tablename__ = "leave_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))                 # annual | sick | maternity | paternity | unpaid | compassionate
+    starts: Mapped[date] = mapped_column(Date)
+    ends: Mapped[date] = mapped_column(Date)
+    days: Mapped[int] = mapped_column(Integer)                    # working days
+    reason: Mapped[str | None] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(10), default="pending")   # pending | approved | rejected
+    requested_by: Mapped[str] = mapped_column(String(60))
+    decided_by: Mapped[str | None] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    employee: Mapped[Employee] = relationship()
+
+
+class RosterShift(Base):
+    __tablename__ = "roster_shifts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    starts: Mapped[time] = mapped_column(Time)
+    ends: Mapped[time] = mapped_column(Time)
+    employee: Mapped[Employee] = relationship()
+    __table_args__ = (UniqueConstraint("employee_id", "day", name="uq_roster_employee_day"),)
+
+
+class ClockEvent(Base):
+    __tablename__ = "clock_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    direction: Mapped[str] = mapped_column(String(4))             # in | out
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
+    source: Mapped[str] = mapped_column(String(10), default="kiosk")
+    employee: Mapped[Employee] = relationship()
+
+
+class PayrollRun(Base):
+    __tablename__ = "payroll_runs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    period: Mapped[str] = mapped_column(String(7), unique=True)   # 2026-12
+    status: Mapped[str] = mapped_column(String(10), default="draft")   # draft | approved
+    created_by: Mapped[str] = mapped_column(String(60))
+    approved_by: Mapped[str | None] = mapped_column(String(60))
+    business_date: Mapped[date | None] = mapped_column(Date)      # day it goes to the accounts
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    lines: Mapped[list["PayrollLine"]] = relationship(back_populates="run", order_by="PayrollLine.id",
+                                                      cascade="all, delete-orphan")
+
+    @property
+    def number(self) -> str:
+        return f"PAY-{self.period}"
+
+
+class PayrollLine(Base):
+    __tablename__ = "payroll_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("payroll_runs.id"), index=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    department: Mapped[str] = mapped_column(String(30))
+    gross_kobo: Mapped[int] = mapped_column(BigInteger)
+    unpaid_days: Mapped[int] = mapped_column(Integer, default=0)
+    unpaid_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    pension_employee_kobo: Mapped[int] = mapped_column(BigInteger)
+    pension_employer_kobo: Mapped[int] = mapped_column(BigInteger)
+    paye_kobo: Mapped[int] = mapped_column(BigInteger)
+    other_deductions_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    net_kobo: Mapped[int] = mapped_column(BigInteger)
+    run: Mapped[PayrollRun] = relationship(back_populates="lines")
+    employee: Mapped[Employee] = relationship()
+
+
+# --- AI chats --------------------------------------------------------------------------------
+class AiMessage(Base):
+    """Plain-text turns of a concierge (guest) or assistant (staff) conversation."""
+    __tablename__ = "ai_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    channel: Mapped[str] = mapped_column(String(10))              # guest | staff
+    owner: Mapped[str] = mapped_column(String(80), index=True)    # reservation code or staff username
+    role: Mapped[str] = mapped_column(String(10))                 # user | assistant
+    text: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

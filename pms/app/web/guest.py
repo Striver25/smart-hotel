@@ -164,6 +164,35 @@ def make_request(request: Request, token: str, kind: str = Form(...), message: s
     return _go(token, "/help", ok="Request sent. The team has been notified.")
 
 
+@router.get("/{token}/ask", response_class=HTMLResponse)
+def ask_page(request: Request, token: str, db=Depends(db_session)):
+    from ..services import ai
+    r = resolve(db, token, _today(request))
+    if not r:
+        return _expired(request)
+    return _page(request, "ask.html", token, r, "ask", msgs=ai.history(db, "guest", r.code, 30))
+
+
+@router.post("/{token}/ask")
+def ask_post(request: Request, token: str, q: str = Form(""), db=Depends(db_session)):
+    from datetime import timedelta as _td, timezone as _tz
+    from sqlalchemy import func as _f, select as _s
+    from ..models import AiMessage
+    from ..services import ai
+    r = resolve(db, token, _today(request))
+    if not r:
+        return _expired(request)
+    hour_ago = datetime.now(_tz.utc) - _td(hours=1)
+    asked = db.scalar(_s(_f.count(AiMessage.id)).where(AiMessage.channel == "guest", AiMessage.owner == r.code,
+                                                       AiMessage.role == "user", AiMessage.at >= hour_ago)) or 0
+    if asked >= 30:
+        return _go(token, "/ask", err="You have asked a lot this hour; please call the front desk.")
+    if q.strip():
+        s = request.app.state.settings
+        ai.ask(db, "guest", ai.Ctx(db, _today(request), s.timezone, reservation=r, settings=s), r.code, q)
+    return RedirectResponse(f"/g/{token}/ask#end", status_code=303)
+
+
 @router.get("/{token}/manifest.json")
 def manifest(token: str):
     """Lets the guest add the app to their home screen."""

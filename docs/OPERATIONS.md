@@ -216,3 +216,13 @@ If an upgrade goes wrong: restore the backup from step 1 and `git checkout` the 
 * `/health` on each system answers 200 when its database responds, 503 when it does not.
 * Service logs: `C:\ZUMA\logs\zuma-pms.log` and `zuma-ledger.log` (rotated at 10 MB).
 * Backup log: `C:\ZUMA\backup\backup.log` plus Task Scheduler history. Check it every Monday.
+
+## 11. Website, AI, WhatsApp and the staff clock
+
+| Feature | What to set | Notes |
+| --- | --- | --- |
+| Public website and booking engine (`/site`, `/book`) | Point the resort's public name (e.g. `book.<resort-domain>`) at the server's public address and give it a trusted certificate, as for the guest app. `PMS_BANK_DETAILS` for the deposit instructions. | The guest-facing Caddy site serves only `/g`, `/site`, `/book` and `/static`; staff pages stay unreachable. At most `PMS_WEBSITE_HOLDS_PER_HOUR` holds per connection; a hidden field stops form robots. |
+| AI concierge and staff assistant | `ANTHROPIC_API_KEY` in `pms\.env` (from console.anthropic.com, billed per use); the server must reach `api.anthropic.com` over HTTPS. `PMS_AI_MODEL` (default `claude-opus-5-5`). `PMS_AI=0` switches it off. | Without a key both still answer the common questions from built-in rules. The questions asked and the figures the assistant looked up are sent to Anthropic to produce the answer; nothing else from the database is. Chats are kept with the stay or staff user (table `ai_messages`). |
+| WhatsApp daily report | A Meta WhatsApp Business account: `PMS_WHATSAPP_TOKEN`, `PMS_WHATSAPP_PHONE_ID`, `PMS_WHATSAPP_REPORT_TO` (comma-separated numbers), and an approved template in `PMS_WHATSAPP_TEMPLATE` with one body variable. | Sent at 07:00 by the `zuma-report.timer` (Ubuntu) with yesterday's figures; Reports also has "Share on WhatsApp" and "Send now". Without a template WhatsApp only delivers to numbers that wrote to the business in the last 24 hours. |
+| Staff clock kiosk (`/clock`) | A tablet at the staff entrance on the staff network, opened at `https://pms.zumarock.local/clock`. HR sets each person's PIN on their staff file. | Five wrong PINs lock the kiosk session; late = more than `PMS_LATE_GRACE_MINUTES` after the shift start. |
+| Payroll | HR role user(s) on the Staff page. Check the PAYE bands in `pms/app/services/hr.py` with the tax adviser before the first live payroll. | An approved payroll goes to Zuma Ledger with the day package of its pay date (6000, 6020, 2240, 2250, 2260). |
