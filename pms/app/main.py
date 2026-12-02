@@ -15,6 +15,8 @@ from .services.wifi import WifiGateway
 from .api.pos_interface import router as pos_api_router
 from .web.cashier import router as cashier_router
 from .web.stores import router as stores_router
+from .web.outlets import router as outlets_router
+from .web.wellness import router as wellness_router
 from .web.extras import router as extras_router
 from .web.guest import router as guest_router
 from .web.modules import router as modules_router
@@ -70,6 +72,8 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
     app.include_router(extras_router)
     app.include_router(cashier_router)
     app.include_router(stores_router)
+    app.include_router(outlets_router)
+    app.include_router(wellness_router)
     app.include_router(guest_router)
     app.include_router(pos_api_router)
 

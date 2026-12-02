@@ -24,15 +24,28 @@ def _footer(r: Receipt, by: str, when: datetime) -> Receipt:
     return r.cut()
 
 
+def _pos_lines(r: Receipt, order) -> None:
+    for l in order.lines:
+        r.pair(f"{l.qty} x {l.name}", naira_plain(l.qty * l.unit_price_kobo))
+        if l.options:
+            r.text(f"   {l.options}")
+    r.rule()
+    if order.discount_kobo:
+        r.pair("Subtotal", naira_plain(order.subtotal_kobo))
+        r.pair(f"Discount ({order.discount_reason or ''})"[:width_of(r) - 12], "-" + naira_plain(order.discount_kobo))
+    r.pair("TOTAL NGN", naira_plain(order.total_kobo), bold=True)
+
+
+def width_of(r: Receipt) -> int:
+    return getattr(r, "width", 42)
+
+
 def pos_bill(order, width: int, when: datetime) -> Receipt:
     """Pre-bill for the guest to check before paying."""
     r = _header(Receipt(width), f"{order.outlet.name} - BILL")
     r.pair(order.number, order.label)
     r.rule()
-    for l in order.lines:
-        r.pair(f"{l.qty} x {l.name}", naira_plain(l.qty * l.unit_price_kobo))
-    r.rule()
-    r.pair("TOTAL NGN", naira_plain(order.total_kobo), bold=True)
+    _pos_lines(r, order)
     r.feed().center("Not a receipt. Room charge needs guest signature.")
     r.feed().text("Room no: ________  Signature: ____________")
     return _footer(r, order.opened_by, when)
@@ -42,10 +55,7 @@ def pos_receipt(order, width: int, when: datetime, guest_room: str | None = None
     r = _header(Receipt(width), f"{order.outlet.name} - RECEIPT")
     r.pair(order.number, order.label)
     r.rule()
-    for l in order.lines:
-        r.pair(f"{l.qty} x {l.name}", naira_plain(l.qty * l.unit_price_kobo))
-    r.rule()
-    r.pair("TOTAL NGN", naira_plain(order.total_kobo), bold=True)
+    _pos_lines(r, order)
     how = f"Charged to room {guest_room}" if order.settlement == "room" else f"Paid by {order.settlement}"
     r.text(how)
     if order.settlement == "cash":

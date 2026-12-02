@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Analytics{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Analytics</h1><a class="btn ghost" href="/reports">← Daily report</a></div>
+<nav class="tabs" aria-label="Period">{% for k, v in periods.items() if k != 'custom' %}<a href="/reports/analytics?period={{ k }}" class="{{ 'on' if a.kind == k }}">{{ v }}</a>{% endfor %}</nav>
+<form class="actions" method="get" style="margin-bottom:8px"><input type="hidden" name="period" value="custom"><div><label for="f">From</label><input id="f" type="date" name="frm" value="{{ a.start if a.kind == 'custom' else '' }}"></div><div><label for="t">To</label><input id="t" type="date" name="to" value="{{ a.end if a.kind == 'custom' else '' }}"></div><button class="ghost">Custom</button></form>
+<p class="muted">{{ a.start.strftime('%d %b %Y') }} – {{ a.end.strftime('%d %b %Y') }}, against {{ a.prev_start.strftime('%d %b %Y') }} – {{ a.prev_end.strftime('%d %b %Y') }}. Gross amounts as charged (VAT included); the profit view is in Zuma Ledger.</p>
+{% macro delta(c, up_good=True) %}{% if c is not none %}<span style="color:var(--{{ 'ok' if (c >= 0) == up_good else 'err' }})">{{ '▲' if c >= 0 else '▼' }} {{ c|abs }}%</span> vs previous{% else %}<span class="muted">no earlier figure</span>{% endif %}{% endmacro %}
+<div class="kpis"><div class="kpi"><span>Revenue</span><b>{{ a.now.revenue|naira0 }}</b><span>{{ delta(a.change.revenue) }}</span>{% if usd_rate %}<span>≈ {{ a.now.revenue|usd }}</span>{% endif %}</div>
+<div class="kpi"><span>Occupancy</span><b>{{ a.now.occupancy }}%</b><span>{{ delta(a.change.occupancy) }}</span></div>
+<div class="kpi"><span>Room nights</span><b>{{ a.now.nights }}</b><span>{{ delta(a.change.nights) }}</span></div>
+<div class="kpi"><span>ADR (average rate)</span><b>{{ a.now.adr|naira0 }}</b><span>{{ delta(a.change.adr) }}</span></div>
+<div class="kpi"><span>RevPAR</span><b>{{ a.now.revpar|naira0 }}</b><span>{{ delta(a.change.revpar) }}</span></div></div>
+<section class="panel scroll"><h2>Revenue by day</h2><div class="bars" role="img" aria-label="Revenue by day" style="min-width:{{ [a.now.series|length * 22, 300]|max }}px">{% for d, v in a.now.series %}<div title="{{ d.strftime('%d %b') }}: {{ v|naira }}"><i style="height:{{ (v * 100 / a.peak)|round(0, 'floor') }}%"></i>{{ d.strftime('%d') if a.now.series|length > 7 else d.strftime('%a') }}</div>{% endfor %}</div></section>
+<section class="panel scroll"><h2>By department</h2><table><tr><th>Department</th><th class="num">This period</th><th class="num">Previous</th><th class="num">Change</th><th class="num">Share</th></tr>
+{% for r in a.rows %}<tr><td>{{ r.dept }}</td><td class="num">{{ r.now|naira }}</td><td class="num">{{ r.before|naira }}</td><td class="num">{{ delta(r.change) if r.change is not none else '' }}</td><td class="num">{{ (r.now * 100 / a.now.revenue)|round(1) if a.now.revenue else 0 }}%</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No revenue in either period.</td></tr>{% endfor %}
+<tr><th>Total</th><th class="num">{{ a.now.revenue|naira }}</th><th class="num">{{ a.before.revenue|naira }}</th><th class="num">{{ delta(a.change.revenue) }}</th><th></th></tr></table></section>
+{% endblock %}

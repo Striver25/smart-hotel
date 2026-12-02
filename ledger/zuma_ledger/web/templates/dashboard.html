@@ -5,6 +5,9 @@
 <div class="kpi"><b>{{ flash_day.mtd_total|naira }}</b><span>Revenue month to date</span></div>
 <div class="kpi"><b>{{ flash_day.occupancy if flash_day.occupancy is not none else '–' }}{{ '%' if flash_day.occupancy is not none }}</b><span>Occupancy {{ last.business_date.strftime('%d %b') }}</span></div>
 <div class="kpi"><b>{{ flash_day.cash|naira }}</b><span>Cash and bank (book)</span></div></div>{% endif %}
+{% if fin and money %}<section class="panel"><h2>This month so far <small class="muted" style="font-weight:400">{{ money.start.strftime('%d %b') }} – {{ money.to.strftime('%d %b') }}, against {{ money.prev_start.strftime('%d %b') }} – {{ money.prev_to.strftime('%d %b') }}</small></h2>
+<div class="kpis" style="margin:0">{% for k, label, good_up in [('income', 'Income', true), ('expenses', 'Expenses', false), ('net', 'Net profit', true)] %}{% set c = money.change[k] %}
+<div class="kpi"><b>{{ money.now[k]|naira }}</b><span>{{ label }}{% if c is not none %} · <span style="color:var(--{{ 'ok' if (c >= 0) == good_up else 'err' }})">{{ '▲' if c >= 0 else '▼' }} {{ c|abs }}% vs last month</span>{% endif %}{% if k == 'net' and money.margin is not none %} · {{ money.margin }}% of income{% endif %}</span></div>{% endfor %}</div></section>{% endif %}
 <div class="grid g2">
 <section class="panel"><h2>HMS days</h2>
 {% if waiting %}<table><tr><th>Business date</th><th>Version</th><th>Sent by</th><th></th></tr>

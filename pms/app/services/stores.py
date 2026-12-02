@@ -12,7 +12,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..models import (ITEM_CATEGORIES, AuditLog, GoodsReceipt, Item, PurchaseOrder, PurchaseOrderLine, PurchaseRequest,
                       PurchaseRequestLine, Role, Section, StockCount, StockCountLine, StockLevel, StockMove, Store,
@@ -74,7 +74,7 @@ def store_by_code(db: Session, code: str) -> Store:
 
 
 def save_item(db: Session, actor: str, *, code: str, name: str, unit: str, category: str, item_id: int | None = None,
-              active: bool = True) -> Item:
+              active: bool = True, barcode: str | None = None) -> Item:
     code, name, unit = code.strip().upper(), name.strip(), unit.strip().lower()
     if not code or not name or not unit:
         raise StoresError("Code, name and unit are required")
@@ -84,10 +84,17 @@ def save_item(db: Session, actor: str, *, code: str, name: str, unit: str, categ
     clash = db.scalar(select(Item).where(Item.code == code))
     if clash and clash is not it:
         raise StoresError(f"Code {code} is already used by {clash.name}")
+    if barcode is not None:
+        barcode = "".join(barcode.split())[:40] or None
+        other = db.scalar(select(Item).where(Item.barcode == barcode)) if barcode else None
+        if other and other is not it:
+            raise StoresError(f"Barcode {barcode} is already on {other.name}")
     if not it:
         it = Item(code=code)
         db.add(it)
     it.code, it.name, it.unit, it.category, it.active = code, name, unit, category, active
+    if barcode is not None:
+        it.barcode = barcode
     _audit(db, actor, "item-save", code, name)
     db.commit()
     return it
@@ -260,7 +267,7 @@ def cancel_order(db: Session, actor: str, po: PurchaseOrder, reason: str) -> Non
 
 
 def receive(db: Session, actor: str, po: PurchaseOrder, quantities: dict[int, Decimal], on: date,
-            delivery_note: str = "") -> GoodsReceipt:
+            delivery_note: str = "", expiries: dict[int, date] | None = None) -> GoodsReceipt:
     """Goods arrive against an approved order: stock goes up at the order price."""
     if po.status not in ("approved", "part_received"):
         raise StoresError(f"{po.number} is {po.status.replace('_', ' ')}; only an approved order can be received")
@@ -280,7 +287,8 @@ def receive(db: Session, actor: str, po: PurchaseOrder, quantities: dict[int, De
         if q > left:
             raise StoresError(f"{line.item.name}: only {fmt(left)} {line.item.unit} still to come on this order")
         value = _round(q * line.unit_kobo)
-        _move(db, store=po.store, item=line.item, change=q, value=value, kind="receipt", ref=grn.number, actor=actor, on=on)
+        m = _move(db, store=po.store, item=line.item, change=q, value=value, kind="receipt", ref=grn.number, actor=actor, on=on)
+        m.expires = (expiries or {}).get(lid)
         line.received = _d(line.received) + q
         total += value
     grn.value_kobo = total
@@ -465,3 +473,99 @@ def sections_for(db: Session, user) -> list[Section]:
     if user.role in allowed:
         rows = [s for s in rows if s.store.code in allowed[user.role]]
     return rows
+
+
+# --- barcode / code look-up, expiry dates, document register ------------------------------------------------------------
+def lookup(db: Session, text: str) -> list[dict]:
+    """Scan a barcode or type a code or name: the item, what each store holds and at what average cost."""
+    t = text.strip()
+    if not t:
+        return []
+    exact = db.scalar(select(Item).where((Item.barcode == t) | (Item.code == t.upper())))
+    items = [exact] if exact else list(db.scalars(select(Item).where(Item.name.ilike(f"%{t}%")).order_by(Item.name).limit(20)))
+    out = []
+    for it in items:
+        levels = [(s, level(db, s, it, create=False)) for s in stores(db)]
+        last = db.scalar(select(StockMove).where(StockMove.item_id == it.id, StockMove.kind == "receipt")
+                         .order_by(StockMove.id.desc()).limit(1))
+        out.append({"item": it, "levels": levels, "total": sum(_d(lv.qty) for _, lv in levels),
+                    "last_price": _round(Decimal(last.value_kobo) / _d(last.qty)) if last and _d(last.qty) else None,
+                    "last_date": last.business_date if last else None})
+    return out
+
+
+def expiring(db: Session, today: date, within_days: int = 30) -> list[dict]:
+    """Batches still on the shelf that expire within N days (or already have). Stock is assumed to leave oldest first,
+    so what is on hand is the most recent deliveries."""
+    from datetime import timedelta
+    limit = today + timedelta(days=within_days)
+    out = []
+    for lv in db.scalars(select(StockLevel).options(joinedload(StockLevel.item), joinedload(StockLevel.store))
+                         .where(StockLevel.qty > 0)):
+        left = _d(lv.qty)
+        for m in db.scalars(select(StockMove).where(StockMove.store_id == lv.store_id, StockMove.item_id == lv.item_id,
+                                                    StockMove.qty > 0, StockMove.kind.in_(["receipt", "opening", "transfer"]))
+                            .order_by(StockMove.id.desc())):
+            if left <= 0:
+                break
+            here = min(left, _d(m.qty))
+            left -= here
+            if m.expires and m.expires <= limit:
+                out.append({"store": lv.store, "item": lv.item, "qty": here, "expires": m.expires, "reference": m.reference,
+                            "days": (m.expires - today).days})
+    return sorted(out, key=lambda r: r["expires"])
+
+
+DOC_KINDS = {"PR": "Purchase request", "PO": "Purchase order", "GRN": "Goods received", "SR": "Requisition",
+             "TRF": "Transfer", "CNT": "Stock count"}
+
+
+def documents(db: Session, kind: str = "", status: str = "", text: str = "", limit: int = 300) -> list[dict]:
+    """Every stores document in one list, newest first, with filters (type, status, text in number/party/note)."""
+    rows: list[dict] = []
+    if kind in ("", "PR"):
+        for x in db.scalars(select(PurchaseRequest).options(joinedload(PurchaseRequest.store))):
+            rows.append({"kind": "PR", "number": x.number, "at": x.requested_at, "party": x.store.name, "by": x.requested_by,
+                         "status": x.status, "note": x.note or "", "amount": None,
+                         "link": f"/stores/requests/{x.id}"})
+    if kind in ("", "PO"):
+        for x in db.scalars(select(PurchaseOrder).options(joinedload(PurchaseOrder.vendor), joinedload(PurchaseOrder.store),
+                                                          selectinload(PurchaseOrder.lines))):
+            rows.append({"kind": "PO", "number": x.number, "at": x.created_at, "party": f"{x.vendor.name} · {x.store.name}",
+                         "by": x.created_by, "status": x.status, "note": x.note or "", "amount": x.total_kobo,
+                         "link": f"/stores/orders/{x.id}"})
+    if kind in ("", "GRN"):
+        for x in db.scalars(select(GoodsReceipt).options(joinedload(GoodsReceipt.order).joinedload(PurchaseOrder.vendor))):
+            rows.append({"kind": "GRN", "number": x.number, "at": x.at, "party": f"{x.order.vendor.name} · {x.order.number}",
+                         "by": x.received_by, "status": "posted", "note": x.delivery_note or "", "amount": x.value_kobo,
+                         "link": f"/stores/orders/{x.order_id}"})
+    if kind in ("", "SR"):
+        for x in db.scalars(select(StoreRequisition).options(joinedload(StoreRequisition.section))):
+            rows.append({"kind": "SR", "number": x.number, "at": x.requested_at, "party": x.section.name, "by": x.requested_by,
+                         "status": x.status, "note": x.note or "", "amount": None, "link": f"/stores/requisitions/{x.id}"})
+    if kind in ("", "TRF"):
+        seen: dict[str, dict] = {}
+        for m in db.scalars(select(StockMove).options(joinedload(StockMove.store)).where(StockMove.kind == "transfer")
+                            .order_by(StockMove.id)):
+            r = seen.setdefault(m.reference, {"kind": "TRF", "number": m.reference, "at": m.at, "party": "", "by": m.by,
+                                              "status": "posted", "note": "", "amount": 0, "link": None, "_from": None, "_to": None})
+            if m.qty < 0:
+                r["_from"] = m.store.name
+            else:
+                r["_to"] = m.store.name
+                r["amount"] += m.value_kobo
+        for r in seen.values():
+            r["party"] = f"{r.pop('_from') or '?'} → {r.pop('_to') or '?'}"
+            rows.append(r)
+    if kind in ("", "CNT"):
+        for x in db.scalars(select(StockCount).options(joinedload(StockCount.store))):
+            rows.append({"kind": "CNT", "number": x.number, "at": x.started_at, "party": x.store.name, "by": x.started_by,
+                         "status": x.status, "note": x.note or "", "amount": None, "link": f"/stores/counts/{x.id}"})
+    if status:
+        rows = [r for r in rows if r["status"] == status]
+    t = text.strip().lower()
+    if t:
+        rows = [r for r in rows if t in f"{r['number']} {r['party']} {r['note']} {r['by']}".lower()]
+    from .reports import _as_utc
+    rows.sort(key=lambda r: _as_utc(r["at"]), reverse=True)
+    return rows[:limit]

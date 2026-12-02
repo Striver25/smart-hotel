@@ -336,7 +336,8 @@ def test_golf_member_booking_through_web(app):
 def test_outlets_renamed_and_added(db):
     names = {o.code: (o.name, o.kind) for o in db.scalars(select(Outlet))}
     assert names == {"restaurant": ("Rock Restaurant", "restaurant"), "cilantro": ("Cilantro", "restaurant"),
-                     "bar": ("Club House Main", "bar"), "clubhouse-secondary": ("Club House Secondary", "bar")}
+                     "bar": ("Club House Main", "bar"), "clubhouse-secondary": ("Club House Secondary", "bar"),
+                     "gym-shop": ("Gym shop", "shop")}
     for o in db.scalars(select(Outlet)):
         assert o.items                                                   # every outlet has a menu to sell from
 

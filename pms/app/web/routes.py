@@ -20,6 +20,13 @@ templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 templates.env.filters["naira"] = naira
 templates.env.filters["local"] = lambda dt: (dt if dt.tzinfo else dt.replace(tzinfo=__import__("datetime").timezone.utc)).astimezone(__import__("app.config", fromlist=["Settings"]).Settings().timezone)
 templates.env.filters["naira0"] = lambda k: naira(k).rsplit(".", 1)[0]
+@__import__("jinja2").pass_context
+def _usd(ctx, kobo: int) -> str:
+    rate = ctx.get("usd_rate") or 0
+    return f"${kobo / 100 / rate:,.2f}" if rate else ""
+
+
+templates.env.filters["usd"] = _usd
 templates.env.globals["RoomStatus"] = RoomStatus
 templates.env.globals["ResStatus"] = ResStatus
 router = APIRouter(include_in_schema=False)
@@ -80,9 +87,13 @@ def render(request: Request, name: str, user: StaffUser | None = None, **ctx):
         request.session["csrf"] = secrets.token_urlsafe(24)
     if user is not None and "shift_banner" not in ctx:
         ctx["shift_banner"] = _needs_shift(request, user)
+    if user is not None:
+        from ..services import inbox
+        with request.app.state.Session() as s:
+            ctx["inbox_count"] = inbox.count(s, user.role, today(request))
     ctx.update(request=request, user=user, csrf=request.session["csrf"],
                flashes=request.session.pop("flash", []), today=today(request),
-               wifi_enabled=request.app.state.wifi.enabled)
+               wifi_enabled=request.app.state.wifi.enabled, usd_rate=request.app.state.settings.usd_rate)
     return templates.TemplateResponse(request, name, ctx)
 
 
@@ -433,3 +444,9 @@ def night_audit(request: Request, db=Depends(db_session), user=Depends(allow(MAN
     flash(request, f"Night audit {business:%d %b}: {result['room_nights_posted']} room nights posted, "
                    f"{result['no_shows']} no-shows, {result['holds_released']} holds released")
     return back("/")
+
+
+@router.get("/inbox", response_class=HTMLResponse)
+def inbox_page(request: Request, db=Depends(db_session), user: StaffUser = Depends(current_user)):
+    from ..services import inbox
+    return render(request, "inbox.html", user, todo=inbox.items(db, user.role, today(request)))

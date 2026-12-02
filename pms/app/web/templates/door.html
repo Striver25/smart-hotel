@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_fnb.html" import tabs %}{% block title %}Club nights{% endblock %}{% block body %}
+<h1>Club nights</h1>{{ tabs('door', 0, user) }}
+<div class="kpis"><div class="kpi"><span>Money in today (clubs, bars, door)</span><b>{{ money|naira0 }}</b></div></div>
+<div class="grid g2"><section class="panel"><h2>Nights</h2>{% if nights %}<table><tr><th>Night</th><th>Venue</th><th class="num">Capacity</th><th>Status</th></tr>
+{% for n in nights %}<tr><td><a href="/door/{{ n.id }}">{{ n.day.strftime('%a %d %b') }} · {{ n.title }}</a></td><td>{{ n.outlet.name }}</td><td class="num">{{ n.capacity }}</td><td><span class="tag {{ 'confirmed' if n.status == 'live' else 'closed' if n.status == 'closed' else 'tentative' }}">{{ n.status }}</span></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No nights in the last 30 days.</p>{% endif %}</section>
+{% if manager %}<form class="panel" method="post" action="/door/new"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>New night</h2>
+<div class="row"><div><label for="nt">Title</label><input id="nt" name="title" placeholder="Saturday Night · DJ"></div><div><label for="no">Venue</label><select id="no" name="outlet_id">{% for o in outlets %}<option value="{{ o.id }}" {{ 'selected' if o.kind == 'bar' and loop.index0 == 2 }}>{{ o.name }}</option>{% endfor %}</select></div></div>
+<div class="row"><div><label for="nd">Date</label><input id="nd" type="date" name="day" value="{{ today }}"></div><div><label for="ns">Doors</label><input id="ns" name="starts" value="22:00"></div><div><label for="ne">Close</label><input id="ne" name="ends" value="04:00"></div><div><label for="nc">Capacity</label><input id="nc" name="capacity" type="number" value="300"></div></div>
+<table><tr><th>Ticket</th><th>Price ₦</th></tr>{% for i, (n, p) in [(0, ('Regular', '5000')), (1, ('VIP', '20000')), (2, ('', '')), (3, ('', ''))] %}<tr><td><input name="tname_{{ i }}" value="{{ n }}" aria-label="Ticket {{ i + 1 }}"></td><td><input name="tprice_{{ i }}" value="{{ p }}" inputmode="decimal" aria-label="Price {{ i + 1 }}"></td></tr>{% endfor %}</table>
+<button style="margin-top:12px">Create night</button></form>{% endif %}</div>{% endblock %}

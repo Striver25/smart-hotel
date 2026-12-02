@@ -7,6 +7,9 @@
   ('/stores/requests', 'Purchase requests', ['admin','manager','stores','procurement','finance']),
   ('/stores/orders', 'Purchase orders', ['admin','manager','stores','procurement','finance']),
   ('/stores/items', 'Items & suppliers', ['admin','manager','stores','procurement','finance']),
+  ('/stores/lookup', 'Scan / look up', ['admin','manager','stores','procurement','finance']),
+  ('/stores/documents', 'Documents', ['admin','manager','stores','procurement','finance']),
+  ('/stores/expiry', 'Expiry dates', ['admin','manager','stores','procurement','finance']),
   ('/stores/reports', 'Reports', ['admin','manager','stores','procurement','finance']) ] if r in roles %}
 <a class="btn {{ '' if here == href else 'ghost' }} small" href="{{ href }}">{{ label }}</a>{% endfor %}</nav>{% endmacro %}
 

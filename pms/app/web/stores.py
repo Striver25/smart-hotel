@@ -173,7 +173,8 @@ async def item_save(request: Request, db=Depends(db_session), user=Depends(allow
     try:
         it = S.save_item(db, user.username, code=str(f.get("code", "")), name=str(f.get("name", "")),
                          unit=str(f.get("unit", "")), category=str(f.get("category", "")),
-                         item_id=int(f["id"]) if f.get("id") else None, active=f.get("active", "1") == "1")
+                         item_id=int(f["id"]) if f.get("id") else None, active=f.get("active", "1") == "1",
+                         barcode=str(f["barcode"]) if "barcode" in f else None)
         flash(request, f"Saved {it.code} {it.name}")
     except StoresError as e:
         return _err(request, e, "/stores/items")
@@ -288,7 +289,8 @@ async def order_action(request: Request, oid: int, action: str, db=Depends(db_se
             S.cancel_order(db, user.username, po, str(f.get("reason", "")))
             flash(request, f"{po.number} cancelled")
         elif action == "receive" and user.role in KEEPERS:
-            grn = S.receive(db, user.username, po, _qtys(f, "recv_"), today(request), str(f.get("delivery_note", "")))
+            exp = {int(k[4:]): date.fromisoformat(str(v)) for k, v in f.items() if k.startswith("exp_") and str(v).strip()}
+            grn = S.receive(db, user.username, po, _qtys(f, "recv_"), today(request), str(f.get("delivery_note", "")), exp)
             flash(request, f"{grn.number} recorded: {grn.value_kobo / 100:,.2f} into the {po.store.name}")
         else:
             raise HTTPException(403, "Your role cannot do this")
@@ -414,3 +416,22 @@ def reports(request: Request, frm: str = "", to: str = "", db=Depends(db_session
     return render(request, "store_reports.html", user, rows=rows, by_section=by_section, frm=d_from, to=d_to,
                   receipts=receipts, low=S.low_stock(db), fmt=S.fmt, stores=stores,
                   values={s.id: S.store_value(db, s) for s in stores}, prev=d_from - timedelta(days=1))
+
+
+# --- scan / look-up, document register, expiry dates ---------------------------------------------------------------------
+@router.get("/stores/lookup", response_class=HTMLResponse)
+def lookup_page(request: Request, q: str = "", db=Depends(db_session), user=Depends(allow(VIEW))):
+    return render(request, "store_lookup.html", user, q=q, rows=S.lookup(db, q), fmt=S.fmt, unit_cost=S.unit_cost)
+
+
+@router.get("/stores/documents", response_class=HTMLResponse)
+def documents_page(request: Request, kind: str = "", status: str = "", q: str = "", db=Depends(db_session),
+                   user=Depends(allow(VIEW))):
+    rows = S.documents(db, kind if kind in S.DOC_KINDS else "", status, q)
+    return render(request, "store_documents.html", user, rows=rows, kinds=S.DOC_KINDS, kind=kind, status=status, q=q)
+
+
+@router.get("/stores/expiry", response_class=HTMLResponse)
+def expiry_page(request: Request, days: int = 30, db=Depends(db_session), user=Depends(allow(VIEW))):
+    days = max(1, min(days, 365))
+    return render(request, "store_expiry.html", user, rows=S.expiring(db, today(request), days), days=days, fmt=S.fmt)

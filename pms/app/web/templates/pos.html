@@ -1,11 +1,12 @@
-{% extends "base.html" %}{% block title %}Restaurant & bar{% endblock %}{% block body %}
-<h1>Restaurant & bar</h1>
-<div class="actions" style="margin-bottom:12px">{% for o in outlets %}<a class="btn {{ '' if current and o.id == current.id else 'ghost' }}" href="/pos?outlet={{ o.id }}">{{ o.name }}</a>{% endfor %}</div>
+{% extends "base.html" %}{% from "_fnb.html" import tabs, outlets_bar %}{% block title %}Restaurant & bar{% endblock %}{% block body %}
+<h1>Restaurant & bar</h1>{{ tabs('till', current.id if current else 0, user) }}
+{{ outlets_bar(outlets, current, '/pos') }}
 {% if current %}<div class="grid g2">
 <form class="panel" method="post" action="/pos/open"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="outlet_id" value="{{ current.id }}">
-<h2>New order · {{ current.name }}</h2><div class="row"><div><label for="lb">Table or label</label><input id="lb" name="label" placeholder="Table 4, Pool, Room service B2-110"></div></div>
+<h2>New order · {{ current.name }}</h2><div class="row"><div><label for="lb">Table, name or room</label><input id="lb" name="label" placeholder="Table 4, Ade, Room service B2-110"></div>
+<div><label for="sv">Service</label><select id="sv" name="service">{% for k, v in services.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div></div>
 <button>Open order</button></form>
-<section class="panel"><h2>Open orders</h2>{% if orders %}<table><tr><th>Order</th><th>Table</th><th class="hide">Opened by</th><th class="num">Total</th></tr>
-{% for o in orders %}<tr><td class="nw"><a href="/pos/orders/{{ o.id }}">{{ o.number }}</a></td><td><a href="/pos/orders/{{ o.id }}">{{ o.label }}</a></td><td class="hide">{{ o.opened_by }}</td><td class="num">{{ o.total_kobo|naira }}</td></tr>{% endfor %}</table>
+<section class="panel"><h2>Open orders (tabs)</h2>{% if orders %}<table><tr><th>Order</th><th>Table</th><th class="hide">Service</th><th class="hide">Opened by</th><th class="num">Total</th></tr>
+{% for o in orders %}<tr><td class="nw"><a href="/pos/orders/{{ o.id }}">{{ o.number }}</a></td><td><a href="/pos/orders/{{ o.id }}">{{ o.label }}</a></td><td class="hide">{{ services[o.service] }}</td><td class="hide">{{ o.opened_by }}</td><td class="num">{{ o.total_kobo|naira }}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">No open orders.</p>{% endif %}</section></div>{% else %}<p class="muted">No outlets set up.</p>{% endif %}
 {% endblock %}

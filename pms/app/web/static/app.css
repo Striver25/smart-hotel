@@ -90,3 +90,30 @@ body.tv .tile .flag{font-size:11px;line-height:15px;top:-8px}
 @media print{.tile{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .print-only{display:none}@media print{.print-only{display:inline}}a.kpi{color:inherit;text-decoration:none}a.kpi:hover{border-color:var(--brand)}
 .scroll{overflow-x:auto}
+/* F&B: tabs, chips, kitchen screen, tables, bars */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.tabs a{padding:6px 12px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:14px;background:var(--panel)}
+.tabs a.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chips button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:500;font-size:13px}
+.chips button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg form{margin:0}.seg button{border:0;border-radius:0;background:var(--panel);color:var(--ink);font-weight:500}
+.seg button.on{background:var(--brand);color:var(--brand-ink)}
+.menu details{border:1px solid var(--line);border-radius:6px;background:var(--panel)}.menu details summary{padding:10px;min-height:64px;display:flex;flex-direction:column;justify-content:space-between;font-weight:600}
+.menu details summary small{color:var(--muted);font-weight:400}.menu details .opts{padding:0 10px 10px}.menu details label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px}
+.menu details label input{width:auto}.menu .fav{color:var(--warn)}
+.kds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ticket{border:2px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column}
+.ticket header{background:transparent;color:var(--ink);padding:8px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.ticket ul{list-style:none;margin:0;padding:10px 12px;flex:1}.ticket li{font-size:17px;font-weight:600;margin-bottom:6px}.ticket li small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.ticket footer{padding:8px 12px;display:flex;gap:8px;justify-content:space-between}.ticket.ready{border-color:var(--ok)}.ticket.late{border-color:var(--err)}
+.ticket .age{font-variant-numeric:tabular-nums;color:var(--muted)}.ticket.late .age{color:var(--err);font-weight:700}
+.bars{display:flex;gap:8px;align-items:flex-end;height:160px;padding-top:18px}.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+.bars i{display:block;width:100%;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px}.bars b{font-weight:500;font-size:11px;color:var(--ink);white-space:nowrap}
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:16px}
+.tcard{border:2px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}.tcard h3{margin:0 0 2px;font-size:17px}
+.tcard.booked{border-color:var(--warn)}.tcard.arrived{border-color:var(--ok)}.tcard .who{font-weight:600;margin-top:8px}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--ok)}
+.meter.full i{background:var(--err)}.feed li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.feed{list-style:none;margin:0;padding:0}.sticky{position:sticky;top:8px}
+.bar .me a.inbox{color:inherit;text-decoration:none;position:relative;padding:2px 6px}.bar .me a.inbox b{background:var(--err);color:#fff;border-radius:99px;font-size:11px;padding:0 5px;margin-left:2px}
+.inboxlist{list-style:none;margin:0;padding:0}.inboxlist li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.inboxlist b{font-size:20px;min-width:44px;text-align:right}.inboxlist .urgent b{color:var(--err)}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs, status as st %}{% block title %}Stores documents{% endblock %}{% block body %}
+<h1>Stores documents</h1>{{ tabs(user, '/stores/documents') }}
+<form method="get" class="actions" style="margin-bottom:12px"><div style="flex:1;min-width:200px"><label for="q">Search number, party, note or person</label><input id="q" name="q" value="{{ q }}"></div>
+<div><label for="k">Type</label><select id="k" name="kind"><option value="">All types</option>{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label for="s">Status</label><select id="s" name="status"><option value="">Any status</option>{% for x in ['submitted','approved','ordered','draft','part_received','received','part_released','released','posted','counting','rejected','cancelled'] %}<option value="{{ x }}" {{ 'selected' if status == x }}>{{ x.replace('_', ' ') }}</option>{% endfor %}</select></div><button class="ghost">Filter</button></form>
+<section class="panel scroll">{% if rows %}<table><tr><th>Document</th><th>Date</th><th>Party</th><th class="hide">By</th><th class="num">Value</th><th>Status</th></tr>
+{% for r in rows %}<tr><td class="nw">{% if r.link %}<a href="{{ r.link }}">{{ r.number }}</a>{% else %}{{ r.number }}{% endif %}<br><small class="muted">{{ kinds[r.kind] }}</small></td><td class="nw">{{ (r.at|local).strftime('%d %b %Y') }}</td><td>{{ r.party }}{% if r.note %}<br><small class="muted">{{ r.note }}</small>{% endif %}</td><td class="hide">{{ r.by }}</td>
+<td class="num">{{ r.amount|naira if r.amount is not none else '' }}</td><td>{{ st(r.status) }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No documents match.</p>{% endif %}</section>{% endblock %}

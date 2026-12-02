@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Spa commission{% endblock %}{% block body %}
+<h1>Therapist commission</h1>
+<nav class="tabs" aria-label="Spa"><a href="/spa">Day</a><a href="/spa?view=week">Week</a><a href="/spa/clients">Clients & packages</a><a href="/spa/commission" class="on">Commission</a></nav>
+<form class="actions" method="get" style="margin-bottom:12px"><div><label for="f">From</label><input id="f" type="date" name="frm" value="{{ start }}"></div><div><label for="t">To</label><input id="t" type="date" name="to" value="{{ end }}"></div><button class="ghost">Show</button></form>
+<section class="panel"><table><tr><th>Therapist</th><th class="num">Treatments</th><th class="num">Value</th><th class="num">Rate</th><th class="num">Commission</th></tr>
+{% for r in rows %}<tr><td>{{ r.therapist.name }}</td><td class="num">{{ r.treatments }}</td><td class="num">{{ r.value|naira }}</td><td class="num">{{ r.therapist.commission_pct }}%</td><td class="num"><b>{{ r.commission|naira }}</b></td></tr>
+{% else %}<tr><td colspan="5" class="muted">No completed treatments in this period.</td></tr>{% endfor %}
+{% if rows %}<tr><th>Total</th><th class="num">{{ rows|sum(attribute='treatments') }}</th><th class="num">{{ rows|sum(attribute='value')|naira }}</th><th></th><th class="num">{{ rows|sum(attribute='commission')|naira }}</th></tr>{% endif %}</table>
+<p class="muted" style="font-size:13px">Package sessions count at the package price divided by its sessions. Pay commission through payroll.</p></section>
+<section class="panel"><h2>Commission rates</h2><table>{% for th in therapists %}<tr><td>{{ th.name }}</td><td><form method="post" action="/spa/therapists/{{ th.id }}/commission" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="pct" type="number" min="0" max="100" value="{{ th.commission_pct }}" aria-label="Commission for {{ th.name }}" style="max-width:90px"> %<button class="small">Save</button></form></td></tr>{% endfor %}</table></section>
+{% endblock %}

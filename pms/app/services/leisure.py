@@ -6,7 +6,8 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from ..models import AuditLog, GolfMember, SpaAppointment, TeeTime, Therapist, Treatment
+from ..models import (AuditLog, GolfMember, SpaAppointment, SpaPackage, SpaPackageSale, TeeTime, Therapist,
+                      Treatment)
 from .billing import BillingError, settle
 
 # PLACEHOLDERS until the golf office confirms: first/last tee time, interval, fees per player.
@@ -141,8 +142,16 @@ class Spa:
             SpaAppointment.status != "cancelled").order_by(SpaAppointment.starts_at)))
 
     def book(self, *, starts_at: datetime, treatment_id: int, therapist_id: int, guest_name: str,
-             phone: str | None = None, reservation_id: int | None = None) -> SpaAppointment:
+             phone: str | None = None, reservation_id: int | None = None,
+             package_sale_id: int | None = None) -> SpaAppointment:
         tr, th = self.db.get(Treatment, treatment_id), self.db.get(Therapist, therapist_id)
+        ps = None
+        if package_sale_id:
+            ps = self.db.get(SpaPackageSale, package_sale_id)
+            if not ps or ps.sessions_left < 1:
+                raise LeisureError("No sessions left on that package")
+            if tr and ps.package.treatment_id != tr.id:
+                raise LeisureError(f"That package is for {ps.package.treatment.name}")
         if not tr or not th or not th.active:
             raise LeisureError("Choose a treatment and therapist")
         if not guest_name.strip():
@@ -157,7 +166,10 @@ class Spa:
             raise LeisureError(f"{th.name} is busy {clash.starts_at:%H:%M}–{clash.ends_at:%H:%M}")
         a = SpaAppointment(starts_at=starts_at, ends_at=ends, treatment=tr, therapist=th,
                            guest_name=guest_name.strip(), phone=phone or None, reservation_id=reservation_id,
-                           price_kobo=tr.price_kobo, created_by=self.actor)
+                           price_kobo=0 if ps else tr.price_kobo, created_by=self.actor,
+                           package_sale_id=ps.id if ps else None)
+        if ps:
+            ps.sessions_left -= 1
         self.db.add(a)
         self.db.commit()
         return a
@@ -165,6 +177,10 @@ class Spa:
     def complete(self, a: SpaAppointment, method: str, business_date: date, reservation_id: int | None = None) -> None:
         if a.status != "booked":
             raise LeisureError(f"{a.number} is {a.status}")
+        if a.package_sale_id:                    # already paid for with the package
+            a.status, a.settlement = "completed", "package"
+            self.db.commit()
+            return
         try:
             settle(self.db, actor=self.actor, outlet="spa", amount_kobo=a.price_kobo,
                    description=f"{a.treatment.name} with {a.therapist.name}", reference=a.number, method=method,
@@ -178,5 +194,86 @@ class Spa:
         if a.status != "booked":
             raise LeisureError("Only booked appointments can be cancelled")
         a.status = "cancelled"
+        if a.package_sale_id:                    # the session goes back on the package
+            self.db.get(SpaPackageSale, a.package_sale_id).sessions_left += 1
         self.db.add(AuditLog(actor=self.actor, action="cancel", entity="spa", entity_id=a.number))
         self.db.commit()
+
+    # --- calendar ----------------------------------------------------------------------------------------------------
+    def between(self, start: date, days: int) -> list[SpaAppointment]:
+        lo = datetime.combine(start, time(0))
+        return list(self.db.scalars(select(SpaAppointment).options(
+            joinedload(SpaAppointment.treatment), joinedload(SpaAppointment.therapist)).where(
+            SpaAppointment.starts_at >= lo, SpaAppointment.starts_at < lo + timedelta(days=days),
+            SpaAppointment.status != "cancelled").order_by(SpaAppointment.starts_at)))
+
+    # --- packages ----------------------------------------------------------------------------------------------------
+    def packages(self, active_only: bool = True) -> list[SpaPackage]:
+        q = select(SpaPackage).options(joinedload(SpaPackage.treatment)).order_by(SpaPackage.name)
+        return list(self.db.scalars(q.where(SpaPackage.active) if active_only else q))
+
+    def save_package(self, *, name: str, treatment_id: int, sessions: int, price_kobo: int) -> SpaPackage:
+        if not name.strip() or not self.db.get(Treatment, treatment_id):
+            raise LeisureError("Name the package and choose its treatment")
+        if not 2 <= sessions <= 50 or price_kobo <= 0:
+            raise LeisureError("2 to 50 sessions and a price")
+        p = SpaPackage(name=name.strip()[:60], treatment_id=treatment_id, sessions=sessions, price_kobo=price_kobo)
+        self.db.add(p)
+        self.db.commit()
+        return p
+
+    def sell_package(self, package_id: int, *, client: str, phone: str | None, method: str, business_date: date,
+                     reservation_id: int | None = None) -> SpaPackageSale:
+        p = self.db.get(SpaPackage, package_id)
+        if not p or not p.active:
+            raise LeisureError("Choose a package")
+        if not client.strip():
+            raise LeisureError("Client name is required")
+        ps = SpaPackageSale(package_id=p.id, client=client.strip()[:80], phone=(phone or "").strip()[:20] or None,
+                            sessions_left=p.sessions, settlement=method, reservation_id=reservation_id if method == "room" else None,
+                            sold_by=self.actor)
+        self.db.add(ps)
+        self.db.flush()
+        try:
+            settle(self.db, actor=self.actor, outlet="spa", amount_kobo=p.price_kobo, description=f"{p.name} ({client.strip()})"[:200],
+                   reference=ps.number, method=method, business_date=business_date, reservation_id=reservation_id)
+        except BillingError as e:
+            self.db.rollback()
+            raise LeisureError(str(e)) from e
+        self.db.commit()
+        return ps
+
+    def open_packages(self, text: str = "") -> list[SpaPackageSale]:
+        q = (select(SpaPackageSale).options(joinedload(SpaPackageSale.package).joinedload(SpaPackage.treatment))
+             .where(SpaPackageSale.sessions_left > 0).order_by(SpaPackageSale.client))
+        if text.strip():
+            q = q.where(SpaPackageSale.client.ilike(f"%{text.strip()}%"))
+        return list(self.db.scalars(q))
+
+    # --- commission --------------------------------------------------------------------------------------------------
+    def set_commission(self, therapist_id: int, pct: int) -> None:
+        th = self.db.get(Therapist, therapist_id)
+        if not th or not 0 <= pct <= 100:
+            raise LeisureError("Commission 0 to 100 %")
+        th.commission_pct = pct
+        self.db.add(AuditLog(actor=self.actor, action="commission", entity="spa", entity_id=th.name, detail=str(pct)))
+        self.db.commit()
+
+    def commission(self, start: date, end: date) -> list[dict]:
+        """Completed treatments per therapist in the period, their value and the commission due. A package session
+        is valued at the package price divided by its sessions."""
+        lo, hi = datetime.combine(start, time(0)), datetime.combine(end + timedelta(days=1), time(0))
+        rows: dict[int, dict] = {}
+        for a in self.db.scalars(select(SpaAppointment).options(joinedload(SpaAppointment.therapist))
+                                 .where(SpaAppointment.status == "completed", SpaAppointment.starts_at >= lo,
+                                        SpaAppointment.starts_at < hi)):
+            value = a.price_kobo
+            if a.package_sale_id:
+                p = self.db.get(SpaPackageSale, a.package_sale_id).package
+                value = p.price_kobo // p.sessions
+            r = rows.setdefault(a.therapist_id, {"therapist": a.therapist, "treatments": 0, "value": 0})
+            r["treatments"] += 1
+            r["value"] += value
+        for r in rows.values():
+            r["commission"] = r["value"] * r["therapist"].commission_pct // 100
+        return sorted(rows.values(), key=lambda r: r["therapist"].name)

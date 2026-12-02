@@ -44,4 +44,8 @@ class Settings:
     # Cashier shifts (on by default): money can only be taken by someone with an open shift. "0" switches it off.
     cashier_shifts: bool = field(default_factory=lambda: os.getenv("PMS_CASHIER_SHIFTS", "1") == "1")
     cashier_variance_alert_kobo: int = field(default_factory=lambda: int(os.getenv("PMS_CASHIER_ALERT_NAIRA", "1000")) * 100)
+    # Naira per US dollar, to show "≈ $" next to totals for foreign guests. 0 = do not show.
+    usd_rate: float = field(default_factory=lambda: float(os.getenv("PMS_USD_RATE", "0") or 0))
+    # People allowed in the gym at once (the "in the gym now" gauge).
+    gym_capacity: int = field(default_factory=lambda: int(os.getenv("PMS_GYM_CAPACITY", "40")))
     secure_cookies: bool = field(default_factory=lambda: os.getenv("PMS_SECURE_COOKIES", "1") == "1")

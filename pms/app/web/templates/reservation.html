@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}{{ r.code }}{% endblock %}{% block body %}
 <div class="actions" style="justify-content:space-between;margin-bottom:12px">
-<h1 style="margin:0">{{ r.code }} · {{ r.guest.full_name }} <span class="tag {{ r.status.value }}">{{ r.status.value.replace('_',' ') }}</span></h1>
+<h1 style="margin:0">{{ r.code }} · <a href="/guests/{{ r.guest_id }}" style="color:inherit">{{ r.guest.full_name }}</a>{% if r.guest.vip %} <span class="tag booked">VIP</span>{% endif %} <span class="tag {{ r.status.value }}">{{ r.status.value.replace('_',' ') }}</span></h1>
 <span class="muted">Balance <b>{{ r.balance_kobo|naira }}</b>{% if due is not none %} · Due at check-out <b id="due">{{ due|naira }}</b>{% endif %}</span></div>
 <div class="grid g2">
 <section class="panel"><h2>Stay</h2><table>
@@ -9,6 +9,7 @@
 <tr><th>Guests</th><td>{{ r.adults }} adult{{ 's' if r.adults != 1 }}{{ ', %d child'|format(r.children) ~ ('ren' if r.children > 1 else '') if r.children }}</td></tr>
 <tr><th>Rate</th><td>{{ r.rate_kobo|naira }} / night · source {{ r.source }}</td></tr>
 <tr><th>Contact</th><td>{{ r.guest.phone or '—' }} · {{ r.guest.email or '—' }}</td></tr>
+{% if r.guest.preferences %}<tr><th>Preferences</th><td>{{ r.guest.preferences }} <a href="/guests/{{ r.guest_id }}" class="muted">edit</a></td></tr>{% endif %}
 <tr><th>ID</th><td>{{ (r.guest.id_type ~ ' ' ~ r.guest.id_number) if r.guest.id_number else 'Not captured' }}</td></tr>
 {% if r.hold_until %}<tr><th>Hold until</th><td>{{ r.hold_until.strftime('%d %b %H:%M') }} UTC</td></tr>{% endif %}
 {% if r.notes %}<tr><th>Notes</th><td>{{ r.notes }}</td></tr>{% endif %}</table></section>

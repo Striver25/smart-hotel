@@ -72,7 +72,7 @@ def takings(db: Session, s: CashierShift) -> list[dict]:
             out.append({"at": l.posted_at, "source": "Front desk", "ref": r.code, "who": r.guest.full_name,
                         "method": l.method or "other", "amount": -l.amount_kobo, "kind": l.kind,
                         "link": f"/reservations/{r.id}"})
-    for x in db.scalars(select(Sale).where(Sale.posted_by == s.username, Sale.settlement.not_in(["room", "event"]))):
+    for x in db.scalars(select(Sale).where(Sale.posted_by == s.username, Sale.settlement.not_in(["room", "event", "deposit"]))):
         if within(x.posted_at):
             out.append({"at": x.posted_at, "source": x.outlet.replace("-", " ").capitalize(), "ref": x.reference,
                         "who": x.description, "method": x.settlement, "amount": x.amount_kobo, "kind": "sale", "link": None})
@@ -82,6 +82,15 @@ def takings(db: Session, s: CashierShift) -> list[dict]:
             out.append({"at": l.posted_at, "source": "Events", "ref": l.event.code, "who": l.event.organiser,
                         "method": l.method or "other", "amount": -l.amount_kobo, "kind": "payment",
                         "link": f"/events/{l.event_id}"})
+    from ..models import TableBooking
+    for b in db.scalars(select(TableBooking).where(TableBooking.deposit_kobo > 0)):
+        if b.deposit_by == s.username and b.deposit_at and within(b.deposit_at):
+            out.append({"at": b.deposit_at, "source": "Table deposit", "ref": b.number, "who": b.party,
+                        "method": b.deposit_method or "other", "amount": b.deposit_kobo, "kind": "deposit", "link": None})
+        if (b.deposit_outcome == "refunded" and b.deposit_closed_by == s.username and b.deposit_closed_at
+                and within(b.deposit_closed_at)):
+            out.append({"at": b.deposit_closed_at, "source": "Table deposit", "ref": b.number, "who": b.party,
+                        "method": b.deposit_method or "other", "amount": -b.deposit_kobo, "kind": "refund", "link": None})
     out.sort(key=lambda x: _as_utc(x["at"]))
     return out
 

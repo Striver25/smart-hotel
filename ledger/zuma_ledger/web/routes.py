@@ -76,7 +76,8 @@ def dashboard(request: Request, db=Depends(db_session), user=Depends(allow(READ 
                       "unmatched": len(B.unmatched_statement(db, b))})
     return render(request, "dashboard.html", user, waiting=waiting, last=last, missing=hms.missing_days(db, t),
                   approvals=mine, to_pay=to_pay, bills=bills, drafts=drafts, banks=banks,
-                  flash_day=R.flash(db, last.business_date) if last else None, fin=user.role in FIN)
+                  flash_day=R.flash(db, last.business_date) if last else None, fin=user.role in FIN,
+                  money=R.month_compare(db, t))
 
 
 # --- settings ---------------------------------------------------------------------------

@@ -2,17 +2,19 @@
 <h1>Items &amp; suppliers</h1>{{ tabs(user, '/stores/items') }}
 <div class="grid g2" style="align-items:start">
 <section class="panel scroll"><h2>Items</h2>
-<table><tr><th>Code</th><th>Name</th><th>Unit</th><th>Category</th><th></th></tr>
+<table><tr><th>Code</th><th>Name</th><th>Unit</th><th>Category</th><th>Barcode</th><th></th></tr>
 {% for i in rows %}<tr{% if not i.active %} class="muted"{% endif %}>{% if edit %}{% set f = 'it' ~ i.id %}
 <td><input form="{{ f }}" name="code" value="{{ i.code }}" aria-label="Code" style="max-width:100px"></td><td><input form="{{ f }}" name="name" value="{{ i.name }}" aria-label="Name"></td><td><input form="{{ f }}" name="unit" value="{{ i.unit }}" aria-label="Unit" style="max-width:80px"></td>
 <td><select form="{{ f }}" name="category" aria-label="Category">{% for k, v in categories.items() %}<option value="{{ k }}" {{ 'selected' if k == i.category }}>{{ v }}</option>{% endfor %}</select></td>
+<td><input form="{{ f }}" name="barcode" value="{{ i.barcode or '' }}" aria-label="Barcode" style="max-width:140px" inputmode="numeric"></td>
 <td class="nw"><form id="{{ f }}" class="inline" method="post" action="/stores/items"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ i.id }}"><select name="active" aria-label="In use"><option value="1">in use</option><option value="0" {{ 'selected' if not i.active }}>retired</option></select> <button class="small ghost">Save</button></form></td>
-{% else %}<td>{{ i.code }}</td><td>{{ i.name }}</td><td>{{ i.unit }}</td><td>{{ categories.get(i.category) }}</td><td>{{ '' if i.active else 'retired' }}</td>{% endif %}</tr>
-{% else %}<tr><td colspan="5" class="muted">No items yet.</td></tr>{% endfor %}</table>
+{% else %}<td>{{ i.code }}</td><td>{{ i.name }}</td><td>{{ i.unit }}</td><td>{{ categories.get(i.category) }}</td><td>{{ i.barcode or '' }}</td><td>{{ '' if i.active else 'retired' }}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="6" class="muted">No items yet.</td></tr>{% endfor %}</table>
 {% if edit %}<h2 style="margin-top:16px">Add an item</h2><form method="post" action="/stores/items"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="row">
 <div><label for="ic">Code</label><input id="ic" name="code" required placeholder="RICE50"></div><div><label for="in">Name</label><input id="in" name="name" required placeholder="Rice, 50 kg bag"></div>
 <div><label for="iu">Unit</label><input id="iu" name="unit" required placeholder="bag, kg, litre, piece"></div>
-<div><label for="ica">Category</label><select id="ica" name="category">{% for k, v in categories.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div></div>
+<div><label for="ica">Category</label><select id="ica" name="category">{% for k, v in categories.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+<div><label for="ib">Barcode (scan it)</label><input id="ib" name="barcode" inputmode="numeric" placeholder="optional"></div></div>
 <button>Add item</button></form>
 <p class="muted" style="font-size:13px">The category decides which expense account an issue is charged to in Zuma Ledger (food → food cost, cleaning → cleaning materials, and so on).</p>{% endif %}</section>
 <section class="panel scroll" id="suppliers"><h2>Suppliers</h2>

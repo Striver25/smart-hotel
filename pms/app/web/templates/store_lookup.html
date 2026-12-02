@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs %}{% block title %}Scan / look up{% endblock %}{% block body %}
+<h1>Scan or look up an item</h1>{{ tabs(user, '/stores/lookup') }}
+<form method="get" class="panel actions"><div style="flex:1"><label for="q">Scan the barcode, or type a code or name</label><input id="q" name="q" value="{{ q }}" autofocus autocomplete="off" inputmode="search"></div><button>Find</button></form>
+<p class="muted" style="font-size:13px">A USB or Bluetooth barcode scanner types the code and presses Enter, so scanning goes straight to the item. Add barcodes on Items &amp; suppliers.</p>
+{% for r in rows %}<section class="panel"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">{{ r.item.name }}</h2><span class="muted">{{ r.item.code }}{{ ' · ' ~ r.item.barcode if r.item.barcode }} · {{ r.item.category }}</span></div>
+<div class="kpis" style="margin-top:12px"><div class="kpi"><span>On hand, all stores</span><b>{{ fmt(r.total) }} {{ r.item.unit }}</b></div>
+<div class="kpi"><span>Last bought</span><b>{{ r.last_price|naira if r.last_price is not none else '-' }}</b>{% if r.last_date %}<span>{{ r.last_date.strftime('%d %b %Y') }}</span>{% endif %}</div></div>
+<table><tr><th>Store</th><th class="num">Quantity</th><th class="num">Average cost</th><th class="num">Value</th><th class="num">Reorder at</th><th></th></tr>
+{% for st, lv in r.levels %}<tr><td>{{ st.name }}</td><td class="num">{{ fmt(lv.qty) }}</td><td class="num">{{ unit_cost(lv)|round|int|naira }}</td><td class="num">{{ lv.value_kobo|naira }}</td><td class="num">{{ fmt(lv.reorder_level) if lv.reorder_level else '' }}</td><td><a href="/stores/s/{{ st.code }}/item/{{ r.item.id }}">Bin card</a></td></tr>{% endfor %}</table></section>
+{% else %}{% if q %}<p class="muted">Nothing found for "{{ q }}".</p>{% endif %}{% endfor %}
+{% endblock %}

@@ -1,6 +1,15 @@
 {% extends "base.html" %}{% block title %}Spa{% endblock %}{% block body %}
-<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Spa diary · {{ day.strftime('%a %d %b %Y') }}</h1>
-<form class="actions" method="get"><input type="date" name="d" value="{{ day }}" aria-label="Date"><button class="ghost">Go</button></form></div>
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Spa · {{ day.strftime('%a %d %b %Y') }}</h1>
+<form class="actions" method="get"><input type="hidden" name="view" value="{{ view }}"><input type="date" name="d" value="{{ day }}" aria-label="Date"><button class="ghost">Go</button></form></div>
+<nav class="tabs" aria-label="Spa"><a href="/spa?d={{ day }}" class="{{ 'on' if view == 'day' }}">Day</a><a href="/spa?d={{ day }}&view=week" class="{{ 'on' if view == 'week' }}">Week</a>
+<a href="/spa/clients">Clients & packages</a>{% if manager %}<a href="/spa/commission">Commission</a>{% endif %}</nav>
+<p class="muted">Open {{ spa_open.strftime('%H:%M') }}–{{ spa_close.strftime('%H:%M') }}</p>
+{% if view == 'week' %}<section class="panel scroll"><div class="actions" style="justify-content:space-between;margin-bottom:8px">
+<a class="btn ghost small" href="/spa?d={{ week_days[0] - (week_days[1] - week_days[0]) * 7 }}&view=week">← Previous week</a><b>{{ week_days[0].strftime('%d %b') }} – {{ week_days[-1].strftime('%d %b %Y') }}</b><a class="btn ghost small" href="/spa?d={{ week_days[-1] + (week_days[1] - week_days[0]) }}&view=week">Next week →</a></div>
+<table style="table-layout:fixed;min-width:840px"><tr>{% for d in week_days %}<th><a href="/spa?d={{ d }}">{{ d.strftime('%a %d') }}</a></th>{% endfor %}</tr><tr>
+{% for d in week_days %}<td style="vertical-align:top">{% for a in week.get(d, []) %}<div class="tcard {{ 'arrived' if a.status == 'completed' else 'booked' }}" style="padding:6px 8px;margin-bottom:6px;font-size:13px"><b>{{ a.starts_at.strftime('%H:%M') }}</b> {{ a.guest_name }}<br><span class="muted">{{ a.treatment.name }} · {{ a.therapist.name }}</span></div>{% else %}<span class="muted">-</span>{% endfor %}</td>{% endfor %}</tr></table></section>
+{% else %}<section class="panel scroll"><h2>Diary</h2><table style="min-width:{{ 120 + therapists|length * 160 }}px"><tr><th style="width:70px">Time</th>{% for th in therapists %}<th>{{ th.name }}</th>{% endfor %}</tr>
+{% for sl in slots %}<tr><td class="muted nw">{{ sl.strftime('%H:%M') }}</td>{% for th in therapists %}{% set a = grid.get((th.id, sl)) %}<td>{% if a %}<div class="tcard {{ 'arrived' if a.status == 'completed' else 'booked' }}" style="padding:6px 8px;font-size:13px"><b>{{ a.guest_name }}</b><br>{{ a.treatment.name }}<br><span class="muted">{{ a.starts_at.strftime('%H:%M') }}–{{ a.ends_at.strftime('%H:%M') }}{{ ' · package' if a.package_sale_id }}</span></div>{% endif %}</td>{% endfor %}</tr>{% endfor %}</table></section>
 <div class="grid g2">
 <form class="panel" method="post" action="/spa/book"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="day" value="{{ day }}">
 <h2>Book a treatment</h2><div class="row">
@@ -9,10 +18,12 @@
 <div><label for="st">Start</label><input id="st" type="time" name="start" value="10:00" step="900"></div></div>
 <div class="row"><div><label for="gn">Guest name</label><input id="gn" name="guest_name" required></div><div><label for="ph">Phone</label><input id="ph" name="phone" inputmode="tel"></div>
 <div><label for="rg">Hotel guest (optional)</label><select id="rg" name="reservation_id"><option value="">Visitor</option>{% for g in guests %}<option value="{{ g.id }}">{{ g.room.number }} · {{ g.guest.last_name }}</option>{% endfor %}</select></div></div>
+{% if open_packages %}<div class="row"><div><label for="pk">Use a package (optional)</label><select id="pk" name="package_sale_id"><option value="">Pay for this treatment</option>{% for ps in open_packages %}<option value="{{ ps.id }}">{{ ps.client }} · {{ ps.package.name }} · {{ ps.sessions_left }} left</option>{% endfor %}</select></div></div>{% endif %}
 <button>Book</button></form>
 <section class="panel"><h2>Appointments</h2>{% if appts %}<table><tr><th>Time</th><th>Guest</th><th class="hide">Therapist</th><th class="num">Price</th><th>Status</th></tr>
-{% for a in appts %}<tr><td class="nw">{{ a.starts_at.strftime('%H:%M') }}–{{ a.ends_at.strftime('%H:%M') }}</td><td>{{ a.guest_name }}<br><small class="muted">{{ a.treatment.name }}</small></td><td class="hide">{{ a.therapist.name }}</td><td class="num">{{ a.price_kobo|naira }}</td>
-<td>{% if a.status == 'booked' %}<details><summary class="tag tentative">booked</summary>{% with action='/spa/' ~ a.id ~ '/complete', default_res=a.reservation_id, label='Complete and settle' %}{% include "_settle.html" %}{% endwith %}
+{% for a in appts %}<tr><td class="nw">{{ a.starts_at.strftime('%H:%M') }}–{{ a.ends_at.strftime('%H:%M') }}</td><td>{{ a.guest_name }}<br><small class="muted">{{ a.treatment.name }}</small></td><td class="hide">{{ a.therapist.name }}</td><td class="num">{{ 'package' if a.package_sale_id else a.price_kobo|naira }}</td>
+<td>{% if a.status == 'booked' %}<details><summary class="tag tentative">booked</summary>{% if a.package_sale_id %}<form method="post" action="/spa/{{ a.id }}/complete" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="method" value="cash"><button class="small">Complete (package)</button></form>
+{% else %}{% with action='/spa/' ~ a.id ~ '/complete', default_res=a.reservation_id, label='Complete and settle' %}{% include "_settle.html" %}{% endwith %}{% endif %}
 <form method="post" action="/spa/{{ a.id }}/cancel" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small danger">Cancel</button></form></details>
-{% else %}<span class="tag confirmed">{{ a.status }}</span>{% endif %}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No appointments.</p>{% endif %}</section></div>
+{% else %}<span class="tag confirmed">{{ a.status }}</span>{% endif %}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No appointments.</p>{% endif %}</section></div>{% endif %}
 {% endblock %}

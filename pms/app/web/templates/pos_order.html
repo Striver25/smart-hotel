@@ -1,20 +1,45 @@
 {% extends "base.html" %}{% block title %}{{ o.number }}{% endblock %}{% block body %}
+{% macro item_tile(it) %}{% set opts = it.options|selectattr('active')|list %}
+{% if opts %}<details data-cat="{{ it.category }}" data-name="{{ it.name|lower }}" data-fav="{{ 1 if it.favourite else 0 }}"><summary><span>{% if it.favourite %}<span class="fav" aria-label="favourite">★</span> {% endif %}{{ it.name }}</span><small>{{ it.price_kobo|naira }} · add-ons</small></summary>
+<form method="post" action="/pos/orders/{{ o.id }}/add" class="opts"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="item_id" value="{{ it.id }}">
+{% for op in opts %}<label><input type="checkbox" name="opt" value="{{ op.id }}">{{ op.name }}{% if op.price_kobo %} <span class="muted">+{{ op.price_kobo|naira }}</span>{% endif %}</label>{% endfor %}
+<input name="note" placeholder="Note (no onions)" style="margin:6px 0"><button class="small">Add</button></form></details>
+{% else %}<form method="post" action="/pos/orders/{{ o.id }}/add" data-cat="{{ it.category }}" data-name="{{ it.name|lower }}" data-fav="{{ 1 if it.favourite else 0 }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="item_id" value="{{ it.id }}">
+<button class="item"><span>{% if it.favourite %}<span class="fav" aria-label="favourite">★</span> {% endif %}{{ it.name }}</span><small>{{ it.price_kobo|naira }}</small></button></form>{% endif %}{% endmacro %}
 <div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">{{ o.number }} · {{ o.label }} <span class="tag {{ 'confirmed' if o.status == 'settled' else 'cancelled' if o.status == 'void' else 'tentative' }}">{{ o.status }}</span></h1>
 <a class="btn ghost" href="/pos?outlet={{ o.outlet_id }}">← {{ o.outlet.name }}</a></div>
 <div class="grid g2">
-<section class="panel">{% if o.status == 'open' %}<h2>Menu</h2>{% for cat, items in menu.items() %}<h3 class="muted" style="font-size:13px;margin:12px 0 6px;text-transform:uppercase">{{ cat }}</h3><div class="menu">
-{% for it in items %}<form method="post" action="/pos/orders/{{ o.id }}/add"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="item_id" value="{{ it.id }}">
-<button class="item"><span>{{ it.name }}</span><small>{{ it.price_kobo|naira }}</small></button></form>{% endfor %}</div>{% endfor %}
+<section class="panel">{% if o.status == 'open' %}<h2>Menu</h2>
+<input id="msearch" type="search" placeholder="Search the menu…" aria-label="Search the menu" autocomplete="off">
+<div class="chips" role="group" aria-label="Category">{% if favourites %}<button type="button" data-f="fav" class="on">★ Favourites</button>{% endif %}<button type="button" data-f="" class="{{ '' if favourites else 'on' }}">All</button>{% for cat in menu %}<button type="button" data-f="{{ cat }}">{{ cat }}</button>{% endfor %}</div>
+<div class="menu" id="menu">{% for cat, items in menu.items() %}{% for it in items %}{{ item_tile(it) }}{% endfor %}{% endfor %}</div>
+<p class="muted" id="none" hidden>Nothing matches.</p>
+<script>(function(){var q=document.getElementById('msearch'),chips=document.querySelectorAll('.chips button'),f='{{ "fav" if favourites else "" }}';
+function apply(){var t=q.value.trim().toLowerCase(),n=0;document.querySelectorAll('#menu>[data-cat]').forEach(function(e){var ok=t?e.dataset.name.indexOf(t)>=0:(f==='fav'?e.dataset.fav==='1':(!f||e.dataset.cat===f));e.hidden=!ok;if(ok)n++});document.getElementById('none').hidden=n>0}
+chips.forEach(function(b){b.addEventListener('click',function(){f=b.dataset.f;chips.forEach(function(x){x.classList.toggle('on',x===b)});q.value='';apply()})});q.addEventListener('input',apply);apply()})();</script>
 {% else %}<p class="muted">This order is {{ o.status }}{{ ' (' ~ o.settlement.replace('_',' ') ~ ')' if o.settlement }}{{ ': ' ~ o.void_reason if o.void_reason }}.</p>{% endif %}</section>
-<section class="panel"><h2>Bill</h2><table><tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th><th></th></tr>
-{% for l in o.lines %}<tr><td>{{ l.name }}{% if l.note %}<br><small class="muted">{{ l.note }}</small>{% endif %}</td><td class="num">{{ l.qty }}</td><td class="num">{{ (l.qty * l.unit_price_kobo)|naira }}</td>
+<section class="panel"><div class="actions" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Bill</h2>
+{% if o.status == 'open' %}<div class="seg" role="group" aria-label="Service">{% for k, v in services.items() %}<form method="post" action="/pos/orders/{{ o.id }}/service"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="service" value="{{ k }}"><button class="small {{ 'on' if o.service == k }}">{{ v }}</button></form>{% endfor %}</div>
+{% else %}<span class="muted">{{ services[o.service] }}</span>{% endif %}</div>
+{% if booking %}<p class="flash warn" style="margin:0 0 10px">{{ booking.table.name }} · {{ booking.party }} ({{ booking.size }}){% if booking.min_spend_kobo %} · minimum spend {{ booking.min_spend_kobo|naira }}{% endif %}{% if booking.deposit_kobo %} · deposit {{ booking.deposit_kobo|naira }}{{ ' (' ~ booking.deposit_outcome ~ ')' if booking.deposit_outcome else ' paid, taken off the bill' }}{% endif %}</p>{% endif %}
+<table><tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th><th></th></tr>
+{% for l in o.lines %}<tr><td>{{ l.name }}{% if l.options %}<br><small class="muted">{{ l.options }}</small>{% endif %}{% if l.note %}<br><small class="muted">{{ l.note }}</small>{% endif %}</td><td class="num">{{ l.qty }}</td><td class="num">{{ (l.qty * l.unit_price_kobo)|naira }}</td>
 <td class="right">{% if o.status == 'open' %}<form method="post" action="/pos/orders/{{ o.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="line_id" value="{{ l.id }}"><button class="small ghost" aria-label="Remove {{ l.name }}">×</button></form>{% endif %}</td></tr>
 {% else %}<tr><td colspan="4" class="muted">Tap menu items to add them.</td></tr>{% endfor %}
-<tr><th colspan="2">Total</th><th class="num">{{ o.total_kobo|naira }}</th><th></th></tr></table>
+{% if o.discount_kobo %}<tr><td colspan="2">Subtotal</td><td class="num">{{ o.subtotal_kobo|naira }}</td><td></td></tr>
+<tr><td colspan="2">Discount <small class="muted">{{ o.discount_reason }} · {{ o.discount_by }}</small></td><td class="num">−{{ o.discount_kobo|naira }}</td><td></td></tr>{% endif %}
+<tr><th colspan="2">Total</th><th class="num">{{ o.total_kobo|naira }}{% if usd_rate %}<br><small class="muted">≈ {{ o.total_kobo|usd }}</small>{% endif %}</th><th></th></tr>
+{% if booking and booking.deposit_kobo and not booking.deposit_outcome %}<tr><td colspan="2">Less deposit</td><td class="num">−{{ booking.deposit_kobo|naira }}</td><td></td></tr>{% endif %}</table>
 {% if o.status == 'open' and o.lines %}<div class="actions" style="margin-top:12px">
-<form method="post" action="/pos/orders/{{ o.id }}/kitchen"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Send to {{ 'kitchen' if o.outlet.kind == 'restaurant' else 'bar' }}{% set n = o.lines|sum(attribute='qty') - o.lines|sum(attribute='sent_qty') %}{{ ' (' ~ n ~ ' new)' if n > 0 }}</button></form>
-<form method="post" action="/pos/orders/{{ o.id }}/bill"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Print bill</button></form></div>
-<div style="margin-top:16px">{% with action='/pos/orders/' ~ o.id ~ '/settle', default_res=o.reservation_id, label='Settle ' ~ (o.total_kobo|naira) %}{% include "_settle.html" %}{% endwith %}</div>{% endif %}
+<form method="post" action="/pos/orders/{{ o.id }}/kitchen"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Send to kitchen / bar{% set n = o.lines|sum(attribute='qty') - o.lines|sum(attribute='sent_qty') %}{{ ' (' ~ n ~ ' new)' if n > 0 }}</button></form>
+<form method="post" action="/pos/orders/{{ o.id }}/bill"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Print bill</button></form>
+<details><summary class="btn ghost small" style="padding:4px 10px;font-size:13px">Discount</summary>
+<form method="post" action="/pos/orders/{{ o.id }}/discount" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row"><div><label for="dh">As</label><select id="dh" name="how"><option value="percent">Percent</option><option value="amount">Amount (₦)</option></select></div><div><label for="dv">Value</label><input id="dv" name="value" inputmode="decimal" placeholder="10"></div></div>
+<label for="dr">Reason</label><input id="dr" name="reason" placeholder="Regular guest, complaint, staff meal">
+<p class="muted" style="font-size:13px">{{ 'As a manager you can give any discount.' if manager else 'Up to ' ~ staff_pct ~ '% without a manager.' }} 0 removes it.</p><button class="small">Apply</button></form></details></div>
+<div style="margin-top:16px">{% set dep = booking.deposit_kobo if booking and booking.deposit_kobo and not booking.deposit_outcome else 0 %}{% set due = [o.total_kobo, booking.min_spend_kobo if booking else 0]|max - dep %}
+{% with action='/pos/orders/' ~ o.id ~ '/settle', default_res=o.reservation_id, label=('Settle ' ~ (due|naira)) if due > 0 else 'Close (paid by deposit)' %}{% include "_settle.html" %}{% endwith %}</div>{% endif %}
 {% if o.status == 'open' %}<form method="post" action="/pos/orders/{{ o.id }}/void" class="actions" style="margin-top:16px"><input type="hidden" name="csrf" value="{{ csrf }}">
 <div style="flex:1"><label for="vr">Void reason</label><input id="vr" name="reason"></div><button class="danger small">Void order</button></form>{% endif %}
 </section></div>{% endblock %}

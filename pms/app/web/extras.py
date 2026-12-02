@@ -44,10 +44,26 @@ def print_slip(request: Request, db, user, station: str, kind: str, title: str, 
 # --- gym ----------------------------------------------------------------
 @router.get("/gym", response_class=HTMLResponse)
 def gym(request: Request, q: str = "", db=Depends(db_session), user=Depends(allow(OUTLETS))):
-    g = Gym(db, user.username)
+    g = _gym(request, db, user)
     d = today(request)
     return render(request, "gym.html", user, q=q, members=g.members(q), visits=g.visits(d), plans=g.plans(),
-                  member_plans=g.plans(include_day_pass=False), guests=in_house(db), methods=PAY_METHODS)
+                  member_plans=g.plans(include_day_pass=False), guests=in_house(db), methods=PAY_METHODS,
+                  stats=g.stats(d), inside=g.inside(d))
+
+
+def _gym(request: Request, db, user) -> Gym:
+    return Gym(db, user.username, request.app.state.settings.gym_capacity)
+
+
+@router.post("/gym/out/{visit_id}", dependencies=[Depends(csrf)])
+def gym_out(request: Request, visit_id: int, db=Depends(db_session), user=Depends(allow(OUTLETS))):
+    try:
+        v = _gym(request, db, user).check_out(visit_id)
+    except GymError as e:
+        flash(request, str(e), "error")
+    else:
+        flash(request, f"{v.name} checked out")
+    return back("/gym")
 
 
 def _gym_receipt(request, db, user, ref, desc, amount, method, room=None):
@@ -59,7 +75,7 @@ def _gym_receipt(request, db, user, ref, desc, amount, method, room=None):
 @router.post("/gym/checkin", dependencies=[Depends(csrf)])
 def gym_checkin(request: Request, member_id: str = Form(""), reservation_id: str = Form(""), db=Depends(db_session),
                 user=Depends(allow(OUTLETS))):
-    g = Gym(db, user.username)
+    g = _gym(request, db, user)
     try:
         if member_id.isdigit():
             v = g.check_in_member(int(member_id), today(request))
@@ -77,7 +93,7 @@ def gym_checkin(request: Request, member_id: str = Form(""), reservation_id: str
 @router.post("/gym/daypass", dependencies=[Depends(csrf)])
 def gym_daypass(request: Request, name: str = Form(""), method: str = Form("cash"), terminal_ref: str = Form(""),
                 db=Depends(db_session), user=Depends(allow(OUTLETS))):
-    g = Gym(db, user.username)
+    g = _gym(request, db, user)
     try:
         plan = g.day_pass_plan()
         v = g.day_pass(name, method, today(request))
@@ -197,18 +213,23 @@ def integration_active(request: Request, client_id: int, active: str = Form(...)
 # --- print buttons on existing pages -------------------------------------
 @router.post("/pos/orders/{order_id}/kitchen", dependencies=[Depends(csrf)])
 def pos_kitchen(request: Request, order_id: int, db=Depends(db_session), user=Depends(allow(OUTLETS))):
-    from ..services.pos import Pos
+    """New items go to the kitchen and bar screens, and to the ticket printer if there is one."""
+    from ..services.pos import Pos, PosError
     p = Pos(db, user.username)
     o = p.get(order_id)
-    items = p.unsent(o)
-    if not items:
+    if not p.unsent(o):
         flash(request, "Nothing new to send", "warn")
         return back(f"/pos/orders/{order_id}")
-    station = f"{o.outlet.code}-kitchen"
-    job = print_slip(request, db, user, station, "kitchen", f"{o.number} {o.label}",
-                     lambda w: docs.kitchen_ticket(o, items, w, now(request), "Kitchen" if o.outlet.kind == "restaurant" else "Bar"))
-    if job is not None:
-        p.mark_sent(o)
+    try:
+        sent = p.send(o)
+    except PosError as e:
+        flash(request, str(e), "error")
+        return back(f"/pos/orders/{order_id}")
+    for st, items in sent.items():
+        print_slip(request, db, user, f"{o.outlet.code}-kitchen", "kitchen", f"{o.number} {o.label}",
+                   lambda w, items=items, st=st: docs.kitchen_ticket(o, items, w, now(request), st.capitalize()),
+                   quiet_if_none=True)
+    flash(request, "Sent to " + " and ".join(sent) if sent else "Marked as sent (nothing to prepare)")
     return back(f"/pos/orders/{order_id}")
 
 

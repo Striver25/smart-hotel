@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_stores.html" import tabs %}{% block title %}Expiry dates{% endblock %}{% block body %}
+<h1>Expiring stock</h1>{{ tabs(user, '/stores/expiry') }}
+<form method="get" class="actions" style="margin-bottom:12px"><div><label for="d">Expiring within (days)</label><input id="d" name="days" type="number" min="1" max="365" value="{{ days }}"></div><button class="ghost">Show</button></form>
+<p class="muted">Expiry dates are entered when goods are received. Stock is assumed to leave oldest first, so the batches shown are the ones still on the shelf. Issue these first, or return them to the supplier.</p>
+<section class="panel scroll">{% if rows %}<table><tr><th>Item</th><th>Store</th><th class="num">Quantity</th><th>Expires</th><th>Delivery</th></tr>
+{% for r in rows %}<tr><td>{{ r.item.name }}</td><td>{{ r.store.name }}</td><td class="num">{{ fmt(r.qty) }} {{ r.item.unit }}</td>
+<td class="nw"><span class="tag {{ 'cancelled' if r.days < 0 else 'tentative' if r.days <= 7 else '' }}">{{ r.expires.strftime('%d %b %Y') }}</span> <small class="muted">{{ 'expired' if r.days < 0 else 'today' if r.days == 0 else 'in ' ~ r.days ~ ' days' }}</small></td><td>{{ r.reference }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Nothing expires in the next {{ days }} days.</p>{% endif %}</section>{% endblock %}

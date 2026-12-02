@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_fnb.html" import tabs %}{% block title %}Kitchen & bar{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="15">{% endblock %}{% block body %}
+<h1>Kitchen & bar screen</h1>{{ tabs('kitchen', current.id if current else 0, user) }}
+<div class="actions" style="margin-bottom:12px;justify-content:space-between"><div class="actions">{% for o in outlets %}<a class="btn small {{ '' if current and o.id == current.id else 'ghost' }}" href="/kitchen?outlet={{ o.id }}&station={{ station }}">{{ o.name }}</a>{% endfor %}</div>
+<div class="seg" role="group" aria-label="Station">{% for k, v in [('', 'All'), ('kitchen', 'Kitchen'), ('bar', 'Bar')] %}<form method="get" action="/kitchen"><input type="hidden" name="outlet" value="{{ current.id if current else 0 }}"><input type="hidden" name="station" value="{{ k }}"><button class="small {{ 'on' if station == k }}">{{ v }}</button></form>{% endfor %}</div></div>
+<p class="muted" style="font-size:13px">Refreshes every 15 seconds. Tickets turn red after 15 minutes.</p>
+{% macro card(t, lines, mins, next, label) %}
+<article class="ticket {{ t.status }} {{ 'late' if t.status == 'new' and mins >= 15 }}"><header><b>{{ t.order.label }}</b><span class="age">{{ mins }} min</span></header>
+<div class="muted" style="padding:6px 12px 0;font-size:13px">{{ t.order.number }} · {{ t.station }} · {{ t.order.service.replace('_', ' ') }}</div>
+<ul>{% for q, name, extra in lines %}<li>{{ q }} × {{ name }}{% if extra %}<small>{{ extra }}</small>{% endif %}</li>{% endfor %}</ul>
+<footer>{% if t.status == 'ready' %}<form method="post" action="/kitchen/{{ t.id }}/new"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="outlet" value="{{ current.id if current else 0 }}"><input type="hidden" name="station" value="{{ station }}"><button class="ghost small" aria-label="Back to preparation">↶</button></form>{% else %}<span></span>{% endif %}
+<form method="post" action="/kitchen/{{ t.id }}/{{ next }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="outlet" value="{{ current.id if current else 0 }}"><input type="hidden" name="station" value="{{ station }}"><button class="small">{{ label }}</button></form></footer></article>{% endmacro %}
+<div class="grid g2"><section><h2>In preparation ({{ new|length }})</h2><div class="kds">{% for t, lines, mins in new %}{{ card(t, lines, mins, 'ready', 'Ready') }}{% else %}<p class="muted">Nothing waiting.</p>{% endfor %}</div></section>
+<section><h2>Ready for pick-up ({{ ready|length }})</h2><div class="kds">{% for t, lines, mins in ready %}{{ card(t, lines, mins, 'served', 'Served') }}{% else %}<p class="muted">Nothing ready.</p>{% endfor %}</div></section></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Guests{% endblock %}{% block body %}
+<h1>Guests</h1>
+<form method="get" class="actions" style="margin-bottom:12px"><div style="flex:1"><label for="q">Name, phone or email</label><input id="q" name="q" value="{{ q }}"></div><button class="ghost">Search</button></form>
+<section class="panel scroll">{% if rows %}<table><tr><th>Guest</th><th>Phone</th><th class="hide">Email</th><th class="hide">Nationality</th></tr>
+{% for g in rows %}<tr><td><a href="/guests/{{ g.id }}">{{ g.last_name }}, {{ g.first_name }}</a>{% if g.vip %} <span class="tag booked">VIP</span>{% endif %}</td><td>{{ g.phone or '' }}</td><td class="hide">{{ g.email or '' }}</td><td class="hide">{{ g.nationality or '' }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No guests found.</p>{% endif %}</section>{% endblock %}

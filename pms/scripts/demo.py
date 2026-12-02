@@ -217,6 +217,72 @@ with app.state.Session() as db:
     st.create_requisition(db, "maint", sec["maintenance"], [(items["BULB9"], _Q(12))], note="Block 4 corridor")
     st.transfer(db, "store", stores["central"], stores["housekeeping"], [(items["WATER"], _Q(10))], today, "Room minibars")
 
+    # Till extras, tables & VIP, a club night, gym classes, spa packages, guest profiles, barcodes and expiry dates.
+    from app.models import Guest, GymVisit
+    from app.services import venues as ven
+    from app.services.gym import GymClasses
+    for m in rest.items:
+        m.favourite = m.name.startswith(("Jollof", "Pounded", "Chapman", "Continental"))
+    next(i for i in rest.items if i.name == "Chapman").station = "bar"
+    db.commit()
+    jollof = next(i for i in rest.items if i.name.startswith("Jollof"))
+    pos.save_option(jollof, "Extra chicken", 2_500_00)
+    pos.save_option(jollof, "Large portion", 1_500_00)
+    pos.set_recipe(jollof, [(items["RICE50"].id, _Q("0.004")), (items["CHICK"].id, _Q("0.35")), (items["TOMP"].id, _Q("0.05"))])
+    pos.add(o, jollof.id, 1, "No pepper", [jollof.options[0].id])
+    pos.send(o)                                                            # Table 3 is on the kitchen screen
+    o4 = pos.open(rest.id, "Takeaway: Ade", "takeaway")
+    pos.add(o4, jollof.id, 2)
+    pos.discount(o4, percent=10, reason="Regular guest", manager=False)
+    pos.send(o4)
+    club = db.scalar(select(Outlet).where(Outlet.code == "bar"))
+    tabs = [ven.save_table(db, "manager", outlet_id=club.id, name=n, area=a_, seats=se, min_spend_kobo=ms * 100)
+            for n, a_, se, ms in [("VIP 1", "VIP", 8, 500_000), ("VIP 2", "VIP", 8, 500_000), ("VIP 3", "VIP", 10, 750_000),
+                                  ("Booth 1", "Main floor", 6, 250_000), ("Booth 2", "Main floor", 6, 250_000),
+                                  ("Table 7", "Terrace", 4, 0), ("Table 8", "Terrace", 4, 0)]]
+    b1 = ven.book(db, "waiter", table_id=tabs[0].id, day=today, at_time="22:00", party="Nadine's table", size=5,
+                  deposit_kobo=100_000_00, deposit_method="transfer")
+    tab = ven.arrive(db, "waiter", b1)
+    pos.add(tab, club.items[2].id, 4); pos.add(tab, club.items[1].id, 6)
+    ven.book(db, "waiter", table_id=tabs[1].id, day=today, at_time="23:00", party="Sara's birthday", size=7,
+             deposit_kobo=100_000_00, deposit_method="card", notes="Cake at midnight")
+    ven.book(db, "waiter", table_id=tabs[3].id, day=today, at_time="22:30", party="Carla's crew", size=6)
+    night = ven.create_night(db, "manager", outlet_id=club.id, title="Saturday Night · DJ Live", day=today, starts="22:00",
+                             ends="04:00", capacity=350, tickets=[("Regular", 5_000_00), ("VIP", 20_000_00)])
+    ven.set_night_status(db, "manager", night, "live")
+    ven.sell_tickets(db, "waiter", night, night.tickets[0].id, 6, "cash", today)
+    ven.sell_tickets(db, "waiter", night, night.tickets[1].id, 2, "card", today, "Mr Bayo")
+    ven.admit(db, "waiter", night, "guest_list", 3, "DJ crew")
+    ven.admit(db, "waiter", night, "hotel_guest", 2, house[0].guest.full_name)
+    ven.leave(db, "waiter", night, 1)
+    gc = GymClasses(db, "manager")
+    coach = gc.save_trainer("Coach Ade")
+    yoga = gc.save_trainer("Halima (yoga)")
+    week0 = today - timedelta(days=today.weekday())
+    spin = gc.schedule(name="Spin", trainer_id=coach.id, starts_at=_dt.combine(week0, _t(7)), minutes=45, capacity=12, repeat_weeks=4)
+    gc.schedule(name="Boot camp", trainer_id=coach.id, starts_at=_dt.combine(week0 + timedelta(days=2), _t(18)), minutes=60,
+                capacity=20, repeat_weeks=4)
+    gc.schedule(name="Yoga", trainer_id=yoga.id, starts_at=_dt.combine(week0 + timedelta(days=5), _t(8)), minutes=75,
+                capacity=15, repeat_weeks=4)
+    gc.book(spin[1], member_id=m1.id)
+    try:
+        gym.check_in_member(old.id, today)                                 # expired: refused and logged
+    except Exception:
+        pass
+    spa.set_commission(th[0].id, 10); spa.set_commission(th[1].id, 12)
+    pk = spa.save_package(name="5 massages", treatment_id=tr[0].id, sessions=5, price_kobo=200_000_00)
+    sold = spa.sell_package(pk.id, client="Amina Haddad", phone="+2348035556666", method="card", business_date=today)
+    spa.book(starts_at=_dt.combine(today, _t(15)), treatment_id=tr[0].id, therapist_id=th[2].id, guest_name="Amina Haddad",
+             phone="+2348035556666", package_sale_id=sold.id)
+    vip = db.get(Guest, house[0].guest_id)
+    vip.vip, vip.preferences = True, "Extra pillows; no pork; quiet room away from the lift; Daily Trust newspaper"
+    items["WATER"].barcode, items["SOAP"].barcode = "6151100000123", "6001087357115"
+    db.commit()
+    dairy = st.save_item(db, "store", code="MILK", name="Milk, 1 L", unit="carton", category="beverage", barcode="3184670000014")
+    po2 = st.create_order(db, "buyer", sup, stores["central"], [(dairy, _Q(24), 1_100_00)])
+    st.approve_order(db, boss, po2)
+    st.receive(db, "store", po2, {po2.lines[0].id: _Q(24)}, today, "SF-2240", {po2.lines[0].id: today + timedelta(days=5)})
+
 ledger_app = None
 if not args.no_ledger:
     from zuma_ledger.config import Settings as LedgerSettings
@@ -243,6 +309,8 @@ if __name__ == "__main__":
     print("  Zuma Rock PMS demo")
     print(f"  Staff:       {PUBLIC}   (admin, manager, desk, finance, waiter, sales, hk / demo-password)")
     print("  Stores:      store (storekeeper), buyer (procurement), maint (maintenance) / demo-password")
+    print("  New:         F&B > Kitchen & bar screen, Tables & VIP, Club nights; Gym > Classes; Spa > Week, packages;")
+    print("               Guests; Stores > Scan / look up, Documents, Expiry dates; Reports > Analytics; the bell (inbox)")
     print(f"  Guest app:   {GUEST_LINK}")
     print(f"  Slips saved: {tmp / 'print-out'}")
     if ledger_app is not None:

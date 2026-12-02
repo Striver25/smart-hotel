@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Spa packages{% endblock %}{% block body %}
+<h1>Spa clients & packages</h1>
+<nav class="tabs" aria-label="Spa"><a href="/spa">Day</a><a href="/spa?view=week">Week</a><a href="/spa/clients" class="on">Clients & packages</a>{% if manager %}<a href="/spa/commission">Commission</a>{% endif %}</nav>
+<div class="grid g2"><form class="panel" method="post" action="/spa/packages/sell"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Sell a package</h2>
+{% if packages %}<div class="row"><div><label for="pp">Package</label><select id="pp" name="package_id">{% for p in packages %}<option value="{{ p.id }}">{{ p.name }} · {{ p.sessions }} × {{ p.treatment.name }} · {{ p.price_kobo|naira }}</option>{% endfor %}</select></div></div>
+<div class="row"><div><label for="pc">Client</label><input id="pc" name="client" required></div><div><label for="pph">Phone</label><input id="pph" name="phone" inputmode="tel"></div></div>
+{% with action=None %}{% endwith %}<div class="row"><div><label for="pm">Paid by</label><select id="pm" name="method" onchange="this.form.querySelector('.roomsel').hidden = this.value !== 'room'">{% for m in methods %}<option value="{{ m }}">{{ m }}</option>{% endfor %}<option value="room">Charge to room</option></select></div>
+<div class="roomsel" hidden><label for="pr">Hotel guest</label><select id="pr" name="reservation_id"><option value="">Choose room…</option>{% for g in guests %}<option value="{{ g.id }}">{{ g.room.number }} · {{ g.guest.last_name }}</option>{% endfor %}</select></div></div>
+<button>Sell package</button>{% else %}<p class="muted">No packages yet.{{ ' Create one below.' if manager }}</p>{% endif %}</form>
+<section class="panel"><h2>Clients with sessions left</h2><form method="get" class="actions" style="margin-bottom:8px"><input name="q" value="{{ q }}" placeholder="Client name" aria-label="Client name"><button class="ghost">Find</button></form>
+{% if open_packages %}<table><tr><th>Client</th><th>Package</th><th class="num">Left</th><th class="hide">Sold</th></tr>{% for ps in open_packages %}<tr><td>{{ ps.client }}{% if ps.phone %}<br><small class="muted">{{ ps.phone }}</small>{% endif %}</td><td>{{ ps.package.name }}<br><small class="muted">{{ ps.number }}</small></td><td class="num">{{ ps.sessions_left }}</td><td class="hide">{{ (ps.sold_at|local).strftime('%d %b %Y') }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">None.</p>{% endif %}</section></div>
+<section class="panel"><h2>Client history</h2><p class="muted">Treatments by this name or phone (last 50).</p>
+{% if history %}<table><tr><th>Date</th><th>Treatment</th><th>Therapist</th><th class="num">Price</th><th>Status</th></tr>{% for a in history %}<tr><td class="nw">{{ a.starts_at.strftime('%d %b %Y %H:%M') }}</td><td>{{ a.treatment.name }}</td><td>{{ a.therapist.name }}</td><td class="num">{{ 'package' if a.package_sale_id else a.price_kobo|naira }}</td><td>{{ a.status }}</td></tr>{% endfor %}</table>
+{% elif q %}<p class="muted">No treatments for "{{ q }}".</p>{% else %}<p class="muted">Search a client above to see their history.</p>{% endif %}</section>
+{% if manager %}<form class="panel" method="post" action="/spa/packages/new"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>New package</h2>
+<div class="row"><div><label for="nn">Name</label><input id="nn" name="name" placeholder="5 massages"></div><div><label for="nt">Treatment</label><select id="nt" name="treatment_id">{% for t in treatments %}<option value="{{ t.id }}">{{ t.name }} ({{ t.price_kobo|naira }})</option>{% endfor %}</select></div>
+<div><label for="ns">Sessions</label><input id="ns" name="sessions" type="number" min="2" value="5"></div><div><label for="np">Package price (₦)</label><input id="np" name="price" inputmode="decimal"></div></div><button>Create package</button></form>{% endif %}
+{% endblock %}

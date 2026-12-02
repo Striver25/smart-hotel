@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Waiting for you{% endblock %}{% block body %}
+<h1>Waiting for you</h1>
+<section class="panel">{% if todo %}<ul class="inboxlist">{% for i in todo %}<li class="{{ 'urgent' if i.urgent }}"><b>{{ i['count'] }}</b><a href="{{ i.link }}">{{ i.text }}</a></li>{% endfor %}</ul>
+{% else %}<p class="muted">Nothing waiting. All clear.</p>{% endif %}</section>
+<p class="muted" style="font-size:13px">The red number on the bell counts the items that need action now (approvals, releases, late tickets, open guest requests).</p>{% endblock %}

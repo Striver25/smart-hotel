@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Recipe · {{ m.name }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Recipe · {{ m.name }}</h1><a class="btn ghost" href="/pos/menu?outlet={{ m.outlet_id }}#m{{ m.id }}">← Menu</a></div>
+<div class="kpis"><div class="kpi"><span>Selling price</span><b>{{ m.price_kobo|naira }}</b></div><div class="kpi"><span>Cost per portion</span><b>{{ cost|naira }}</b></div>
+<div class="kpi"><span>Food cost</span><b>{{ (cost * 100 / m.price_kobo)|round(1) if m.price_kobo else '-' }}%</b></div><div class="kpi"><span>Gross margin</span><b>{{ (m.price_kobo - cost)|naira }}</b></div></div>
+<form class="panel" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>What one portion uses from the stores</h2>
+<p class="muted">Quantities in the stores item's unit (0.25 kg, 0.033 litre, 1 piece). Costs use the Central Store's average prices.</p>
+<table><tr><th>Stores item</th><th class="num">Quantity</th></tr>
+{% for i in range(rows) %}{% set r = m.recipe[i] if i < m.recipe|length else None %}<tr><td><select name="item_{{ i }}" aria-label="Item {{ i + 1 }}"><option value="">-</option>{% for it in stock_items %}<option value="{{ it.id }}" {{ 'selected' if r and r.item_id == it.id }}>{{ it.name }} ({{ it.unit }})</option>{% endfor %}</select></td>
+<td class="num"><input name="qty_{{ i }}" value="{{ r.qty|float if r else '' }}" inputmode="decimal" aria-label="Quantity {{ i + 1 }}" style="max-width:120px"></td></tr>{% endfor %}</table>
+<button style="margin-top:12px">Save recipe</button></form>{% endblock %}

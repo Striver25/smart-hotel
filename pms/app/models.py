@@ -89,6 +89,8 @@ class Guest(Base):
     id_number: Mapped[str | None] = mapped_column(String(40))
     nationality: Mapped[str | None] = mapped_column(String(60))
     notes: Mapped[str | None] = mapped_column(Text)
+    preferences: Mapped[str | None] = mapped_column(Text)               # pillow, diet, newspaper, allergies ...
+    vip: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     @property
@@ -212,7 +214,35 @@ class MenuItem(Base):
     name: Mapped[str] = mapped_column(String(80))
     price_kobo: Mapped[int] = mapped_column(BigInteger)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    favourite: Mapped[bool] = mapped_column(Boolean, default=False)       # shown first on the till
+    station: Mapped[str] = mapped_column(String(10), default="")         # kitchen | bar | "" = none (shop items)
     outlet: Mapped[Outlet] = relationship(back_populates="items")
+    options: Mapped[list["MenuOption"]] = relationship(back_populates="item", order_by="MenuOption.id",
+                                                        cascade="all, delete-orphan")
+    recipe: Mapped[list["RecipeLine"]] = relationship(back_populates="menu_item", order_by="RecipeLine.id",
+                                                      cascade="all, delete-orphan")
+
+
+class MenuOption(Base):
+    """Add-on or choice for a menu item (large, extra shot, no ice); price is added to the item's price."""
+    __tablename__ = "menu_options"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"), index=True)
+    name: Mapped[str] = mapped_column(String(40))
+    price_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    item: Mapped[MenuItem] = relationship(back_populates="options")
+
+
+class RecipeLine(Base):
+    """What one portion of a menu item uses from the stores, for food cost and expected consumption."""
+    __tablename__ = "recipe_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    menu_item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"), index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"))
+    qty: Mapped[float] = mapped_column(Numeric(14, 3))
+    menu_item: Mapped[MenuItem] = relationship(back_populates="recipe")
+    item: Mapped["Item"] = relationship()
 
 
 class PosOrder(Base):
@@ -227,6 +257,10 @@ class PosOrder(Base):
     settlement: Mapped[str | None] = mapped_column(String(20))
     reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
     void_reason: Mapped[str | None] = mapped_column(String(200))
+    service: Mapped[str] = mapped_column(String(16), default="dine_in")   # dine_in | takeaway | room_service
+    discount_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    discount_reason: Mapped[str | None] = mapped_column(String(120))
+    discount_by: Mapped[str | None] = mapped_column(String(60))
     outlet: Mapped[Outlet] = relationship()
     reservation: Mapped["Reservation | None"] = relationship()
     lines: Mapped[list["PosLine"]] = relationship(back_populates="order", order_by="PosLine.id",
@@ -237,16 +271,21 @@ class PosOrder(Base):
         return f"POS-{self.id:06d}"
 
     @property
-    def total_kobo(self) -> int:
+    def subtotal_kobo(self) -> int:
         return sum(l.qty * l.unit_price_kobo for l in self.lines)
+
+    @property
+    def total_kobo(self) -> int:
+        return max(self.subtotal_kobo - (self.discount_kobo or 0), 0)
 
 
 class PosLine(Base):
     __tablename__ = "pos_lines"
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("pos_orders.id"))
-    item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"))
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("menu_items.id"))   # None: minimum-spend top-up
     name: Mapped[str] = mapped_column(String(80))                # copied: menu changes do not alter old bills
+    options: Mapped[str | None] = mapped_column(String(200))     # add-ons chosen, e.g. "Large, Extra shot"
     qty: Mapped[int] = mapped_column(Integer)
     unit_price_kobo: Mapped[int] = mapped_column(BigInteger)
     note: Mapped[str | None] = mapped_column(String(120))
@@ -283,6 +322,7 @@ class Therapist(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(60))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    commission_pct: Mapped[int] = mapped_column(Integer, default=0)   # % of completed treatment value
 
 
 class Treatment(Base):
@@ -308,6 +348,7 @@ class SpaAppointment(Base):
     status: Mapped[str] = mapped_column(String(12), default="booked")  # booked | completed | cancelled
     settlement: Mapped[str | None] = mapped_column(String(20))
     created_by: Mapped[str] = mapped_column(String(60))
+    package_sale_id: Mapped[int | None] = mapped_column(ForeignKey("spa_package_sales.id"))   # paid from a package
     treatment: Mapped[Treatment] = relationship()
     therapist: Mapped[Therapist] = relationship()
     reservation: Mapped["Reservation | None"] = relationship()
@@ -411,6 +452,8 @@ class GymVisit(Base):
     member_id: Mapped[int | None] = mapped_column(ForeignKey("gym_members.id"))
     reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
     checked_in_by: Mapped[str] = mapped_column(String(60))
+    out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # left the gym
+    denied: Mapped[str | None] = mapped_column(String(80))       # reason entry was refused (expired, full ...)
 
 
 # --- Thermal printers -------------------------------------------------------------------
@@ -597,6 +640,7 @@ class Item(Base):
     unit: Mapped[str] = mapped_column(String(20))                   # kg, litre, piece, carton, roll ...
     category: Mapped[str] = mapped_column(String(20))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    barcode: Mapped[str | None] = mapped_column(String(40), index=True)
 
 
 class StockLevel(Base):
@@ -626,6 +670,7 @@ class StockMove(Base):
     reference: Mapped[str] = mapped_column(String(30))   # GRN-000001, SR-000004, TRF-000002, CNT-000001
     section_id: Mapped[int | None] = mapped_column(ForeignKey("store_sections.id"))
     other_store_id: Mapped[int | None] = mapped_column(ForeignKey("stores.id"))
+    expires: Mapped[date | None] = mapped_column(Date)    # receipts of perishables: best before / expiry date
     business_date: Mapped[date] = mapped_column(Date, index=True)
     by: Mapped[str] = mapped_column(String(40))
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -793,3 +838,175 @@ class StockCountLine(Base):
     counted: Mapped[float | None] = mapped_column(Numeric(14, 3))
     count: Mapped[StockCount] = relationship(back_populates="lines")
     item: Mapped[Item] = relationship()
+
+
+# --- Kitchen and bar display ---------------------------------------------------------
+class KitchenTicket(Base):
+    """What a 'send to kitchen/bar' put on the screen: new -> ready -> served."""
+    __tablename__ = "kitchen_tickets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("pos_orders.id"), index=True)
+    outlet_id: Mapped[int] = mapped_column(ForeignKey("outlets.id"), index=True)
+    station: Mapped[str] = mapped_column(String(10))             # kitchen | bar
+    lines: Mapped[str] = mapped_column(Text)                     # JSON [[qty, name, options/note], ...]
+    status: Mapped[str] = mapped_column(String(10), default="new")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    served_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    order: Mapped[PosOrder] = relationship()
+
+
+# --- Tables, VIP and deposits --------------------------------------------------------
+class DiningTable(Base):
+    __tablename__ = "dining_tables"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    outlet_id: Mapped[int] = mapped_column(ForeignKey("outlets.id"), index=True)
+    name: Mapped[str] = mapped_column(String(30))                # VIP 1, Booth 2, Table 7
+    area: Mapped[str] = mapped_column(String(30), default="Main floor")
+    seats: Mapped[int] = mapped_column(Integer, default=4)
+    min_spend_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    outlet: Mapped[Outlet] = relationship()
+
+
+class TableBooking(Base):
+    """A table reserved for a night. The deposit is held (advance deposits) until the tab is settled, the party
+    does not come (forfeited) or a manager refunds it."""
+    __tablename__ = "table_bookings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    table_id: Mapped[int] = mapped_column(ForeignKey("dining_tables.id"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    at_time: Mapped[str] = mapped_column(String(5))              # 21:00
+    party: Mapped[str] = mapped_column(String(80))               # "Nadine's table"
+    phone: Mapped[str | None] = mapped_column(String(20))
+    size: Mapped[int] = mapped_column(Integer, default=2)
+    min_spend_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    status: Mapped[str] = mapped_column(String(12), default="booked")   # booked | arrived | closed | no_show | cancelled
+    notes: Mapped[str | None] = mapped_column(String(200))
+    deposit_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    deposit_method: Mapped[str | None] = mapped_column(String(20))
+    deposit_by: Mapped[str | None] = mapped_column(String(60))
+    deposit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deposit_outcome: Mapped[str | None] = mapped_column(String(12))     # used | forfeited | refunded
+    deposit_closed_by: Mapped[str | None] = mapped_column(String(60))
+    deposit_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("pos_orders.id"))
+    created_by: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    table: Mapped[DiningTable] = relationship()
+    order: Mapped["PosOrder | None"] = relationship()
+
+    @property
+    def number(self) -> str:
+        return f"TB-{self.id:06d}"
+
+
+# --- Club nights: door entry and tickets ----------------------------------------------
+class EntryNight(Base):
+    __tablename__ = "entry_nights"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    outlet_id: Mapped[int] = mapped_column(ForeignKey("outlets.id"))
+    title: Mapped[str] = mapped_column(String(80))               # Saturday Night · DJ ...
+    day: Mapped[date] = mapped_column(Date, index=True)
+    starts: Mapped[str] = mapped_column(String(5))
+    ends: Mapped[str] = mapped_column(String(5))
+    capacity: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(10), default="planned")   # planned | live | closed
+    created_by: Mapped[str] = mapped_column(String(60))
+    outlet: Mapped[Outlet] = relationship()
+    tickets: Mapped[list["TicketType"]] = relationship(back_populates="night", order_by="TicketType.id")
+
+    @property
+    def number(self) -> str:
+        return f"NIGHT-{self.id:05d}"
+
+
+class TicketType(Base):
+    __tablename__ = "ticket_types"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    night_id: Mapped[int] = mapped_column(ForeignKey("entry_nights.id"), index=True)
+    name: Mapped[str] = mapped_column(String(40))                # Regular, VIP, Early bird
+    price_kobo: Mapped[int] = mapped_column(BigInteger)
+    night: Mapped[EntryNight] = relationship(back_populates="tickets")
+
+
+class DoorScan(Base):
+    """One person through the door: in (ticket, guest list, hotel guest, re-entry) or out; refused attempts too."""
+    __tablename__ = "door_scans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    night_id: Mapped[int] = mapped_column(ForeignKey("entry_nights.id"), index=True)
+    direction: Mapped[str] = mapped_column(String(8))            # in | out | refused
+    kind: Mapped[str] = mapped_column(String(12))                # ticket | guest_list | hotel_guest | reentry | out
+    ticket_type_id: Mapped[int | None] = mapped_column(ForeignKey("ticket_types.id"))
+    count: Mapped[int] = mapped_column(Integer, default=1)
+    name: Mapped[str | None] = mapped_column(String(80))
+    reference: Mapped[str | None] = mapped_column(String(30))    # TKT-000001 when a ticket was sold
+    amount_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
+    by: Mapped[str] = mapped_column(String(60))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    ticket_type: Mapped["TicketType | None"] = relationship()
+
+
+# --- Gym classes ----------------------------------------------------------------------
+class GymTrainer(Base):
+    __tablename__ = "gym_trainers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class GymClass(Base):
+    __tablename__ = "gym_classes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))                # Spin, Aerobics, Yoga, Boot camp
+    trainer_id: Mapped[int] = mapped_column(ForeignKey("gym_trainers.id"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime)        # resort local time, naive
+    minutes: Mapped[int] = mapped_column(Integer, default=60)
+    capacity: Mapped[int] = mapped_column(Integer, default=15)
+    status: Mapped[str] = mapped_column(String(10), default="scheduled")  # scheduled | cancelled
+    created_by: Mapped[str] = mapped_column(String(60))
+    trainer: Mapped[GymTrainer] = relationship()
+    bookings: Mapped[list["GymClassBooking"]] = relationship(back_populates="gym_class", order_by="GymClassBooking.id")
+
+
+class GymClassBooking(Base):
+    __tablename__ = "gym_class_bookings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    class_id: Mapped[int] = mapped_column(ForeignKey("gym_classes.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("gym_members.id"))
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
+    attended: Mapped[bool] = mapped_column(Boolean, default=False)
+    booked_by: Mapped[str] = mapped_column(String(60))
+    booked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    gym_class: Mapped[GymClass] = relationship(back_populates="bookings")
+
+
+# --- Spa packages -----------------------------------------------------------------------
+class SpaPackage(Base):
+    __tablename__ = "spa_packages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))                # 5 massages
+    treatment_id: Mapped[int] = mapped_column(ForeignKey("treatments.id"))
+    sessions: Mapped[int] = mapped_column(Integer)
+    price_kobo: Mapped[int] = mapped_column(BigInteger)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    treatment: Mapped[Treatment] = relationship()
+
+
+class SpaPackageSale(Base):
+    __tablename__ = "spa_package_sales"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    package_id: Mapped[int] = mapped_column(ForeignKey("spa_packages.id"))
+    client: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    sessions_left: Mapped[int] = mapped_column(Integer)
+    settlement: Mapped[str] = mapped_column(String(20))
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("reservations.id"))
+    sold_by: Mapped[str] = mapped_column(String(60))
+    sold_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    package: Mapped[SpaPackage] = relationship()
+
+    @property
+    def number(self) -> str:
+        return f"SPAPK-{self.id:05d}"

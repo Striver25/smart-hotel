@@ -15,7 +15,7 @@ from ..services import reports as rpt
 from ..services.billing import PAY_METHODS, in_house
 from ..services.events import EVENT_CHARGE_KINDS, EventError, Events
 from ..services.leisure import GOLF_ANNUAL_KOBO, GOLF_FEES_KOBO, GOLF_MAX_PLAYERS, Golf, LeisureError, Spa
-from ..services.pos import Pos, PosError
+from ..services.pos import SERVICES, STAFF_DISCOUNT_PCT, Pos, PosError
 from ..services.staff import StaffAdmin, StaffError, change_own_password
 from .routes import back, csrf, current_user, db_session, desk, flash, render, today, allow
 
@@ -63,14 +63,18 @@ def pos_home(request: Request, outlet: int = 0, db=Depends(db_session), user=Dep
     p = Pos(db, user.username)
     outlets = p.outlets()
     current = next((o for o in outlets if o.id == outlet), outlets[0] if outlets else None)
-    return render(request, "pos.html", user, outlets=outlets, current=current,
+    return render(request, "pos.html", user, outlets=outlets, current=current, services=SERVICES,
                   orders=p.open_orders(current.id) if current else [])
 
 
 @router.post("/pos/open", dependencies=[Depends(csrf)])
-def pos_open(request: Request, outlet_id: int = Form(...), label: str = Form(""), db=Depends(db_session),
-             user=Depends(allow(OUTLETS))):
-    o = Pos(db, user.username).open(outlet_id, label)
+def pos_open(request: Request, outlet_id: int = Form(...), label: str = Form(""), service: str = Form("dine_in"),
+             db=Depends(db_session), user=Depends(allow(OUTLETS))):
+    try:
+        o = Pos(db, user.username).open(outlet_id, label, service)
+    except PosError as e:
+        flash(request, str(e), "error")
+        return back(f"/pos?outlet={outlet_id}")
     return back(f"/pos/orders/{o.id}")
 
 
@@ -84,14 +88,42 @@ def pos_order(request: Request, order_id: int, db=Depends(db_session), user=Depe
     for item in o.outlet.items:
         if item.active:
             menu.setdefault(item.category, []).append(item)
-    return render(request, "pos_order.html", user, o=o, menu=menu, guests=in_house(db), methods=PAY_METHODS)
+    favourites = [i for i in o.outlet.items if i.active and i.favourite]
+    p = Pos(db, user.username)
+    return render(request, "pos_order.html", user, o=o, menu=menu, favourites=favourites, guests=in_house(db),
+                  methods=PAY_METHODS, services=SERVICES, booking=p.booking_for(o), staff_pct=STAFF_DISCOUNT_PCT,
+                  manager=user.role in MANAGERS)
 
 
 @router.post("/pos/orders/{order_id}/add", dependencies=[Depends(csrf)])
 def pos_add(request: Request, order_id: int, item_id: int = Form(...), qty: int = Form(1), note: str = Form(""),
-            db=Depends(db_session), user=Depends(allow(OUTLETS))):
+            opt: list[int] = Form([]), db=Depends(db_session), user=Depends(allow(OUTLETS))):
     p = Pos(db, user.username)
-    return _try(request, lambda: p.add(p.get(order_id), item_id, qty, note), None, f"/pos/orders/{order_id}")
+    return _try(request, lambda: p.add(p.get(order_id), item_id, qty, note, opt), None, f"/pos/orders/{order_id}")
+
+
+@router.post("/pos/orders/{order_id}/service", dependencies=[Depends(csrf)])
+def pos_service(request: Request, order_id: int, service: str = Form(...), db=Depends(db_session),
+                user=Depends(allow(OUTLETS))):
+    p = Pos(db, user.username)
+    return _try(request, lambda: p.set_service(p.get(order_id), service), None, f"/pos/orders/{order_id}")
+
+
+@router.post("/pos/orders/{order_id}/discount", dependencies=[Depends(csrf)])
+def pos_discount(request: Request, order_id: int, how: str = Form("percent"), value: str = Form("0"),
+                 reason: str = Form(""), db=Depends(db_session), user=Depends(allow(OUTLETS))):
+    p = Pos(db, user.username)
+
+    def do():
+        v = value.strip() or "0"
+        if how == "percent":
+            if not v.isdigit():
+                raise PosError("Enter a whole percentage")
+            p.discount(p.get(order_id), percent=int(v), reason=reason, manager=user.role in MANAGERS)
+        else:
+            amount = 0 if v.replace(".", "").strip("0") == "" else to_kobo(v)
+            p.discount(p.get(order_id), amount_kobo=amount, reason=reason, manager=user.role in MANAGERS)
+    return _try(request, do, "Discount updated", f"/pos/orders/{order_id}")
 
 
 @router.post("/pos/orders/{order_id}/remove", dependencies=[Depends(csrf)])
@@ -191,21 +223,43 @@ def golf_cancel(request: Request, tee_id: int, db=Depends(db_session), user=Depe
 
 # --- spa ----------------------------------------------------------------
 @router.get("/spa", response_class=HTMLResponse)
-def spa(request: Request, d: str = "", db=Depends(db_session), user=Depends(allow(OUTLETS))):
+def spa(request: Request, d: str = "", view: str = "day", db=Depends(db_session), user=Depends(allow(OUTLETS))):
+    from datetime import timedelta
+    from ..services.leisure import SPA_CLOSE, SPA_OPEN
     day = date.fromisoformat(d) if d else today(request)
     s = Spa(db, user.username)
-    return render(request, "spa.html", user, day=day, appts=s.day(day), therapists=s.therapists(),
-                  treatments=s.treatments(), guests=in_house(db), methods=PAY_METHODS)
+    therapists = s.therapists()
+    slots, t = [], datetime.combine(day, SPA_OPEN)
+    while t.time() < SPA_CLOSE:
+        slots.append(t.time())
+        t += timedelta(minutes=30)
+    week_start = day - timedelta(days=day.weekday())
+    appts = s.day(day)
+    grid = {}                                   # (therapist id, slot) -> appointment starting in that half hour
+    for a in appts:
+        slot = a.starts_at.replace(minute=0 if a.starts_at.minute < 30 else 30).time()
+        grid[(a.therapist_id, slot)] = a
+    week = {}
+    if view == "week":
+        for a in s.between(week_start, 7):
+            week.setdefault(a.starts_at.date(), []).append(a)
+    return render(request, "spa.html", user, day=day, view=view, appts=appts, therapists=therapists, slots=slots,
+                  grid=grid, week=week, week_days=[week_start + timedelta(days=i) for i in range(7)],
+                  treatments=s.treatments(), guests=in_house(db), methods=PAY_METHODS, packages=s.packages(),
+                  open_packages=s.open_packages(), spa_open=SPA_OPEN, spa_close=SPA_CLOSE,
+                  manager=user.role in MANAGERS)
 
 
 @router.post("/spa/book", dependencies=[Depends(csrf)])
 def spa_book(request: Request, day: date = Form(...), start: str = Form(...), treatment_id: int = Form(...),
              therapist_id: int = Form(...), guest_name: str = Form(""), phone: str = Form(""),
-             reservation_id: str = Form(""), db=Depends(db_session), user=Depends(allow(OUTLETS))):
+             reservation_id: str = Form(""), package_sale_id: str = Form(""), db=Depends(db_session),
+             user=Depends(allow(OUTLETS))):
     s = Spa(db, user.username)
     return _try(request, lambda: s.book(starts_at=datetime.combine(day, time.fromisoformat(start)),
                                         treatment_id=treatment_id, therapist_id=therapist_id, guest_name=guest_name,
-                                        phone=phone, reservation_id=_res_id(reservation_id)),
+                                        phone=phone, reservation_id=_res_id(reservation_id),
+                                        package_sale_id=_res_id(package_sale_id)),
                 f"Spa booked for {guest_name} at {start}", f"/spa?d={day}")
 
 
@@ -328,6 +382,20 @@ def reports(request: Request, d: str = "", db=Depends(db_session), user=Depends(
         send = {"summary": acct.summary(pkg), "missing": acct.night_audit_missing(db, day), "version": pkg["version"],
                 "log": acct.log(db), "linked": bool(request.app.state.settings.ledger_url), "future": day > today(request)}
     return render(request, "reports.html", user, r=rpt.daily(db, day, tz), cash=rpt.cashup(db, day, tz), send=send)
+
+
+@router.get("/reports/analytics", response_class=HTMLResponse)
+def analytics(request: Request, period: str = "month", frm: str = "", to: str = "", db=Depends(db_session),
+              user=Depends(allow(REPORTS))):
+    from ..services import analytics as an
+    if period not in an.PERIODS:
+        period = "month"
+    try:
+        f, t = (date.fromisoformat(frm) if frm else None), (date.fromisoformat(to) if to else None)
+    except ValueError:
+        f = t = None
+    data = an.compare(db, period, today(request), request.app.state.settings.timezone, f, t)
+    return render(request, "analytics.html", user, a=data, periods=an.PERIODS)
 
 
 @router.post("/reports/send-day", dependencies=[Depends(csrf)])

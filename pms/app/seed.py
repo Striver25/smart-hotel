@@ -71,6 +71,7 @@ OUTLET_INFO = {
     "cilantro": ("Cilantro", "restaurant", None),
     "bar": ("Club House Main", "bar", "11:00 \u2013 00:00"),                  # hours: placeholder
     "clubhouse-secondary": ("Club House Secondary", "bar", None),
+    "gym-shop": ("Gym shop", "shop", None),
 }
 _RESTAURANT_MENU = [
         ("Breakfast", "Continental breakfast", 12_000), ("Breakfast", "Nigerian breakfast (yam & egg)", 10_000),
@@ -80,8 +81,11 @@ _RESTAURANT_MENU = [
 _BAR_MENU = [
         ("Beer", "Local lager", 2_500), ("Beer", "Imported lager", 4_000), ("Spirits", "Whisky (single)", 6_000),
         ("Soft drinks", "Soft drink", 1_500), ("Soft drinks", "Bottled water", 1_000), ("Snacks", "Suya platter", 7_000)]
+_GYM_SHOP = [("Drinks", "Bottled water", 500), ("Drinks", "Energy drink", 1_500), ("Accessories", "Gym towel", 4_000),
+             ("Accessories", "Shaker bottle", 6_000), ("Supplements", "Protein shake (scoop)", 2_500)]
 OUTLETS = {  # menus are PLACEHOLDERS until each outlet sends its real menu
     "restaurant": _RESTAURANT_MENU, "cilantro": _RESTAURANT_MENU, "bar": _BAR_MENU, "clubhouse-secondary": _BAR_MENU,
+    "gym-shop": _GYM_SHOP,
 }
 TREATMENTS = [("Swedish massage", 60, 45_000), ("Deep tissue massage", 60, 55_000), ("Facial", 45, 35_000),
               ("Manicure & pedicure", 60, 25_000)]

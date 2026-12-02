@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}{{ g.full_name }}{% endblock %}{% block body %}
+<div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">{{ g.full_name }}{% if g.vip %} <span class="tag booked">VIP</span>{% endif %}</h1><a class="btn ghost" href="/guests">← Guests</a></div>
+<div class="kpis"><div class="kpi"><span>Stays</span><b>{{ prof.visits }}</b></div><div class="kpi"><span>Nights</span><b>{{ prof.nights }}</b></div>
+<div class="kpi"><span>Total spend</span><b>{{ prof.total|naira0 }}</b></div><div class="kpi"><span>Last stay</span><b>{{ prof.stays[0].arrival.strftime('%d %b %Y') if prof.stays else '-' }}</b></div></div>
+<div class="grid g2"><form class="panel" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Profile & preferences</h2>
+<div class="row"><div><label for="ph">Phone</label><input id="ph" name="phone" value="{{ g.phone or '' }}" {{ 'disabled' if not can_edit }}></div><div><label for="em">Email</label><input id="em" name="email" value="{{ g.email or '' }}" {{ 'disabled' if not can_edit }}></div></div>
+<label for="pr">Preferences (every department sees these)</label><textarea id="pr" name="preferences" rows="3" placeholder="Extra pillows, no pork, ground floor, Daily Trust newspaper, allergic to nuts" {{ 'disabled' if not can_edit }}>{{ g.preferences or '' }}</textarea>
+<label for="nt" style="margin-top:8px">Notes</label><textarea id="nt" name="notes" rows="2" {{ 'disabled' if not can_edit }}>{{ g.notes or '' }}</textarea>
+<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" name="vip" style="width:auto" {{ 'checked' if g.vip }} {{ 'disabled' if not can_edit }}> VIP guest</label>
+{% if can_edit %}<button style="margin-top:8px">Save profile</button>{% endif %}
+<p class="muted" style="font-size:13px">{{ g.nationality or '' }}{{ ' · ' ~ g.id_type ~ ' on file' if g.id_number }}</p></form>
+<section class="panel"><h2>Spend by department</h2>{% if prof.spend %}<table>{% for k, v in prof.spend.items() %}<tr><td>{{ k }}</td><td class="num">{{ v|naira }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Nothing charged yet.</p>{% endif %}
+{% if prof.favourites %}<h2 style="margin-top:16px">Usually orders</h2><p>{% for name, n in prof.favourites %}<span class="tag" style="margin:0 4px 4px 0">{{ name }} × {{ n }}</span>{% endfor %}</p>{% endif %}</section></div>
+<section class="panel scroll"><h2>Stays</h2><table><tr><th>Booking</th><th>Dates</th><th>Room</th><th>Status</th><th class="num">Charges</th></tr>
+{% for r in prof.stays %}<tr><td><a href="/reservations/{{ r.id }}">{{ r.code }}</a></td><td class="nw">{{ r.arrival.strftime('%d %b') }} – {{ r.departure.strftime('%d %b %Y') }}</td><td>{{ r.room.number if r.room else r.room_type.name }}</td><td><span class="tag {{ r.status.value }}">{{ r.status.value.replace('_', ' ') }}</span></td>
+<td class="num">{{ r.folio|selectattr('amount_kobo', 'gt', 0)|rejectattr('kind', 'in', ['payment', 'deposit', 'refund'])|sum(attribute='amount_kobo')|naira }}</td></tr>{% endfor %}</table></section>
+{% if prof.spa %}<section class="panel"><h2>Spa</h2><table>{% for a in prof.spa %}<tr><td class="nw">{{ a.starts_at.strftime('%d %b %Y') }}</td><td>{{ a.treatment.name }}</td><td>{{ a.status }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% macro tabs(active, outlet_id, user) %}{% set mgr = user.role.value in ('admin','manager') %}<nav class="tabs no-print" aria-label="Food and beverage">
+{% for key, href, label, ok in [
+  ('till', '/pos?outlet=' ~ outlet_id, 'Till', true),
+  ('dash', '/pos/dashboard?outlet=' ~ outlet_id, 'Dashboard', true),
+  ('kitchen', '/kitchen?outlet=' ~ outlet_id, 'Kitchen & bar screen', true),
+  ('tables', '/tables?outlet=' ~ outlet_id, 'Tables & VIP', true),
+  ('door', '/door', 'Club nights', true),
+  ('menu', '/pos/menu?outlet=' ~ outlet_id, 'Menu & recipes', mgr),
+  ('cost', '/pos/food-cost?outlet=' ~ outlet_id, 'Food cost', mgr or user.role.value == 'finance') ] if ok %}
+<a href="{{ href }}" class="{{ 'on' if key == active }}">{{ label }}</a>{% endfor %}</nav>{% endmacro %}
+{% macro outlets_bar(outlets, current, path, extra='') %}<div class="actions" style="margin-bottom:12px">{% for o in outlets %}<a class="btn {{ '' if current and o.id == current.id else 'ghost' }} small" href="{{ path }}?outlet={{ o.id }}{{ extra }}">{{ o.name }}</a>{% endfor %}</div>{% endmacro %}

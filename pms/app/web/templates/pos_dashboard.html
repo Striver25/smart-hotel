@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "_fnb.html" import tabs, outlets_bar %}{% block title %}{{ current.name }} dashboard{% endblock %}{% block body %}
+<h1>{{ current.name }}</h1>{{ tabs('dash', current.id, user) }}{{ outlets_bar(outlets, current, '/pos/dashboard') }}
+<div class="kpis"><div class="kpi"><span>Sales today</span><b>{{ d.sales|naira0 }}</b>{% if usd_rate %}<span>≈ {{ d.sales|usd }}</span>{% endif %}</div>
+<div class="kpi"><span>Orders today</span><b>{{ d.orders }}</b></div><div class="kpi"><span>Average bill</span><b>{{ d.average|naira0 }}</b></div>
+<div class="kpi"><span>Items sold</span><b>{{ d.items_sold }}</b></div>{% if d.discounts %}<div class="kpi"><span>Discounts given</span><b>{{ d.discounts|naira0 }}</b></div>{% endif %}</div>
+<div class="grid g2"><section class="panel"><h2>Last 7 days</h2><div class="bars" role="img" aria-label="Sales for the last seven days">{% for day, amt in d.week %}<div><b>{{ (amt // 100000) ~ 'k' if amt >= 100000 else (amt // 100) }}</b><i style="height:{{ (amt * 100 / d.week_max)|round(0, 'floor') }}%"></i>{{ day.strftime('%a') }}</div>{% endfor %}</div>
+<p class="muted" style="font-size:12px">Naira, thousands. Includes room charges and deposits used.</p></section>
+<section class="panel"><h2>Top items today</h2>{% if d.top %}<table><tr><th>Item</th><th class="num">Qty</th><th class="num">Sales</th></tr>{% for name, v in d.top %}<tr><td>{{ name }}</td><td class="num">{{ v[0] }}</td><td class="num">{{ v[1]|naira }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No sales yet today.</p>{% endif %}</section>
+<section class="panel"><h2>In progress</h2>{% if d.open %}<table>{% for o in d.open %}<tr><td><a href="/pos/orders/{{ o.id }}">{{ o.label }}</a></td><td class="muted">{{ o.opened_at|local|attr('strftime')('%H:%M') }}</td><td class="num">{{ o.total_kobo|naira }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No open orders.</p>{% endif %}
+<p><a href="/kitchen?outlet={{ current.id }}">{{ d.tickets|length }} ticket{{ '' if d.tickets|length == 1 else 's' }} on the kitchen & bar screen</a></p></section>
+<section class="panel"><h2>Low stock (Central Store)</h2>{% if low %}<table>{% for lv in low %}<tr><td>{{ lv.item.name }}</td><td class="num">{{ lv.qty|float|round(2) }} {{ lv.item.unit }}</td><td class="num muted">reorder {{ lv.reorder_level|float|round(2) }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Everything above its reorder level.</p>{% endif %}</section></div>
+{% endblock %}

@@ -56,6 +56,28 @@ def profit_loss(db: Session, frm: date, to: date) -> dict:
             "operating_profit": operating, "total_nonop": t(nonop), "net_profit": operating - t(nonop)}
 
 
+def month_compare(db: Session, today: date) -> dict:
+    """Income, expenses and net profit month to date, against the same days of last month."""
+    from datetime import timedelta
+    start = today.replace(day=1)
+    prev_end = start - timedelta(days=1)
+    prev_start = prev_end.replace(day=1)
+    prev_to = min(prev_start + (today - start), prev_end)
+
+    def one(frm: date, to: date) -> dict:
+        p = profit_loss(db, frm, to)
+        exp = p["total_cos"] + p["total_opex"] + p["total_nonop"]
+        return {"income": p["total_revenue"], "expenses": exp, "net": p["net_profit"]}
+
+    now, before = one(start, today), one(prev_start, prev_to)
+
+    def change(k: str):
+        return None if not before[k] else round((now[k] - before[k]) * 100 / abs(before[k]))
+    return {"now": now, "before": before, "change": {k: change(k) for k in now},
+            "margin": round(now["net"] * 100 / now["income"]) if now["income"] else None,
+            "start": start, "to": today, "prev_start": prev_start, "prev_to": prev_to}
+
+
 def departmental(db: Session, frm: date, to: date) -> dict:
     """USALI-style: each operated department's revenue less its own costs, then undistributed costs."""
     sums = _sums(db, frm=frm, to=to, pl=True, by_dept=True)

@@ -111,6 +111,8 @@ def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> 
         code = revenue_code(s.outlet, s.reference)
         if s.settlement == "event":
             add("event", code, s.amount_kobo, "Charges to event accounts")
+        elif s.settlement == "deposit":                       # a table deposit used on the bill or kept
+            add("deposit", code, s.amount_kobo, "Table deposits used or kept")
         else:
             add(f"pay:{s.settlement}", code, s.amount_kobo,
                 f"Transfer {s.reference}"[:60] if s.settlement in ITEMISED else "Sales paid on the spot")
@@ -136,6 +138,17 @@ def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> 
             add("pay:cash", "cash:over-short", sh.variance, f"Cash over {sh.number} {sh.username}"[:60])
         shifts.append({"shift": sh.number, "user": sh.username, "station": sh.station,
                        "expected_cash": sh.expected_cash, "counted_cash": sh.counted_cash, "variance": sh.variance})
+    # Table and VIP deposits: held as advance deposits until used, kept or refunded.
+    from ..models import TableBooking
+    for b in db.scalars(select(TableBooking).where(TableBooking.deposit_kobo > 0)):
+        if b.deposit_at and lo <= _as_utc(b.deposit_at) < hi:
+            add(f"pay:{b.deposit_method}", "deposit", b.deposit_kobo,
+                f"Table deposit {b.number}"[:60] if b.deposit_method in ITEMISED else "Table deposits received")
+            cashiers[(b.deposit_by, b.deposit_method)] += b.deposit_kobo
+        if b.deposit_outcome == "refunded" and b.deposit_closed_at and lo <= _as_utc(b.deposit_closed_at) < hi:
+            add("deposit", f"pay:{b.deposit_method}", b.deposit_kobo,
+                f"Table deposit refund {b.number}"[:60] if b.deposit_method in ITEMISED else "Table deposit refunds")
+            cashiers[(b.deposit_closed_by, b.deposit_method)] -= b.deposit_kobo
     goods_received, stock = _stores(db, d, add)
     # Closing balances for the ledger to compare with.
     guest = deposit = 0
@@ -145,6 +158,8 @@ def build(db: Session, d: date, tz: ZoneInfo, *, sent_by: str, version: int) -> 
             guest += bal
         else:
             deposit += bal
+    from .venues import deposits_held
+    deposit -= deposits_held(db, hi)                     # held table deposits: money owed back (credit balance)
     event = sum(l.amount_kobo for l in db.scalars(select(EventLine)) if _as_utc(l.posted_at) < hi)
     sellable = db.scalar(select(func.count(Room.id)).join(RoomType).where(
         Room.sellable, RoomType.sellable, Room.status != RoomStatus.OUT_OF_ORDER)) or 0

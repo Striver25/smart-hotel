@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_fnb.html" import tabs, outlets_bar %}{% block title %}Food cost{% endblock %}{% block body %}
+<h1>Food & beverage cost</h1>{{ tabs('cost', current.id if current else 0, user) }}{{ outlets_bar(outlets, current, '/pos/food-cost', '&frm=' ~ start ~ '&to=' ~ end) }}
+{% if current %}<section class="panel scroll"><h2>Dish cost · {{ current.name }}</h2><table><tr><th>Item</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Cost %</th><th class="num">Margin</th></tr>
+{% for m, c, pct in dishes %}<tr><td>{{ m.name }}</td><td class="num">{{ m.price_kobo|naira }}</td><td class="num">{{ c|naira if c is not none else '' }}{% if c is none %}<a href="/pos/menu/{{ m.id }}/recipe" class="muted">no recipe</a>{% endif %}</td>
+<td class="num">{% if pct is not none %}<span class="tag {{ 'cancelled' if pct > 40 else 'confirmed' }}">{{ pct }}%</span>{% endif %}</td><td class="num">{{ (m.price_kobo - c)|naira if c is not none else '' }}</td></tr>{% endfor %}</table></section>
+<section class="panel scroll"><h2>Expected use against issued</h2>
+<form class="actions" method="get"><input type="hidden" name="outlet" value="{{ current.id }}"><div><label for="f">From</label><input id="f" type="date" name="frm" value="{{ start }}"></div><div><label for="t">To</label><input id="t" type="date" name="to" value="{{ end }}"></div><button class="ghost">Show</button></form>
+<p class="muted">Expected = recipes × what the till sold. Issued = what the Central Store released to this section. More issued than expected is waste, portions too big, or sales not rung up.</p>
+{% if usage %}<table><tr><th>Stores item</th><th class="num">Expected</th><th class="num">Issued</th><th class="num">Difference</th><th class="num">Value</th></tr>
+{% for r in usage %}<tr><td>{{ r.item.name }} <small class="muted">{{ r.item.unit }}</small></td><td class="num">{{ r.expected|float|round(3) }}</td><td class="num">{{ r.issued|float|round(3) }}</td>
+<td class="num">{{ r.difference|float|round(3) }}</td><td class="num">{% if r.difference_kobo > 0 %}<span class="tag cancelled">{{ r.difference_kobo|naira }}</span>{% else %}{{ r.difference_kobo|naira }}{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No recipe sales or issues in this period.</p>{% endif %}</section>{% endif %}
+{% endblock %}

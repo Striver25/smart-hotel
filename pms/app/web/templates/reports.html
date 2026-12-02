@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}Reports{% endblock %}{% block body %}
 <div class="actions" style="justify-content:space-between;margin-bottom:12px"><h1 style="margin:0">Daily report · {{ r.date.strftime('%a %d %b %Y') }}</h1>
-<form class="actions no-print" method="get"><input type="date" name="d" value="{{ r.date }}" aria-label="Date"><button class="ghost">Go</button>
+<form class="actions no-print" method="get"><a class="btn ghost" href="/reports/analytics">Analytics</a><input type="date" name="d" value="{{ r.date }}" aria-label="Date"><button class="ghost">Go</button>
 <a class="btn ghost" href="/reports/payments.csv?d={{ r.date }}">Payments CSV</a><button type="button" class="ghost" onclick="window.print()">Print</button></form>
 <form method="post" action="/reports/print-cashup" class="no-print"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="d" value="{{ r.date }}"><button class="ghost">Thermal cash-up</button></form></div>
 <div class="kpis">
