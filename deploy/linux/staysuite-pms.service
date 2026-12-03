@@ -1,0 +1,15 @@
+[Unit]
+Description=StaySuite PMS
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=staysuite
+WorkingDirectory=/opt/staysuite/smart-hotel/pms
+ExecStartPre=/opt/staysuite/venv/bin/python -m app.migrate
+ExecStart=/opt/staysuite/venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

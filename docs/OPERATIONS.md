@@ -1,6 +1,6 @@
-# Running the Zuma Rock systems in production
+# Running iVision StaySuite in production
 
-This guide installs the PMS, Zuma Ledger and their backups on one on-site server. It is written for Windows
+This guide installs the PMS, StaySuite Ledger and their backups on one on-site server. It is written for Windows
 (the resort's existing skills); Linux equivalents are in `deploy/linux`. Every command below was rehearsed on
 PostgreSQL 16 in the development environment; the Windows service script has not yet been run on the
 resort's server, so check each step's result as you go.
@@ -14,14 +14,14 @@ with IO thread, discard and SSD emulation, VirtIO NIC on the management VLAN, QE
 curl -fsSL https://raw.githubusercontent.com/Striver25/smart-hotel/main/deploy/ubuntu/install.sh -o install.sh
 ```
 ```bash
-sudo BACKUP_OFFSITE_DIR=/mnt/nas/zuma bash install.sh
+sudo BACKUP_OFFSITE_DIR=/mnt/nas/staysuite bash install.sh
 ```
 
 It does steps 2 to 7 below in one go (PostgreSQL, databases with random passwords, settings, tables and room
-list, first logins in `/root/zuma-first-logins.txt`, services, HTTPS, firewall, nightly backup), then checks
+list, first logins in `/root/staysuite-first-logins.txt`, services, HTTPS, firewall, nightly backup), then checks
 both systems, takes the first backup and proves it restores. Safe to run again. Mount the NAS share at
-`/mnt/nas/zuma` first (e.g. in `/etc/fstab`). Updates: `sudo bash /opt/zuma/smart-hotel/deploy/ubuntu/update.sh`.
-Logs: `journalctl -u zuma-pms -u zuma-ledger`. The rest of this guide describes the Windows set-up.
+`/mnt/nas/staysuite` first (e.g. in `/etc/fstab`). Updates: `sudo bash /opt/staysuite/smart-hotel/deploy/ubuntu/update.sh`.
+Logs: `journalctl -u staysuite-pms -u staysuite-ledger`. The rest of this guide describes the Windows set-up.
 
 ## 1. The server
 
@@ -39,18 +39,18 @@ Logs: `journalctl -u zuma-pms -u zuma-ledger`. The rest of this guide describes 
 1. **Python 3.13** from python.org (tick "Add python.exe to PATH").
 2. **Git for Windows**.
 3. **PostgreSQL 16** (EDB installer). Keep port 5432. It listens on this machine only, which is what we want.
-4. **Caddy** (caddyserver.com, Windows amd64): put `caddy.exe` in `C:\ZUMA\tools`.
-5. **NSSM** (nssm.cc): put `nssm.exe` in `C:\ZUMA\tools`.
+4. **Caddy** (caddyserver.com, Windows amd64): put `caddy.exe` in `C:\StaySuite\tools`.
+5. **NSSM** (nssm.cc): put `nssm.exe` in `C:\StaySuite\tools`.
 
 ## 3. Create the databases
 
 Open **SQL Shell (psql)** as the `postgres` user and run, with your own passwords:
 
 ```sql
-CREATE USER zuma_pms WITH PASSWORD 'long-password-1';
-CREATE USER zuma_ledger WITH PASSWORD 'long-password-2';
-CREATE DATABASE zuma_pms OWNER zuma_pms;
-CREATE DATABASE zuma_ledger OWNER zuma_ledger;
+CREATE USER staysuite_pms WITH PASSWORD 'long-password-1';
+CREATE USER staysuite_ledger WITH PASSWORD 'long-password-2';
+CREATE DATABASE staysuite_pms OWNER staysuite_pms;
+CREATE DATABASE staysuite_ledger OWNER staysuite_ledger;
 ```
 
 The ledger has its own database and user: the PMS user cannot read or change the books.
@@ -58,7 +58,7 @@ The ledger has its own database and user: the PMS user cannot read or change the
 ## 4. Get the code
 
 ```bash
-cd C:\ZUMA
+cd C:\StaySuite
 ```
 ```bash
 git clone https://github.com/Striver25/smart-hotel.git
@@ -70,7 +70,7 @@ cd smart-hotel
 py -3.13 -m venv .venv
 ```
 ```bash
-.\.venv\Scripts\python.exe -m pip install -r pms\requirements.txt -r zuma-connect\requirements.txt -r ledger\requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r pms\requirements.txt -r staysuite-connect\requirements.txt -r ledger\requirements.txt
 ```
 
 ## 5. Settings
@@ -89,41 +89,41 @@ py -3.13 -m venv .venv
 Create the tables and the first accounts (run from the folder that holds the `.env`):
 
 ```bash
-cd C:\ZUMA\smart-hotel\pms
+cd C:\StaySuite\smart-hotel\pms
 ```
 ```bash
 ..\.venv\Scripts\python.exe -m app.seed --admin-user itadmin --admin-password "at-least-10-characters"
 ```
 ```bash
-cd C:\ZUMA\smart-hotel\ledger
+cd C:\StaySuite\smart-hotel\ledger
 ```
 ```bash
-..\.venv\Scripts\python.exe -m zuma_ledger.seed --admin-user fc --admin-password "at-least-10-characters"
+..\.venv\Scripts\python.exe -m staysuite_ledger.seed --admin-user fc --admin-password "at-least-10-characters"
 ```
 
 ## 6. Run as services, with HTTPS
 
 1. In PowerShell **as Administrator**:
    ```bash
-   powershell -ExecutionPolicy Bypass -File C:\ZUMA\smart-hotel\deploy\windows\install-services.ps1
+   powershell -ExecutionPolicy Bypass -File C:\StaySuite\smart-hotel\deploy\windows\install-services.ps1
    ```
-   It upgrades both databases, installs `zuma-pms` (port 8000) and `zuma-ledger` (port 8100) as services that
+   It upgrades both databases, installs `staysuite-pms` (port 8000) and `staysuite-ledger` (port 8100) as services that
    start with Windows and restart if they stop, and schedules the nightly backup.
-2. Check: `Get-Service zuma-*` shows both Running, and http://127.0.0.1:8000/health and
+2. Check: `Get-Service staysuite-*` shows both Running, and http://127.0.0.1:8000/health and
    http://127.0.0.1:8100/health answer `{"status":"ok"}`.
 3. DNS on the MikroTik, so staff PCs find the server by name:
    ```
-   /ip dns static add name=pms.zumarock.local address=10.10.0.5
-   /ip dns static add name=accounts.zumarock.local address=10.10.0.5
+   /ip dns static add name=pms.hotel.local address=10.10.0.5
+   /ip dns static add name=accounts.hotel.local address=10.10.0.5
    ```
-4. HTTPS: copy `deploy\Caddyfile` to `C:\ZUMA\tools`, then install Caddy as a service:
+4. HTTPS: copy `deploy\Caddyfile` to `C:\StaySuite\tools`, then install Caddy as a service:
    ```bash
-   C:\ZUMA\tools\nssm.exe install zuma-https C:\ZUMA\tools\caddy.exe "run --config C:\ZUMA\tools\Caddyfile"
+   C:\StaySuite\tools\nssm.exe install staysuite-https C:\StaySuite\tools\caddy.exe "run --config C:\StaySuite\tools\Caddyfile"
    ```
 5. Caddy is its own certificate authority for the LAN. Install its root certificate once on every staff PC and
    tablet: copy `%APPDATA%\Caddy\pki\authorities\local\root.crt` (of the account Caddy runs as) and import it into
    **Trusted Root Certification Authorities** (double-click it, or push it by Group Policy).
-6. Staff now use https://pms.zumarock.local and https://accounts.zumarock.local. Ports 8000 and 8100 answer only
+6. Staff now use https://pms.hotel.local and https://accounts.hotel.local. Ports 8000 and 8100 answer only
    on the server itself.
 
 ### Guest app certificate (decision needed)
@@ -136,56 +136,56 @@ this name, so staff pages and APIs stay unreachable from guest Wi-Fi (firewall r
 
 ## 7. Backups
 
-The nightly task (02:30) runs `ops/backup.py` from `C:\ZUMA\backup`:
+The nightly task (02:30) runs `ops/backup.py` from `C:\StaySuite\backup`:
 
-1. Copy `deploy\backup.env.example` to `C:\ZUMA\backup\.env` and fill it in.
+1. Copy `deploy\backup.env.example` to `C:\StaySuite\backup\.env` and fill it in.
 2. Set `BACKUP_OFFSITE_DIR` to a second disk, a NAS share or a cloud-synced folder, not the server's own disk.
 3. Run it once by hand and read the result:
    ```bash
-   cd C:\ZUMA\backup
+   cd C:\StaySuite\backup
    ```
    ```bash
-   C:\ZUMA\smart-hotel\.venv\Scripts\python.exe C:\ZUMA\smart-hotel\ops\backup.py
+   C:\StaySuite\smart-hotel\.venv\Scripts\python.exe C:\StaySuite\smart-hotel\ops\backup.py
    ```
 
-What it does: dumps both PostgreSQL databases and copies Zuma Connect's SQLite file, records a SHA-256 for each
+What it does: dumps both PostgreSQL databases and copies StaySuite Connect's SQLite file, records a SHA-256 for each
 file, copies each to the off-site folder and checks the copy, and deletes backups older than `BACKUP_KEEP_DAYS`.
 Results go to `backup.log`; the exit code is 1 if anything failed.
 
 **Every month**, prove the backups restore:
 ```bash
-C:\ZUMA\smart-hotel\.venv\Scripts\python.exe C:\ZUMA\smart-hotel\ops\backup.py --test
+C:\StaySuite\smart-hotel\.venv\Scripts\python.exe C:\StaySuite\smart-hotel\ops\backup.py --test
 ```
 It restores the newest backups into scratch databases, checks the key tables are there and filled, then deletes
 the scratch copies. Record the result.
 
 **Restoring for real** (after a disk failure, for example): stop the services, then
 ```bash
-"C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" --clean --if-exists --no-owner --dbname=postgresql://zuma_pms:PASSWORD@127.0.0.1/zuma_pms D:\ZumaBackups\pms-YYYYMMDD-HHMMSS.dump
+"C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" --clean --if-exists --no-owner --dbname=postgresql://staysuite_pms:PASSWORD@127.0.0.1/staysuite_pms D:\StaySuiteBackups\pms-YYYYMMDD-HHMMSS.dump
 ```
-and the same for `zuma_ledger`; start the services and check `/health`.
+and the same for `staysuite_ledger`; start the services and check `/health`.
 
 ## 8. Upgrading
 
 1. Take a backup now (step 7, by hand).
-2. `git pull` in `C:\ZUMA\smart-hotel`.
-3. `.\.venv\Scripts\python.exe -m pip install -r pms\requirements.txt -r zuma-connect\requirements.txt -r ledger\requirements.txt`
+2. `git pull` in `C:\StaySuite\smart-hotel`.
+3. `.\.venv\Scripts\python.exe -m pip install -r pms\requirements.txt -r staysuite-connect\requirements.txt -r ledger\requirements.txt`
 4. Add any new standard records (for example the three stores and the stock accounts). It only adds what is
    missing and never changes what you edited:
    ```bash
-   cd C:\ZUMA\smart-hotel\pms
+   cd C:\StaySuite\smart-hotel\pms
    ```
    ```bash
    ..\.venv\Scripts\python.exe -m app.seed
    ```
    ```bash
-   cd C:\ZUMA\smart-hotel\ledger
+   cd C:\StaySuite\smart-hotel\ledger
    ```
    ```bash
-   ..\.venv\Scripts\python.exe -m zuma_ledger.seed
+   ..\.venv\Scripts\python.exe -m staysuite_ledger.seed
    ```
-5. `Restart-Service zuma-pms, zuma-ledger`. Each server applies any database changes (migrations) as it
-   starts. To apply them by hand first: `python -m app.migrate` in `pms` and `python -m zuma_ledger.migrate`
+5. `Restart-Service staysuite-pms, staysuite-ledger`. Each server applies any database changes (migrations) as it
+   starts. To apply them by hand first: `python -m app.migrate` in `pms` and `python -m staysuite_ledger.migrate`
    in `ledger`; `python -m app.migrate current` shows the database's version.
 6. Check `/health` and sign in.
 
@@ -214,8 +214,8 @@ If an upgrade goes wrong: restore the backup from step 1 and `git checkout` the 
 ## 10. Monitoring
 
 * `/health` on each system answers 200 when its database responds, 503 when it does not.
-* Service logs: `C:\ZUMA\logs\zuma-pms.log` and `zuma-ledger.log` (rotated at 10 MB).
-* Backup log: `C:\ZUMA\backup\backup.log` plus Task Scheduler history. Check it every Monday.
+* Service logs: `C:\StaySuite\logs\staysuite-pms.log` and `staysuite-ledger.log` (rotated at 10 MB).
+* Backup log: `C:\StaySuite\backup\backup.log` plus Task Scheduler history. Check it every Monday.
 
 ## 11. Website, AI, WhatsApp and the staff clock
 
@@ -223,9 +223,9 @@ If an upgrade goes wrong: restore the backup from step 1 and `git checkout` the 
 | --- | --- | --- |
 | Public website and booking engine (`/site`, `/book`) | Point the resort's public name (e.g. `book.<resort-domain>`) at the server's public address and give it a trusted certificate, as for the guest app. `PMS_BANK_DETAILS` for the deposit instructions. | The guest-facing Caddy site serves only `/g`, `/site`, `/book` and `/static`; staff pages stay unreachable. At most `PMS_WEBSITE_HOLDS_PER_HOUR` holds per connection; a hidden field stops form robots. |
 | AI concierge and staff assistant | `ANTHROPIC_API_KEY` in `pms\.env` (from console.anthropic.com, billed per use); the server must reach `api.anthropic.com` over HTTPS. `PMS_AI_MODEL` (default `claude-opus-5-5`). `PMS_AI=0` switches it off. | Without a key both still answer the common questions from built-in rules. The questions asked and the figures the assistant looked up are sent to Anthropic to produce the answer; nothing else from the database is. Chats are kept with the stay or staff user (table `ai_messages`). |
-| WhatsApp daily report | A Meta WhatsApp Business account: `PMS_WHATSAPP_TOKEN`, `PMS_WHATSAPP_PHONE_ID`, `PMS_WHATSAPP_REPORT_TO` (comma-separated numbers), and an approved template in `PMS_WHATSAPP_TEMPLATE` with one body variable. | Sent at 07:00 by the `zuma-report.timer` (Ubuntu) with yesterday's figures; Reports also has "Share on WhatsApp" and "Send now". Without a template WhatsApp only delivers to numbers that wrote to the business in the last 24 hours. |
-| Staff clock kiosk (`/clock`) | A tablet at the staff entrance on the staff network, opened at `https://pms.zumarock.local/clock`. HR sets each person's PIN on their staff file. | Five wrong PINs lock the kiosk session; late = more than `PMS_LATE_GRACE_MINUTES` after the shift start. |
-| Payroll | HR role user(s) on the Staff page. Check the PAYE bands in `pms/app/services/hr.py` with the tax adviser before the first live payroll. | An approved payroll goes to Zuma Ledger with the day package of its pay date (6000, 6020, 2240, 2250, 2260). |
+| WhatsApp daily report | A Meta WhatsApp Business account: `PMS_WHATSAPP_TOKEN`, `PMS_WHATSAPP_PHONE_ID`, `PMS_WHATSAPP_REPORT_TO` (comma-separated numbers), and an approved template in `PMS_WHATSAPP_TEMPLATE` with one body variable. | Sent at 07:00 by the `staysuite-report.timer` (Ubuntu) with yesterday's figures; Reports also has "Share on WhatsApp" and "Send now". Without a template WhatsApp only delivers to numbers that wrote to the business in the last 24 hours. |
+| Staff clock kiosk (`/clock`) | A tablet at the staff entrance on the staff network, opened at `https://pms.hotel.local/clock`. HR sets each person's PIN on their staff file. | Five wrong PINs lock the kiosk session; late = more than `PMS_LATE_GRACE_MINUTES` after the shift start. |
+| Payroll | HR role user(s) on the Staff page. Check the PAYE bands in `pms/app/services/hr.py` with the tax adviser before the first live payroll. | An approved payroll goes to StaySuite Ledger with the day package of its pay date (6000, 6020, 2240, 2250, 2260). |
 
 ## 12. The staff app (phones, tablets and PCs)
 
@@ -235,9 +235,9 @@ device by themselves.
 
 1. Make sure the device trusts the hotel certificate (step 6). The app installs only over trusted HTTPS.
    On iPhone also turn it on under Settings → General → About → Certificate Trust Settings.
-2. On the device, open `https://pms.zumarock.local/app` (or tap **Install the staff app on this device** on the
+2. On the device, open `https://pms.hotel.local/app` (or tap **Install the staff app on this device** on the
    sign-in page) and follow the steps shown for Android, iPhone or Windows.
-3. The **Zuma Staff** icon appears on the home screen, Start menu or taskbar. It opens full screen; on phones the
+3. The **StaySuite Staff** icon appears on the home screen, Start menu or taskbar. It opens full screen; on phones the
    menu folds behind **☰ Menu**. Long-press the icon on Android for shortcuts to the room map, housekeeping,
    the staff clock and the assistant.
 

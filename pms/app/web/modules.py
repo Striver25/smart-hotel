@@ -382,7 +382,7 @@ def reports(request: Request, d: str = "", db=Depends(db_session), user=Depends(
         send = {"summary": acct.summary(pkg), "missing": acct.night_audit_missing(db, day), "version": pkg["version"],
                 "log": acct.log(db), "linked": bool(request.app.state.settings.ledger_url), "future": day > today(request)}
     from ..services import whatsapp as wa
-    wa_text = wa.daily_text(db, day, tz)
+    wa_text = wa.daily_text(db, day, tz, request.app.state.settings.hotel_name)
     return render(request, "reports.html", user, r=rpt.daily(db, day, tz), cash=rpt.cashup(db, day, tz), send=send,
                   wa_text=wa_text, wa_link=wa.share_link(wa_text), wa_api=bool(request.app.state.settings.whatsapp_token))
 
@@ -406,7 +406,7 @@ def report_whatsapp(request: Request, d: str = Form(""), db=Depends(db_session),
     from ..services import whatsapp as wa
     day = date.fromisoformat(d) if d else today(request)
     try:
-        res = wa.send(db, request.app.state.settings, wa.daily_text(db, day, request.app.state.settings.timezone), user.username)
+        res = wa.send(db, request.app.state.settings, wa.daily_text(db, day, request.app.state.settings.timezone, request.app.state.settings.hotel_name), user.username)
         flash(request, "WhatsApp: " + "; ".join(res), "ok" if all("sent" in r for r in res) else "warn")
     except ValueError as e:
         flash(request, str(e), "error")

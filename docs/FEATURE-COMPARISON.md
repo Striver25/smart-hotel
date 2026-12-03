@@ -1,17 +1,17 @@
-# Common hospitality system features compared with the Zuma Rock system
+# Common hospitality system features compared with iVision StaySuite
 
 In December 2026 the IT department reviewed the features commonly offered by hotel, restaurant and café, club and
 lounge, gym, salon and warehouse management systems, and built every feature that fits the resort. Retail-only
 features (clothing variants, furniture delivery), pharmacy prescriptions, construction, real estate, school and
 pilates systems do not apply to the resort and were left out.
 
-| Common feature | Zuma Rock system | Where |
+| Common feature | StaySuite | Where |
 | --- | --- | --- |
 | **Hotels:** room availability and bookings | Had it | Bookings, Room map |
 | Guest check-in and check-out | Had it | Booking page |
 | Housekeeping management | Had it | Rooms, Requests, Housekeeping store |
 | Restaurant and additional service billing | Had it | F&B till, golf, spa, gym, events, room charges |
-| Financial reports and analytics | Had daily report and Zuma Ledger; **added** analytics with period comparison | Reports → Analytics; ledger dashboard |
+| Financial reports and analytics | Had daily report and StaySuite Ledger; **added** analytics with period comparison | Reports → Analytics; ledger dashboard |
 | **Café POS:** menu search, categories, favourites | **Added** | F&B → order page |
 | Add-ons with prices (size, milk, extra shot) | **Added** | F&B → Menu & recipes |
 | Takeaway / dine-in / delivery | **Added** (dine-in, takeaway, room service) | Order page |
@@ -34,7 +34,7 @@ pilates systems do not apply to the resort and were left out.
 | In the gym now / capacity, entries, denied, unique, live feed | **Added** (check-out, refusals logged with reason) | Gym |
 | Class and trainer scheduling, attendance | **Added** | Gym → Classes & trainers |
 | Gym POS (towels, supplements) | **Added** Gym shop outlet | F&B → Gym shop |
-| Income, expenses, net profit vs previous period | **Added** to Zuma Ledger dashboard | Ledger → Today |
+| Income, expenses, net profit vs previous period | **Added** to StaySuite Ledger dashboard | Ledger → Today |
 | **Salon/spa:** appointment calendar day/week, opening hours | **Added** | Spa → Day / Week |
 | Client history and preferences | **Added** | Spa → Clients & packages; Guests |
 | Staff commissions | **Added** | Spa → Commission |
@@ -46,14 +46,14 @@ pilates systems do not apply to the resort and were left out.
 | Expiry date tracking | **Added** (expiry on delivery, expiring report) | Stores → Expiry dates |
 | Notifications | **Added** "Waiting for you" with a bell badge | 🔔 in the top bar |
 
-What the Zuma system has that such systems typically do not offer: Wi-Fi vouchers on the MikroTik (Zuma Connect), guest
+What StaySuite has that such systems typically do not offer: Wi-Fi vouchers on the MikroTik (StaySuite Connect), guest
 app, golf tee sheet, conferences with room blocks, thermal printing, external POS API, cashier shifts with
 variances, a full double-entry ledger with VAT/WHT, supplier payments with two-person approval, bank
 reconciliation, and nightly off-site backups with restore tests.
 
 ## The hotel ERP checklist (Dec 2026)
 
-The IT manager drew up this checklist of what a complete hotel ERP should do; all are now in the Zuma system (details in docs/HOTEL-ERP.md):
+The IT manager drew up this checklist of what a complete hotel ERP should do; all are now in StaySuite (details in docs/HOTEL-ERP.md):
 website and booking engine; AI concierge day and night; an account for every stay with bill and loyalty points;
 room calendar night by night; housekeeping's daily plan on their phones; maintenance, laundry, stock and the
 restaurant connected; HR staff files, contracts and leave; staff clock with late arrivals and no-shows flagged;

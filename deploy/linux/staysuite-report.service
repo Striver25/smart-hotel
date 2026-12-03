@@ -1,0 +1,9 @@
+[Unit]
+Description=StaySuite daily report on WhatsApp
+After=staysuite-pms.service
+
+[Service]
+Type=oneshot
+User=staysuite
+WorkingDirectory=/opt/staysuite/smart-hotel/pms
+ExecStart=/opt/staysuite/venv/bin/python -m app.services.whatsapp

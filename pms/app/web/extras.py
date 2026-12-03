@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from html import escape
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
@@ -328,7 +329,7 @@ def guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depen
     html = f"""<!doctype html><meta charset=utf-8><title>Guest card {r.code}</title>
 <style>body{{font-family:sans-serif;width:80mm;margin:6mm auto;text-align:center;color:#14302A}}h1{{font-size:17px;margin:0}}
 h2{{font-size:14px;margin:14px 0 4px}}p{{font-size:12px;margin:4px 0}}code{{font-size:14px}}svg{{width:46mm;height:46mm}}</style>
-<h1>Zuma Rock Resort</h1><p>{r.guest.full_name} · Room {r.room.number if r.room else ''}</p>{wifi_block}
+<h1>{escape(request.app.state.settings.hotel_name)}</h1><p>{r.guest.full_name} · Room {r.room.number if r.room else ''}</p>{wifi_block}
 <h2>{'2 · ' if v else ''}Your guest app</h2>{qr_svg(app_url)}<p>Bill, room service, spa and golf, requests.<br>No download needed. Keep this card private.</p>
 <script>if(location.search.includes('print'))print()</script>"""
     return HTMLResponse(html)

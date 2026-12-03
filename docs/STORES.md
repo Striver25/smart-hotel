@@ -50,9 +50,9 @@ Weighted average cost per store: each delivery adds its quantity and value; each
 current average. When the last unit leaves, all remaining value leaves with it, so the books never drift from
 the shelves. Every movement is on the item's **bin card** (click an item in a store).
 
-## Accounts (Zuma Ledger)
+## Accounts (StaySuite Ledger)
 
-The stores' day goes to Zuma Ledger in the same day package the manager sends at end of day:
+The stores' day goes to StaySuite Ledger in the same day package the manager sends at end of day:
 
 | Movement | Debit | Credit |
 | --- | --- | --- |

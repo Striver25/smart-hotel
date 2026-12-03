@@ -1,4 +1,4 @@
-"""Zuma Rock PMS application factory."""
+"""StaySuite PMS application factory."""
 from __future__ import annotations
 
 import secrets
@@ -57,20 +57,25 @@ def require_secret(secret: str, var: str) -> None:
 def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None) -> FastAPI:
     s = settings or Settings()
     require_secret(s.secret_key, "PMS_SECRET_KEY")
-    app = FastAPI(title="Zuma Rock PMS", version="0.2.0", docs_url="/api/docs", redoc_url=None)
+    app = FastAPI(title="StaySuite PMS", version="0.2.0", docs_url="/api/docs", redoc_url=None)
     engine = make_engine(s.database_url)
     app.state.settings, app.state.engine = s, engine
     app.state.Session = make_session_factory(engine)
     app.state.wifi = wifi or WifiGateway(s)
     add_security_headers(app)
     app.add_middleware(SessionMiddleware, secret_key=s.secret_key,
-                       session_cookie="zr_pms", max_age=12 * 3600, same_site="strict",
+                       session_cookie="ss_pms", max_age=12 * 3600, same_site="strict",
                        https_only=s.secure_cookies)
     app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "web" / "static")), name="static")
     from .web.guest import templates as guest_templates
     from .web.routes import templates as staff_templates
-    for t in (staff_templates, guest_templates):
+    from .web.site import templates as site_templates
+    for t in (staff_templates, guest_templates, site_templates):
         t.env.globals["SSID"] = s.wifi_ssid
+        t.env.globals["HOTEL"] = s.hotel_name
+        t.env.globals["HOTEL_PLACE"] = s.hotel_place
+    from .printing import documents
+    documents.RESORT = s.hotel_name.upper()
     app.include_router(router)
     app.include_router(modules_router)
     app.include_router(extras_router)

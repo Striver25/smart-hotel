@@ -6,11 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from zuma_ledger.config import Settings
-from zuma_ledger.main import create_app
-from zuma_ledger.models import Account, BankAccount, Customer, HmsDay, Role, Supplier
-from zuma_ledger.seed import create_user, seed
-from zuma_ledger.services import hms, purchases as P, sales as S, ledger as L
+from staysuite_ledger.config import Settings
+from staysuite_ledger.main import create_app
+from staysuite_ledger.models import Account, BankAccount, Customer, HmsDay, Role, Supplier
+from staysuite_ledger.seed import create_user, seed
+from staysuite_ledger.services import hms, purchases as P, sales as S, ledger as L
 from tests.conftest import D, KEY, PW, SECRET, package, sign
 
 

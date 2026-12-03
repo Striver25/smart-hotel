@@ -1,0 +1,8 @@
+[Unit]
+Description=StaySuite nightly backup
+
+[Service]
+Type=oneshot
+User=staysuite
+WorkingDirectory=/opt/staysuite/backup
+ExecStart=/opt/staysuite/venv/bin/python /opt/staysuite/smart-hotel/ops/backup.py

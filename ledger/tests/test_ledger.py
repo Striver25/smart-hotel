@@ -3,8 +3,8 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy import select
 
-from zuma_ledger.models import Account, Journal
-from zuma_ledger.services import ledger as L
+from staysuite_ledger.models import Account, Journal
+from staysuite_ledger.services import ledger as L
 from tests.conftest import D
 
 

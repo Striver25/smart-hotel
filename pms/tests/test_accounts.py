@@ -1,4 +1,4 @@
-"""End of day: the PMS builds and sends the day; Zuma Ledger receives it, posts it, and its balances agree."""
+"""End of day: the PMS builds and sends the day; StaySuite Ledger receives it, posts it, and its balances agree."""
 import json
 import sys
 from datetime import datetime, time, timedelta
@@ -11,11 +11,11 @@ from sqlalchemy import select
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ledger"))
 
-from zuma_ledger.config import Settings as LedgerSettings          # noqa: E402
-from zuma_ledger.main import create_app as create_ledger           # noqa: E402
-from zuma_ledger.models import HmsDay, SalesInvoice                # noqa: E402
-from zuma_ledger.seed import seed as seed_ledger                   # noqa: E402
-from zuma_ledger.services import hms as ledger_hms, ledger as L    # noqa: E402
+from staysuite_ledger.config import Settings as LedgerSettings          # noqa: E402
+from staysuite_ledger.main import create_app as create_ledger           # noqa: E402
+from staysuite_ledger.models import HmsDay, SalesInvoice                # noqa: E402
+from staysuite_ledger.seed import seed as seed_ledger                   # noqa: E402
+from staysuite_ledger.services import hms as ledger_hms, ledger as L    # noqa: E402
 
 from app.config import Settings                                    # noqa: E402
 from app.models import Outlet, Role, RoomType                          # noqa: E402
@@ -131,7 +131,7 @@ def test_signed_day_file_for_upload(db, fd, wifi):
     d = datetime.now(tz).date()
     name, data = acct.download(db, settings(), d, "boss", d)
     w = json.loads(data)
-    assert name == f"zuma-day-{d}-v1.json" and w["signature"] == acct.sign(w["package"].encode(), SECRET)
+    assert name == f"staysuite-day-{d}-v1.json" and w["signature"] == acct.sign(w["package"].encode(), SECRET)
     assert acct.next_version(db, d) == 2
 
 
@@ -151,9 +151,9 @@ def test_stores_day_reaches_the_ledger(db, ledger):
     issues land on the section's department, and the supplier's invoice clears GRNI with the price difference."""
     from decimal import Decimal as Q
 
-    from zuma_ledger.models import Account, Bill, Department, GoodsReceived, JournalLine, Role as LRole, Supplier
-    from zuma_ledger.seed import create_user as create_ledger_user
-    from zuma_ledger.services import purchases as LP
+    from staysuite_ledger.models import Account, Bill, Department, GoodsReceived, JournalLine, Role as LRole, Supplier
+    from staysuite_ledger.seed import create_user as create_ledger_user
+    from staysuite_ledger.services import purchases as LP
 
     from app.models import Section, StaffUser
     from app.seed import create_user

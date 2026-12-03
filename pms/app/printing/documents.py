@@ -5,7 +5,7 @@ from datetime import datetime
 
 from .escpos import Receipt, naira_plain
 
-RESORT = "ZUMA ROCK RESORT"
+RESORT = "MY HOTEL"          # set from PMS_HOTEL_NAME when the app starts
 SSID = __import__("os").getenv("PMS_WIFI_SSID", "ROYAL-GUEST")   # guest Wi-Fi network name
 ADDRESS = "KM6 Abuja-Kaduna Expressway, Suleja"
 
@@ -161,7 +161,7 @@ def test_page(printer_name: str, station: str, width: int, when: datetime) -> Re
     r.rule()
     r.pair("Left text", "1,234.56")
     r.text("If you can read this, the printer is connected.")
-    r.feed().qr("https://zumarock.example/test", size=4).feed()
+    r.feed().qr("https://hotel.example/test", size=4).feed()
     return r.cut()
 
 

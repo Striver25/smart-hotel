@@ -6,6 +6,6 @@
 {% for l in r.folio %}<div class="row"><span>{{ l.description }}<br><span class="muted">{{ (l.service_date or l.posted_at).strftime('%d %b') }}</span></span><b>{{ l.amount_kobo|naira }}</b></div>
 {% else %}<p class="muted">Nothing on your bill yet.</p>{% endfor %}
 <div class="row"><b>Current balance</b><b>{{ r.balance_kobo|naira }}</b></div></div>
-<div class="card"><h2>Zuma Rewards</h2><div class="row"><span>Your points</span><b>{{ r.guest.points or 0 }}</b></div><p class="muted">You earn points on everything you spend with us; the desk can use them on your bill.</p></div>
+<div class="card"><h2>{{ HOTEL }} Rewards</h2><div class="row"><span>Your points</span><b>{{ r.guest.points or 0 }}</b></div><p class="muted">You earn points on everything you spend with us; the desk can use them on your bill.</p></div>
 <p class="muted">Payments are taken at the front desk by card, transfer or cash. Questions about a charge? Use Help.</p>
 {% endblock %}

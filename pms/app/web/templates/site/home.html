@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block hero %}<section class="hero"><div class="in"><h1>Stay beside Zuma Rock</h1><p>Rooms and suites, four restaurants and bars, an 18-hole golf course, a spa, a gym and venues for every event, an hour from Abuja.</p>
+{% block hero %}<section class="hero"><div class="in"><h1>Welcome to {{ HOTEL }}</h1><p>Rooms and suites, four restaurants and bars, an 18-hole golf course, a spa, a gym and venues for every event, an hour from Abuja.</p>
 <form class="search" method="get" action="/book"><div><label for="a">Arrival</label><input id="a" type="date" name="arrival" value="{{ today }}" min="{{ today }}" required></div>
 <div><label for="d">Departure</label><input id="d" type="date" name="departure" min="{{ today }}" required></div>
 <div><label for="g">Guests</label><select id="g" name="guests">{% for n in range(1, 7) %}<option {{ 'selected' if n == 2 }}>{{ n }}</option>{% endfor %}</select></div><div><button style="width:100%">See rooms and prices</button></div></form></div></section>{% endblock %}

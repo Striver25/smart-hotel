@@ -1,4 +1,4 @@
-"""End-of-day package for Zuma Ledger (accounts).
+"""End-of-day package for StaySuite Ledger (accounts).
 
 The duty manager reviews the daily report and presses "Send day to Accounts". The package says what happened,
 in HMS codes; the ledger decides the accounts and splits out VAT. Amounts are gross kobo.
@@ -23,7 +23,7 @@ from ..models import (AccountsSend, AuditLog, EventLine, FolioLine, GoodsReceipt
                       Room, RoomStatus, RoomType, Sale, StockMove, Store)
 from .reports import _as_utc, _local_day_bounds
 
-FORMAT = "zuma-day/1"
+FORMAT = "staysuite-day/1"
 PAYMENT_KINDS = {"payment", "deposit", "refund"}
 DIRECT = {"cash", "card", "transfer", "paystack"}
 ITEMISED = {"transfer"}     # each transfer is its own line on the bank statement, so it is sent one by one
@@ -261,7 +261,7 @@ def send(db: Session, settings, d: date, actor: str, today: date, client: httpx.
     """Build, sign and POST the day to the ledger. A failure is logged and can be retried."""
     check(db, d, today)
     if not (settings.ledger_url and settings.ledger_api_key and settings.ledger_secret):
-        raise AccountsError("The link to Zuma Ledger is not set up; download the day file and upload it in the ledger")
+        raise AccountsError("The link to StaySuite Ledger is not set up; download the day file and upload it in the ledger")
     version = next_version(db, d)
     p = build(db, d, settings.timezone, sent_by=actor, version=version)
     if summary(p)["unnamed_city"]:
@@ -301,7 +301,7 @@ def download(db: Session, settings, d: date, actor: str, today: date) -> tuple[s
     db.add(AuditLog(actor=actor, action="download-day", entity="accounts", entity_id=f"{d} v{version}"))
     db.commit()
     wrapper = {"package": body.decode(), "signature": sign(body, settings.ledger_secret)}
-    return f"zuma-day-{d}-v{version}.json", json.dumps(wrapper, indent=1).encode()
+    return f"staysuite-day-{d}-v{version}.json", json.dumps(wrapper, indent=1).encode()
 
 
 def log(db: Session, limit: int = 30) -> list[AccountsSend]:

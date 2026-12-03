@@ -1,7 +1,0 @@
-[Unit]
-Description=Zuma Connect sweep
-
-[Service]
-Type=oneshot
-EnvironmentFile=/etc/zuma-connect.env
-ExecStart=/usr/bin/curl -fsS -X POST -H "X-API-Key: ${ZC_STAFF_API_KEY}" http://127.0.0.1:8080/api/sweep

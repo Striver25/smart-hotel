@@ -6,11 +6,12 @@
 
 Users: admin, manager, desk, finance, waiter, sales, hk, store, buyer, maint - password: demo-password.
 
-Zuma Ledger (accounts) starts alongside on port+100 (http://127.0.0.1:8100), already linked to the PMS:
+StaySuite Ledger (accounts) starts alongside on port+100 (http://127.0.0.1:8100), already linked to the PMS:
 the manager sends a day from Reports; Finance posts it in the ledger.
 Ledger users: fc (Financial Controller), accountant, ap, credit, gm, ceo, auditor - password: demo-password.
 """
 import argparse
+import os
 import socket
 import sys
 import tempfile
@@ -21,12 +22,12 @@ import uvicorn
 from fastapi.testclient import TestClient
 
 HERE = Path(__file__).resolve()
-sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[2] / "zuma-connect"), str(HERE.parents[2] / "ledger")]
+sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[2] / "staysuite-connect"), str(HERE.parents[2] / "ledger")]
 
-from zuma_connect.config import Settings as ZcSettings        # noqa: E402
-from zuma_connect.main import create_app as create_zc          # noqa: E402
-from zuma_connect.mikrotik import RouterOSClient               # noqa: E402
-from zuma_connect.notify import LogNotifier                    # noqa: E402
+from staysuite_connect.config import Settings as ZcSettings        # noqa: E402
+from staysuite_connect.main import create_app as create_zc          # noqa: E402
+from staysuite_connect.mikrotik import RouterOSClient               # noqa: E402
+from staysuite_connect.notify import LogNotifier                    # noqa: E402
 from tests.mock_router_zc import MockRouter                    # noqa: E402
 
 from app.config import Settings                                # noqa: E402
@@ -37,11 +38,12 @@ from app.services.frontdesk import FrontDesk                   # noqa: E402
 from app.services.wifi import WifiGateway                      # noqa: E402
 from sqlalchemy import select                                  # noqa: E402
 
-ap = argparse.ArgumentParser(description="Zuma Rock PMS demo")
+ap = argparse.ArgumentParser(description="StaySuite PMS demo")
+ap.add_argument("--hotel", default="Zuma Rock Resort", help="hotel name shown in the demo")
 ap.add_argument("--lan", action="store_true", help="listen on the local network so phones and other PCs can connect")
 ap.add_argument("--port", type=int, default=8000)
 ap.add_argument("--ip", help="this PC's address on the network, if the automatic guess is wrong")
-ap.add_argument("--no-ledger", action="store_true", help="do not start Zuma Ledger (accounts)")
+ap.add_argument("--no-ledger", action="store_true", help="do not start StaySuite Ledger (accounts)")
 args, _ = ap.parse_known_args()
 
 
@@ -59,12 +61,15 @@ HOST = "0.0.0.0" if args.lan else "127.0.0.1"
 PUBLIC = f"http://{(args.ip or lan_ip()) if args.lan else '127.0.0.1'}:{args.port}"
 tmp = Path(tempfile.mkdtemp())
 router = MockRouter()
-zs = ZcSettings(router_url="https://sim", router_password="secret", webhook_secret="demo", staff_api_key="demo",
+HOTEL = args.hotel
+os.environ.setdefault("LEDGER_COMPANY_NAME", HOTEL)
+zs = ZcSettings(hotel_name=HOTEL, router_url="https://sim", router_password="secret", webhook_secret="demo", staff_api_key="demo",
                 db_path=str(tmp / "zc.db"))
 zc = create_zc(zs, router=RouterOSClient(zs.router_url, zs.router_user, "secret", transport=router.transport()),
                notifier=LogNotifier())
 LEDGER_PORT = args.port + 100
 s = Settings(database_url=f"sqlite:///{tmp / 'pms.db'}", secret_key="demo", secure_cookies=False, guest_app_url=PUBLIC,
+             hotel_name=HOTEL, hotel_place="Suleja, Niger State, Nigeria",
              wifi_url="http://zc", wifi_webhook_secret="demo", wifi_staff_key="demo",
              ledger_url="" if args.no_ledger else f"http://127.0.0.1:{LEDGER_PORT}",
              ledger_api_key="demo-ledger-key", ledger_secret="demo-ledger-secret")
@@ -333,10 +338,10 @@ with app.state.Session() as db:
 
 ledger_app = None
 if not args.no_ledger:
-    from zuma_ledger.config import Settings as LedgerSettings
-    from zuma_ledger.main import create_app as create_ledger
-    from zuma_ledger.models import Role as LRole
-    from zuma_ledger.seed import create_user as create_ledger_user, seed as seed_ledger
+    from staysuite_ledger.config import Settings as LedgerSettings
+    from staysuite_ledger.main import create_app as create_ledger
+    from staysuite_ledger.models import Role as LRole
+    from staysuite_ledger.seed import create_user as create_ledger_user, seed as seed_ledger
     ledger_app = create_ledger(LedgerSettings(database_url=f"sqlite:///{tmp / 'ledger.db'}", secret_key="demo-l",
                                               hms_api_key="demo-ledger-key", hms_secret="demo-ledger-secret",
                                               secure_cookies=False))
@@ -354,7 +359,7 @@ if __name__ == "__main__":
         ledger_server = uvicorn.Server(uvicorn.Config(ledger_app, host=HOST, port=LEDGER_PORT, log_level="warning"))
         threading.Thread(target=ledger_server.run, daemon=True).start()
     print()
-    print("  Zuma Rock PMS demo")
+    print("  StaySuite PMS demo")
     print(f"  Staff:       {PUBLIC}   (admin, manager, desk, finance, waiter, sales, hk / demo-password)")
     print("  Stores:      store (storekeeper), buyer (procurement), maint (maintenance) / demo-password")
     print("  Also:        amina, bola (housekeeping, phones), hr (HR and payroll) / demo-password; clock kiosk /clock (PINs 1111, 2222...)")
@@ -377,7 +382,7 @@ if __name__ == "__main__":
         print()
         print("  Phone cannot connect? Allow the port in Windows Firewall (PowerShell as administrator):")
         ports = f"{args.port},{LEDGER_PORT}" if ledger_app is not None else f"{args.port}"
-        print(f"  New-NetFirewallRule -DisplayName 'Zuma PMS test' -Direction Inbound -Protocol TCP -LocalPort {ports} -Action Allow -Profile Private")
+        print(f"  New-NetFirewallRule -DisplayName 'StaySuite PMS test' -Direction Inbound -Protocol TCP -LocalPort {ports} -Action Allow -Profile Private")
         print("  Demo passwords are public: use --lan only on a trusted network, and stop it with Ctrl+C after testing.")
     print()
     uvicorn.run(app, host=HOST, port=args.port, log_level="warning")

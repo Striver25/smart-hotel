@@ -3,8 +3,8 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from zuma_ledger.models import Customer, HmsDay, Mapping, SalesInvoice
-from zuma_ledger.services import hms, ledger as L
+from staysuite_ledger.models import Customer, HmsDay, Mapping, SalesInvoice
+from staysuite_ledger.services import hms, ledger as L
 from tests.conftest import D, package
 
 
@@ -97,8 +97,8 @@ def test_bank_transfers_stay_itemised_for_reconciliation(db):
 
 def test_seed_adds_missing_records_on_an_existing_ledger(db):
     """An upgraded ledger gets the stores accounts and mappings; Finance's own edits are left alone."""
-    from zuma_ledger.models import Account, Mapping
-    from zuma_ledger.seed import seed
+    from staysuite_ledger.models import Account, Mapping
+    from staysuite_ledger.seed import seed
     for code in ("stock:central", "grni", "issue:food"):
         db.delete(db.scalar(select(Mapping).where(Mapping.code == code)))
     db.delete(db.scalar(select(Account).where(Account.code == "7960")))

@@ -4,8 +4,8 @@ import pytest
 from openpyxl import Workbook
 from sqlalchemy import select
 
-from zuma_ledger.models import Bill, BankAccount, Customer, SalesInvoice, StatementLine
-from zuma_ledger.services import bank as B, close as C, hms, importers as I, ledger as L, reports as R
+from staysuite_ledger.models import Bill, BankAccount, Customer, SalesInvoice, StatementLine
+from staysuite_ledger.services import bank as B, close as C, hms, importers as I, ledger as L, reports as R
 from tests.conftest import D, package
 
 
@@ -67,7 +67,7 @@ def test_statements_and_departmental_report(db):
 
 
 def _dept(db, code):
-    from zuma_ledger.models import Department
+    from staysuite_ledger.models import Department
     return db.scalar(select(Department).where(Department.code == code)).id
 
 

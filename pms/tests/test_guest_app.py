@@ -156,7 +156,7 @@ def test_checkin_creates_link_and_booking_page_shows_qr(app):
     card = c.get(url + "/guest-card")
     assert card.status_code == 200 and card.text.count("<svg") == 2            # Wi-Fi QR + app QR
     from app.web.extras import wifi_login_then_app
-    link = wifi_login_then_app("http://wifi.zumarock.local/login?username=a&password=b", "https://pms/g/tok")
+    link = wifi_login_then_app("http://wifi.hotel.local/login?username=a&password=b", "https://pms/g/tok")
     assert link.endswith("&dst=https%3A%2F%2Fpms%2Fg%2Ftok")                  # opens the app after Wi-Fi login
 
 

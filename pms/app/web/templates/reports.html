@@ -26,7 +26,7 @@
 <div class="actions"><a class="btn ghost" href="{{ wa_link }}" target="_blank" rel="noopener">Share on WhatsApp</a>{% if wa_api %}<form method="post" action="/reports/whatsapp"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="d" value="{{ r.date }}"><button>Send to the report list now</button></form>{% endif %}</div>
 <p class="muted" style="font-size:13px">{{ 'Sent automatically every morning at 07:00 to the numbers in PMS_WHATSAPP_REPORT_TO.' if wa_api else 'To send it automatically every morning, set up the WhatsApp Business Cloud API (docs/OPERATIONS.md).' }}</p></section>
 {% if send %}<section class="panel no-print"><h2>Send day to Accounts</h2>
-<p class="muted">After the night audit, check this day's figures, then send them to Zuma Ledger. Finance reviews and posts them. If you correct something later, send the day again: the ledger replaces the earlier version.</p>
+<p class="muted">After the night audit, check this day's figures, then send them to StaySuite Ledger. Finance reviews and posts them. If you correct something later, send the day again: the ledger replaces the earlier version.</p>
 {% if send.missing %}<div class="flash warn">Night audit not run for this day yet: {{ send.missing|length }} in-house booking(s) have no room charge ({{ send.missing[:5]|join(', ') }}).</div>{% endif %}
 {% if send.summary.unnamed_city %}<div class="flash error">A city-ledger transfer has no company name. It cannot be sent until it is corrected.</div>{% endif %}
 <div class="grid g2" style="align-items:start"><table><tr><th>Sales (incl. VAT)</th><th class="num">Amount</th></tr>

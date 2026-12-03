@@ -16,7 +16,7 @@
 <div><label for="ica">Category</label><select id="ica" name="category">{% for k, v in categories.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
 <div><label for="ib">Barcode (scan it)</label><input id="ib" name="barcode" inputmode="numeric" placeholder="optional"></div></div>
 <button>Add item</button></form>
-<p class="muted" style="font-size:13px">The category decides which expense account an issue is charged to in Zuma Ledger (food → food cost, cleaning → cleaning materials, and so on).</p>{% endif %}</section>
+<p class="muted" style="font-size:13px">The category decides which expense account an issue is charged to in StaySuite Ledger (food → food cost, cleaning → cleaning materials, and so on).</p>{% endif %}</section>
 <section class="panel scroll" id="suppliers"><h2>Suppliers</h2>
 <table><tr><th>Name</th><th>Phone</th><th>Email</th>{% if buyer %}<th></th>{% endif %}</tr>
 {% for v in vendors %}<tr>{% if buyer %}{% set f = 'v' ~ v.id %}
@@ -27,5 +27,5 @@
 <div><label for="vn">Name</label><input id="vn" name="name" required></div><div><label for="vp">Phone</label><input id="vp" name="phone"></div>
 <div><label for="ve">Email</label><input id="ve" name="email" type="email"></div><div><label for="va">Address</label><input id="va" name="address"></div></div>
 <button>Add supplier</button></form>
-<p class="muted" style="font-size:13px">Use the same name as the supplier's account in Zuma Ledger, so the accounts team can match invoices to deliveries.</p>{% endif %}</section></div>
+<p class="muted" style="font-size:13px">Use the same name as the supplier's account in StaySuite Ledger, so the accounts team can match invoices to deliveries.</p>{% endif %}</section></div>
 {% endblock %}

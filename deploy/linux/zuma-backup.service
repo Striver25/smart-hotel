@@ -1,8 +1,0 @@
-[Unit]
-Description=Zuma Rock nightly backup
-
-[Service]
-Type=oneshot
-User=zuma
-WorkingDirectory=/opt/zuma/backup
-ExecStart=/opt/zuma/venv/bin/python /opt/zuma/smart-hotel/ops/backup.py

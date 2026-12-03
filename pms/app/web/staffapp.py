@@ -13,13 +13,13 @@ from .routes import render
 
 router = APIRouter(include_in_schema=False)
 
-VERSION = "staff-app-1"          # change to make every device fetch the cached files again
+VERSION = "staff-app-2"          # change to make every device fetch the cached files again
 
 MANIFEST = {
     "id": "/",
-    "name": "Zuma Rock Staff",
-    "short_name": "Zuma Staff",
-    "description": "Zuma Rock Resort hotel system for staff",
+    "name": "StaySuite Staff",
+    "short_name": "StaySuite",
+    "description": "iVision StaySuite hotel system for staff",
     "start_url": "/?app=1",
     "scope": "/",
     "display": "standalone",
@@ -40,7 +40,7 @@ MANIFEST = {
     ],
 }
 
-SERVICE_WORKER = """// Zuma Rock staff app. Pages always come from the server; only the look and the offline page are cached.
+SERVICE_WORKER = """// StaySuite staff app. Pages always come from the server; only the look and the offline page are cached.
 const CACHE = '%s';
 const SHELL = ['/offline', '/static/app.css', '/static/staff-192.png', '/static/staff-512.png'];
 self.addEventListener('install', e => {

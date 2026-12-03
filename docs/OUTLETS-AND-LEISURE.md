@@ -56,7 +56,7 @@ and preferences. Preferences show on every booking page.
 ## Waiting for you (🔔) and analytics
 The bell counts what needs action for your role (approvals, releases, late tickets, guest requests) and opens a
 list. **Reports → Analytics** compares this week, month or year (or any dates) with the period before: revenue
-by department, occupancy, room nights, ADR and RevPAR, with a daily chart. Zuma Ledger's front page shows income,
+by department, occupancy, room nights, ADR and RevPAR, with a daily chart. StaySuite Ledger's front page shows income,
 expenses and net profit this month against last month.
 
 ## Settings

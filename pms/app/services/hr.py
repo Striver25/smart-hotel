@@ -1,5 +1,5 @@
 """Human resources: staff files, contracts, leave, the rota, the staff clock (late and no-show flags) and monthly
-payroll with PAYE and pension. An approved payroll goes to Zuma Ledger with the day package of its pay date.
+payroll with PAYE and pension. An approved payroll goes to StaySuite Ledger with the day package of its pay date.
 
 PAYE follows the Nigeria Tax Act 2025 personal income tax bands in force from 1 January 2026, with the employee's
 8% pension contribution and rent relief (20% of annual rent, at most N500,000) deducted before tax. Employer

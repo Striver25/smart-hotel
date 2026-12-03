@@ -194,7 +194,7 @@ def test_table_deposits_and_entry_tickets_in_the_books(db, ledger_app):
         res = ledger_hms.post(ldb, day, "accountant")
         assert res["differences"] is None, res["differences"]
         assert L.balance(ldb, L.by_tag(ldb, "deposits").id) == -7_000_000      # only B's deposit is still held
-        from zuma_ledger.models import Account
+        from staysuite_ledger.models import Account
         entry = ldb.scalar(select(Account).where(Account.code == "4700"))
         assert L.balance(ldb, entry.id) < 0                                     # entry fees earned (credit)
 

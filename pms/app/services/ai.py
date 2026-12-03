@@ -121,7 +121,7 @@ def t_revenue(c: Ctx, period: str) -> dict:
     return {"period": label, "revenue": _n(f["revenue"]), "previous_period_revenue": _n(prev["revenue"]),
             "by_department": {k: _n(v) for k, v in f["by_dept"].items()}, "occupancy_pct": f["occupancy"],
             "room_nights": f["nights"], "adr": _n(f["adr"]), "revpar": _n(f["revpar"]),
-            "note": "Gross amounts including VAT; profit is in Zuma Ledger."}
+            "note": "Gross amounts including VAT; profit is in StaySuite Ledger."}
 
 
 def t_rooms(c: Ctx, status: str, block: str) -> dict:
@@ -262,7 +262,7 @@ def _valid(tool: dict, data) -> bool:
 
 
 # --- the conversation ------------------------------------------------------------------------------------------------------
-STAFF_SYSTEM = """You are the staff assistant of Zuma Rock Resort, Suleja, Nigeria, inside the resort's own PMS.
+STAFF_SYSTEM = """You are the staff assistant of {hotel}, inside the hotel's own system (iVision StaySuite).
 Answer staff questions about the hotel's live data using the tools: revenue and occupancy, room status, arrivals and
 departures, guests in house, housekeeping progress, guest requests and maintenance jobs, stock alerts, staff attendance
 and what is waiting for the person asking. Always use a tool for figures; never estimate or invent numbers, names or
@@ -271,7 +271,7 @@ Answer briefly, like a colleague: the number or list first, then one line of con
 Dates are in the resort's time zone (West Africa Time). You can only read data; to change anything, tell the person
 which page to use (Bookings, Rooms, Housekeeping, Maintenance, Stores, HR, Reports)."""
 
-GUEST_SYSTEM = """You are the 24-hour concierge of Zuma Rock Resort in Suleja, Nigeria, chatting with a hotel guest in
+GUEST_SYSTEM = """You are the 24-hour concierge of {hotel}, chatting with a hotel guest in
 their guest app. Be warm, brief and practical; reply in the language the guest writes in. Use the tools for facts about
 the resort, the menu, and the guest's own stay and bill; never invent prices, hours or availability. When the guest asks
 for something the team must do (towels, cleaning, a repair, late check-out, anything for the room), use place_request
@@ -315,7 +315,9 @@ def _claude(ctx: Ctx, channel: str, tools: list[dict], past: list[AiMessage], qu
     """The tool loop on the Messages API. Returns None if Claude cannot be reached (the caller falls back)."""
     import anthropic
     client = client or anthropic.Anthropic()
-    system = STAFF_SYSTEM if channel == "staff" else GUEST_SYSTEM
+    st = ctx.settings
+    hotel = st.hotel_name + (f", {st.hotel_place}" if st.hotel_place else "")
+    system = (STAFF_SYSTEM if channel == "staff" else GUEST_SYSTEM).replace("{hotel}", hotel)
     who = (f"The person asking is {ctx.user.full_name}, role {ctx.user.role.value}." if channel == "staff" and ctx.user
            else f"The guest is {ctx.r.guest.first_name}, booking {ctx.r.code}." if ctx.r else "")
     messages = [{"role": m.role, "content": m.text} for m in past]

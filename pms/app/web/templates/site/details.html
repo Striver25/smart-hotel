@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block title %}Your details · Zuma Rock Resort{% endblock %}{% block body %}
+{% extends "base.html" %}{% block title %}Your details · {{ HOTEL }}{% endblock %}{% block body %}
 <h2 style="margin-top:8px">{{ rt.name }}</h2><p class="muted">{{ arrival.strftime('%a %d %b') }} – {{ departure.strftime('%a %d %b %Y') }} · {{ nights }} night{{ 's' if nights != 1 }} · {{ guests }} guest{{ 's' if guests != 1 }} · <b>{{ total|naira0 }}</b></p>
 {% if err %}<p class="err" role="alert">{{ err }}</p>{% endif %}
 <form class="card" method="post" style="max-width:640px"><input type="hidden" name="arrival" value="{{ arrival }}"><input type="hidden" name="departure" value="{{ departure }}"><input type="hidden" name="guests" value="{{ guests }}">

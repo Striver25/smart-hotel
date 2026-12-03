@@ -10,12 +10,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "zuma-connect"))
+sys.path.insert(0, str(ROOT / "staysuite-connect"))
 
-from zuma_connect.config import Settings as ZcSettings          # noqa: E402
-from zuma_connect.main import create_app as create_zc            # noqa: E402
-from zuma_connect.mikrotik import RouterOSClient                 # noqa: E402
-from zuma_connect.notify import LogNotifier                      # noqa: E402
+from staysuite_connect.config import Settings as ZcSettings          # noqa: E402
+from staysuite_connect.main import create_app as create_zc            # noqa: E402
+from staysuite_connect.mikrotik import RouterOSClient                 # noqa: E402
+from staysuite_connect.notify import LogNotifier                      # noqa: E402
 from tests.mock_router_zc import MockRouter                       # noqa: E402
 
 from app.config import Settings                                  # noqa: E402

@@ -194,8 +194,9 @@ def ask_post(request: Request, token: str, q: str = Form(""), db=Depends(db_sess
 
 
 @router.get("/{token}/manifest.json")
-def manifest(token: str):
+def manifest(token: str, request: Request):
     """Lets the guest add the app to their home screen."""
-    return JSONResponse({"name": "Zuma Rock Resort", "short_name": "Zuma Rock", "start_url": f"/g/{token}",
+    name = request.app.state.settings.hotel_name
+    return JSONResponse({"name": name, "short_name": name[:12], "start_url": f"/g/{token}",
                          "display": "standalone", "background_color": "#F6F7F5", "theme_color": "#1F5C4A",
                          "icons": [{"src": "/static/guest-icon.svg", "sizes": "any", "type": "image/svg+xml"}]})

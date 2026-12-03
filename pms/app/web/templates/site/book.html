@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block title %}Book · Zuma Rock Resort{% endblock %}{% block body %}
+{% extends "base.html" %}{% block title %}Book · {{ HOTEL }}{% endblock %}{% block body %}
 <h2 style="margin-top:8px">Book your stay</h2>
 <form class="search card" method="get" action="/book"><div><label for="a">Arrival</label><input id="a" type="date" name="arrival" value="{{ arrival }}" min="{{ today }}" required></div>
 <div><label for="d">Departure</label><input id="d" type="date" name="departure" value="{{ departure }}" min="{{ today }}" required></div>

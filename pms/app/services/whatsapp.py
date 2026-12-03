@@ -25,13 +25,13 @@ def _n(k: int) -> str:
     return f"N{k / 100:,.0f}"
 
 
-def daily_text(db: Session, d: date, tz: ZoneInfo) -> str:
+def daily_text(db: Session, d: date, tz: ZoneInfo, hotel: str = "") -> str:
     r = daily(db, d, tz)
     nxt = d + timedelta(days=1)
     arriving = db.scalar(select(func.count(Reservation.id)).where(
         Reservation.arrival == nxt, Reservation.status.in_([ResStatus.CONFIRMED, ResStatus.TENTATIVE]))) or 0
     open_req = db.scalar(select(func.count(ServiceRequest.id)).where(ServiceRequest.status.in_(["open", "in_progress"]))) or 0
-    lines = [f"Zuma Rock Resort - {d:%a %d %b %Y}",
+    lines = [f"{hotel or 'Daily report'} - {d:%a %d %b %Y}",
              f"Occupancy {r['occupancy']}% ({r['occupied']}/{r['sellable']} rooms)",
              f"ADR {_n(r['adr'])} | RevPAR {_n(r['revpar'])}",
              f"Rooms {_n(r['room_revenue'])}"]
@@ -94,7 +94,7 @@ def main() -> None:
     Session_ = sessionmaker(make_engine(s.database_url))
     with Session_() as db:
         d = datetime.now(s.timezone).date() - timedelta(days=1)
-        for line in send(db, s, daily_text(db, d, s.timezone), "timer"):
+        for line in send(db, s, daily_text(db, d, s.timezone, s.hotel_name), "timer"):
             print(line)
 
 

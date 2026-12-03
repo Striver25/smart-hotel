@@ -1,13 +1,13 @@
-# Caddy: HTTPS in front of the PMS and Zuma Ledger (https://caddyserver.com). Start with:  caddy run --config Caddyfile
+# Caddy: HTTPS in front of the PMS and StaySuite Ledger (https://caddyserver.com). Start with:  caddy run --config Caddyfile
 # "tls internal" makes Caddy its own certificate authority for the LAN: install its root certificate on every
 # staff PC and tablet once (docs/OPERATIONS.md, step 6). Change the names to match your DNS entries.
 
-pms.zumarock.local {
+pms.hotel.local {
 	tls internal
 	reverse_proxy 127.0.0.1:8000
 }
 
-accounts.zumarock.local {
+accounts.hotel.local {
 	tls internal
 	reverse_proxy 127.0.0.1:8100
 }
@@ -16,7 +16,7 @@ accounts.zumarock.local {
 # only these pages, never staff pages or the APIs.
 # Guests should not see certificate warnings, so this site needs a certificate their phones trust:
 # use a subdomain of the resort's public domain (see docs/OPERATIONS.md, "Guest app certificate").
-guest.zumarock.local {
+guest.hotel.local {
 	tls internal
 	@guest path /g/* /static/* /site /site/* /book /book/*
 	handle @guest {

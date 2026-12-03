@@ -1,9 +1,0 @@
-[Unit]
-Description=Zuma Rock daily report on WhatsApp
-After=zuma-pms.service
-
-[Service]
-Type=oneshot
-User=zuma
-WorkingDirectory=/opt/zuma/smart-hotel/pms
-ExecStart=/opt/zuma/venv/bin/python -m app.services.whatsapp

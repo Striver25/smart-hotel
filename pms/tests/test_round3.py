@@ -221,7 +221,7 @@ def ledger_app(tmp_path):
 
 
 def test_payroll_and_loyalty_in_the_books(db, fd, ledger_app):
-    from zuma_ledger.models import Account, JournalLine
+    from staysuite_ledger.models import Account, JournalLine
     from app.services import accounts as acct
     from tests.test_accounts import HmsDay, L, ledger_hms, settings
     staff(db, "Ada", "rooms")
@@ -286,8 +286,8 @@ def test_whatsapp_daily_report_text_and_send(db, fd):
 
 
 def test_owners_view_in_the_ledger(ledger_app):
-    from zuma_ledger.seed import create_user as lu
-    from zuma_ledger.models import Role as LR
+    from staysuite_ledger.seed import create_user as lu
+    from staysuite_ledger.models import Role as LR
     with ledger_app.state.Session() as s:
         lu(s, "ceo", "ceo-password-12", LR.DIRECTOR, "Chief Executive")
     c = TestClient(ledger_app)

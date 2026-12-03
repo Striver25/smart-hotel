@@ -552,7 +552,7 @@ class GolfMember(Base):
 
 
 class AccountsSend(Base):
-    """Each day package sent to Zuma Ledger (accounts). A correction is sent as the next version."""
+    """Each day package sent to StaySuite Ledger (accounts). A correction is sent as the next version."""
     __tablename__ = "accounts_sends"
     id: Mapped[int] = mapped_column(primary_key=True)
     business_date: Mapped[date] = mapped_column(Date, index=True)
@@ -607,7 +607,7 @@ class CashMovement(Base):
 
 
 # --- Stores, inventory and procurement -----------------------------------------------------------------------
-ITEM_CATEGORIES = {  # code -> label; the code decides the expense account in Zuma Ledger (issue:<code>)
+ITEM_CATEGORIES = {  # code -> label; the code decides the expense account in StaySuite Ledger (issue:<code>)
     "food": "Food", "beverage": "Beverages", "cleaning": "Cleaning materials", "amenities": "Guest amenities",
     "linen": "Linen", "parts": "Spare parts and tools", "stationery": "Stationery", "other": "Other supplies",
 }
@@ -682,7 +682,7 @@ class StockMove(Base):
 
 
 class Vendor(Base):
-    """Supplier, as procurement knows it. Zuma Ledger keeps the supplier's account (matched by name)."""
+    """Supplier, as procurement knows it. StaySuite Ledger keeps the supplier's account (matched by name)."""
     __tablename__ = "vendors"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120), unique=True)

@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block title %}Booking {{ r.code }} · Zuma Rock Resort{% endblock %}{% block body %}
+{% extends "base.html" %}{% block title %}Booking {{ r.code }} · {{ HOTEL }}{% endblock %}{% block body %}
 <h2 style="margin-top:8px">Thank you, {{ r.guest.first_name }}. Your room is held.</h2>
 <div class="card" style="max-width:640px"><p>Booking <b style="font-size:20px">{{ r.code }}</b> · {{ r.room_type.name }}<br>{{ r.arrival.strftime('%a %d %b') }} – {{ r.departure.strftime('%a %d %b %Y') }} · {{ r.nights }} night{{ 's' if r.nights != 1 }} · total {{ total|naira0 }}</p>
 {% if r.status.value == 'tentative' %}<p><span class="tag">Held</span> until {{ (r.hold_until|string)[:16].replace('T', ' ') }} (UTC). To confirm, pay a deposit of <b>{{ deposit|naira0 }}</b> (one night), quoting <b>{{ r.code }}</b>.</p>

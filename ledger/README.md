@@ -1,11 +1,11 @@
-# Zuma Ledger
+# StaySuite Ledger
 
 The resort's accounting system: double-entry general ledger, HMS day import, cash book and bank
 reconciliation, sales ledger (company accounts), purchase ledger with payment approvals, VAT and WHT,
 month-end close and reports. It runs on its own server and database with its own logins; the HMS can
 only hand it a day package.
 
-Design: [Zuma Ledger — Accounting Package Design](https://claude.ai/artifact/EFMEqXKmet47ezbk8837uZ).
+Design: [StaySuite Ledger — Accounting Package Design](https://claude.ai/artifact/EFMEqXKmet47ezbk8837uZ).
 This is **Phase 1**. Budgets, fixed assets, automatic deferred-income release, stock and payroll follow.
 
 ## Try it with the HMS demo
@@ -14,7 +14,7 @@ From the repository root (Windows PowerShell, one line at a time):
 
     py -3.13 -m venv .venv
     .\.venv\Scripts\Activate.ps1
-    python -m pip install -r pms\requirements.txt -r zuma-connect\requirements.txt -r ledger\requirements.txt
+    python -m pip install -r pms\requirements.txt -r staysuite-connect\requirements.txt -r ledger\requirements.txt
     python pms\scripts\demo.py
 
 * HMS: http://127.0.0.1:8000 (manager / demo-password)
@@ -59,8 +59,8 @@ lock an account for 15 minutes; every action is in the audit trail.
     export LEDGER_DATABASE_URL=postgresql+psycopg://ledger:...@localhost/ledger   # SQLite works for a trial
     export LEDGER_SECRET_KEY=<long random string>
     export LEDGER_HMS_API_KEY=<random key>  LEDGER_HMS_SECRET=<random secret>
-    python -m zuma_ledger.seed --admin-user fc --admin-password '<10+ characters>'
-    uvicorn zuma_ledger.main:create_app --factory --host 0.0.0.0 --port 8100
+    python -m staysuite_ledger.seed --admin-user fc --admin-password '<10+ characters>'
+    uvicorn staysuite_ledger.main:create_app --factory --host 0.0.0.0 --port 8100
 
 On the HMS server set the same values: `PMS_LEDGER_URL=http://<ledger-server>:8100`,
 `PMS_LEDGER_API_KEY`, `PMS_LEDGER_SECRET`. Serve both behind HTTPS on the staff network only.

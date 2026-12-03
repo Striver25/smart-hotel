@@ -9,9 +9,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from zuma_ledger.db import make_engine, make_session_factory      # noqa: E402
-from zuma_ledger.models import Role                               # noqa: E402
-from zuma_ledger.seed import create_user, seed                    # noqa: E402
+from staysuite_ledger.db import make_engine, make_session_factory      # noqa: E402
+from staysuite_ledger.models import Role                               # noqa: E402
+from staysuite_ledger.seed import create_user, seed                    # noqa: E402
 
 D = date(2026, 11, 2)
 KEY, SECRET = "hms-key", "hms-secret"
@@ -31,7 +31,7 @@ def db(tmp_path):
 
 
 def package(d=D, version=1, entries=None, city=None, balances=None, stats=None) -> bytes:
-    p = {"format": "zuma-day/1", "business_date": d.isoformat(), "version": version, "sent_by": "manager",
+    p = {"format": "staysuite-day/1", "business_date": d.isoformat(), "version": version, "sent_by": "manager",
          "entries": entries if entries is not None else [
              {"debit": "guest", "credit": "room:classic", "amount": 2 * 130_000_00, "memo": "Room nights"},
              {"debit": "pay:transfer", "credit": "deposit", "amount": 135_000_00, "memo": "Deposits"},

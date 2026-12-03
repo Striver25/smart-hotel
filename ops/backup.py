@@ -1,16 +1,16 @@
-"""Backups for the Zuma Rock systems: PMS, Zuma Ledger and Zuma Connect (Wi-Fi).
+"""Backups for iVision StaySuite: PMS, StaySuite Ledger and StaySuite Connect (Wi-Fi).
 
     python ops/backup.py            # back up every database now (run nightly from Task Scheduler or cron)
     python ops/backup.py --test     # restore the newest backups into scratch databases and check them (monthly)
 
 Settings (environment variables or a .env file in the folder you run it from):
     PMS_DATABASE_URL, LEDGER_DATABASE_URL   database addresses, as the servers use them
-    ZC_DB_PATH                              Zuma Connect's SQLite file (optional)
+    ZC_DB_PATH                              StaySuite Connect's SQLite file (optional)
     BACKUP_DIR                              where backups go            (default: backups)
     BACKUP_OFFSITE_DIR                      second copy: another disk, a network share or a cloud-synced folder
     BACKUP_KEEP_DAYS                        how long to keep backups    (default: 30)
     RESTORE_TEST_URL                        PostgreSQL server address of an account allowed to create databases,
-                                            used only for --test, e.g. postgresql://zuma_restore:PASSWORD@127.0.0.1:5432
+                                            used only for --test, e.g. postgresql://staysuite_restore:PASSWORD@127.0.0.1:5432
                                             (default: the database's own account)
     PG_BIN                                  folder with pg_dump/pg_restore if not on PATH,
                                             e.g. C:\\Program Files\\PostgreSQL\\16\\bin
@@ -34,7 +34,7 @@ from pathlib import Path
 CHECKS = {  # tables that must exist and hold rows in a usable backup
     "pms": ["alembic_version", "rooms", "room_types", "staff_users"],
     "ledger": ["alembic_version", "accounts", "users"],
-    "zuma-connect": [],
+    "staysuite-connect": [],
 }
 
 
@@ -79,7 +79,7 @@ def targets() -> list[tuple[str, str]]:
         if os.getenv(var):
             out.append((name, os.environ[var]))
     if os.getenv("ZC_DB_PATH"):
-        out.append(("zuma-connect", "sqlite:///" + os.environ["ZC_DB_PATH"]))
+        out.append(("staysuite-connect", "sqlite:///" + os.environ["ZC_DB_PATH"]))
     return out
 
 
@@ -229,7 +229,7 @@ def restore_test() -> bool:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Back up the Zuma Rock databases, or test the newest backups")
+    ap = argparse.ArgumentParser(description="Back up the StaySuite databases, or test the newest backups")
     ap.add_argument("--test", action="store_true", help="restore the newest backups into scratch databases and check them")
     ap.add_argument("--env", default=".env", help="settings file (default .env)")
     args = ap.parse_args(argv)

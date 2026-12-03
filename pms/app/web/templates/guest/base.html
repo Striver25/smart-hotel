@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1F5C4A"><meta name="robots" content="noindex">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zuma Rock">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="{{ HOTEL }}">
 <link rel="manifest" href="/g/{{ token }}/manifest.json"><link rel="icon" href="/static/guest-icon.svg"><link rel="apple-touch-icon" href="/static/guest-icon.svg">
-<title>{% block title %}Your stay{% endblock %} · Zuma Rock Resort</title>
+<title>{% block title %}Your stay{% endblock %} · {{ HOTEL }}</title>
 <style>
 :root{--bg:#F6F7F5;--card:#fff;--ink:#16221E;--muted:#5F6B66;--line:#E1E6E3;--brand:#1F5C4A;--gold:#C9A227;--ok:#1E7A46;--okbg:#E5F4EB;--err:#A32020;--errbg:#FBE7E7}
 @media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1C211F;--ink:#E8ECE9;--muted:#A1ACA7;--line:#2C3330;--brand:#5DB394;--okbg:#16301F;--ok:#6FD39A;--errbg:#3A1717;--err:#F08A8A}}
@@ -29,7 +29,7 @@ nav.tabs a.on{color:var(--brand);font-weight:700}
 .chat{display:flex;flex-direction:column;gap:8px}.bubble{max-width:85%;padding:10px 13px;border-radius:14px;white-space:pre-wrap}.bubble.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
 .bubble.assistant{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}.ex{display:flex;flex-wrap:wrap;gap:6px}.ex button{width:auto;display:inline-block;margin:0;padding:8px 12px;font-weight:500;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 </style></head><body>
-<header><small>ZUMA ROCK RESORT</small><h1>{% block heading %}Welcome, {{ r.guest.first_name }}{% endblock %}</h1>
+<header><small>{{ HOTEL|upper }}</small><h1>{% block heading %}Welcome, {{ r.guest.first_name }}{% endblock %}</h1>
 <p>{% if r.room %}Room {{ r.room.number }} · {% endif %}{{ r.arrival.strftime('%d %b') }} – {{ r.departure.strftime('%d %b %Y') }}</p></header>
 <main>{% if msg %}<div class="msg" role="status">{{ msg }}</div>{% endif %}{% if err %}<div class="msg err" role="alert">{{ err }}</div>{% endif %}
 {% block body %}{% endblock %}</main>

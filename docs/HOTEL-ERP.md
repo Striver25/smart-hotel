@@ -1,8 +1,8 @@
 # Website, loyalty, housekeeping, maintenance, laundry, HR, payroll and AI: user guide
 
-These are the features on the IT manager's hotel ERP checklist, built into the Zuma Rock system.
+These are the features on the IT manager's hotel ERP checklist, built into iVision StaySuite.
 
-| Feature wanted | In the Zuma system | Where |
+| Feature wanted | In StaySuite | Where |
 | --- | --- | --- |
 | Website + booking engine + hotel ERP | Public website with rooms, dining, golf, spa, gym and venues; online booking with live availability and rates; the PMS behind it | `/site`, `/book` |
 | AI concierge, day and night | Guest app "Ask" tab: answers from live resort data and the guest's own stay; logs requests for the room | Guest app → Ask |
@@ -13,7 +13,7 @@ These are the features on the IT manager's hotel ERP checklist, built into the Z
 | HR: every staff file, contracts and leave | Staff files with pay, bank, pension and tax details; contracts with end-date alerts; leave with balances and approval | HR |
 | Staff clock, late arrival and no-shows flagged | PIN kiosk; rota by week; late and no-show flags and a monthly lateness report | HR → Rota, Clock & lateness; `/clock` |
 | Payroll with tax and pension | Monthly payroll: PAYE (2026 bands), 8% / 10% pension, unpaid leave; payslips, bank and remittance CSVs; posted to the ledger | HR → Payroll |
-| Owners' view: profit and loss by branch every month | Departmental P&L month by month, GOP and net profit, best department | Zuma Ledger → Reports → Owners' view |
+| Owners' view: profit and loss by branch every month | Departmental P&L month by month, GOP and net profit, best department | StaySuite Ledger → Reports → Owners' view |
 | Analytics: occupancy, revenue, best rooms | Period comparison plus best room types and top rooms | Reports → Analytics |
 | A daily report on WhatsApp | Morning summary sent at 07:00, or shared from the Reports page | Reports |
 | Team AI assistant ("how much did we make this month, which room is clean") | "✦ Ask" in the top bar for every staff member; answers from live data by role | ✦ Ask |
@@ -66,7 +66,7 @@ Mark **Ready**, then **Delivered**. The price list is a placeholder in `pms/app/
    pension** schedule for the remittances.
 4. On the pay date's day package the ledger gets salaries by department (6000), employer pension (6020), PAYE payable
    (2240), pension payable (2250) and net salaries payable (2260). Pay the net salaries and remittances from the bank
-   in Zuma Ledger as usual.
+   in StaySuite Ledger as usual.
 
 PAYE uses the Nigeria Tax Act 2025 bands from January 2026 (0% to ₦800,000, then 15%, 18%, 21%, 23%, 25%) after
 pension and rent relief. **Confirm with the tax adviser before the first live run.**

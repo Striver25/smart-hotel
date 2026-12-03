@@ -1,0 +1,15 @@
+[Unit]
+Description=StaySuite Ledger
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=staysuite
+WorkingDirectory=/opt/staysuite/smart-hotel/ledger
+ExecStartPre=/opt/staysuite/venv/bin/python -m staysuite_ledger.migrate
+ExecStart=/opt/staysuite/venv/bin/uvicorn staysuite_ledger.main:create_app --factory --host 127.0.0.1 --port 8100 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

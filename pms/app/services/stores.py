@@ -3,7 +3,7 @@
 
 Stock is valued at weighted-average cost: each store keeps an item's quantity and total value; an issue takes
 value in proportion (all of it when the last unit leaves), so the books never drift from the shelves.
-Every change is a StockMove; the day's moves go to Zuma Ledger with the day package.
+Every change is a StockMove; the day's moves go to StaySuite Ledger with the day package.
 """
 from __future__ import annotations
 

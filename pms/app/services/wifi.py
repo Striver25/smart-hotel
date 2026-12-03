@@ -1,4 +1,4 @@
-"""Client for Zuma Connect: sends signed reservation events and fetches the guest Wi-Fi card."""
+"""Client for StaySuite Connect: sends signed reservation events and fetches the guest Wi-Fi card."""
 from __future__ import annotations
 
 import hashlib

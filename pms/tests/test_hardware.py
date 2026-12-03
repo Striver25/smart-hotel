@@ -61,7 +61,7 @@ def in_house(fd, db):
 
 # --- ESC/POS ------------------------------------------------------------
 def test_receipt_bytes_and_preview():
-    r = Receipt(48).title("Zuma Rock").pair("Jollof rice × 2", "₦19,000.00").qr("http://wifi/login?u=a").open_drawer().cut()
+    r = Receipt(48).title("StaySuite").pair("Jollof rice × 2", "₦19,000.00").qr("http://wifi/login?u=a").open_drawer().cut()
     b = r.bytes()
     assert b.startswith(INIT) and b.endswith(CUT) and DRAWER_KICK in b
     assert b"\x1d(k" in b and b"http://wifi/login?u=a" in b          # native QR stored and printed
