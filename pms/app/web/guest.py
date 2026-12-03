@@ -196,7 +196,9 @@ def ask_post(request: Request, token: str, q: str = Form(""), db=Depends(db_sess
 @router.get("/{token}/manifest.json")
 def manifest(token: str, request: Request):
     """Lets the guest add the app to their home screen."""
-    name = request.app.state.settings.hotel_name
+    from ..services import branding
+    b = branding.current(request.app)
+    name = b.name
     return JSONResponse({"name": name, "short_name": name[:12], "start_url": f"/g/{token}",
-                         "display": "standalone", "background_color": "#F6F7F5", "theme_color": "#1F5C4A",
+                         "display": "standalone", "background_color": "#F6F7F5", "theme_color": b.colour,
                          "icons": [{"src": "/static/guest-icon.svg", "sizes": "any", "type": "image/svg+xml"}]})

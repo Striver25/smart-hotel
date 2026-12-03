@@ -1227,3 +1227,11 @@ class AiMessage(Base):
     role: Mapped[str] = mapped_column(String(10))                 # user | assistant
     text: Mapped[str] = mapped_column(Text)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+# --- Hotel settings -------------------------------------------------------------------------------
+class AppSetting(Base):
+    """One hotel setting (name, colours, plan, logo ...), edited on the Settings page. See services/branding.py."""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str | None] = mapped_column(Text)

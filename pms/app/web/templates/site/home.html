@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block hero %}<section class="hero"><div class="in"><h1>Welcome to {{ HOTEL }}</h1><p>Rooms and suites, four restaurants and bars, an 18-hole golf course, a spa, a gym and venues for every event, an hour from Abuja.</p>
+{% block hero %}<section class="hero"><div class="in"><h1>Welcome to {{ HOTEL }}</h1><p>{{ brand.tagline }}</p>
 <form class="search" method="get" action="/book"><div><label for="a">Arrival</label><input id="a" type="date" name="arrival" value="{{ today }}" min="{{ today }}" required></div>
 <div><label for="d">Departure</label><input id="d" type="date" name="departure" min="{{ today }}" required></div>
 <div><label for="g">Guests</label><select id="g" name="guests">{% for n in range(1, 7) %}<option {{ 'selected' if n == 2 }}>{{ n }}</option>{% endfor %}</select></div><div><button style="width:100%">See rooms and prices</button></div></form></div></section>{% endblock %}
 {% block body %}
+{% if brand.about %}<h2>About {{ HOTEL }}</h2><div class="card" style="white-space:pre-line">{{ brand.about }}</div>{% endif %}
 <h2 id="stay">Rooms and suites</h2><div class="grid">{% for t in types %}<div class="card"><b>{{ t.name }}</b><p class="muted">Up to {{ t.max_guests }} guests{{ ' · ' ~ t.bedrooms ~ ' bedrooms' if t.bedrooms > 1 }}</p><div class="price">{{ t.base_rate_kobo|naira0 }}</div><span class="muted">per night</span></div>{% endfor %}</div>
-<h2 id="dine">Restaurants and bars</h2><div class="grid">{% for o in f.outlets %}<div class="card"><b>{{ o.name }}</b><p class="muted">{{ o.hours or 'Opening hours on request' }}</p></div>{% endfor %}</div>
-<h2>Golf, spa and gym</h2><div class="grid"><div class="card"><b>Golf</b><p class="muted">18 holes · green fee {{ golf_fee|naira0 }} per player. Tee times every 10 minutes.</p></div>
-<div class="card"><b>Spa</b><p class="muted">{% for t in f.treatments[:4] %}{{ t.name }} {{ t.price_kobo|naira0 }}{{ ' · ' if not loop.last }}{% endfor %}</p></div>
-<div class="card"><b>Gym</b><p class="muted">Free for hotel guests. {% for p in gym_plans %}{{ p.name }} {{ p.price_kobo|naira0 }}{{ ' · ' if not loop.last }}{% endfor %}</p></div></div>
-<h2>Events and conferences</h2><div class="grid">{% for v in f.venues %}<div class="card"><b>{{ v.name }}</b><p class="muted">Up to {{ v.capacity }} guests</p></div>{% endfor %}</div>
+{% if brand.on('fnb') and f.outlets %}<h2 id="dine">Restaurants and bars</h2><div class="grid">{% for o in f.outlets %}<div class="card"><b>{{ o.name }}</b><p class="muted">{{ o.hours or 'Opening hours on request' }}</p></div>{% endfor %}</div>{% endif %}
+{% set leisure = ['golf', 'spa', 'gym']|select('in', brand.modules)|list %}{% if leisure %}<h2>{{ {'golf': 'Golf', 'spa': 'Spa', 'gym': 'Gym'}[leisure[0]] if leisure|length == 1 else 'Leisure' }}</h2><div class="grid">{% if brand.on('golf') %}<div class="card"><b>Golf</b><p class="muted">Green fee {{ golf_fee|naira0 }} per player. Tee times every 10 minutes.</p></div>{% endif %}
+{% if brand.on('spa') %}<div class="card"><b>Spa</b><p class="muted">{% for t in f.treatments[:4] %}{{ t.name }} {{ t.price_kobo|naira0 }}{{ ' · ' if not loop.last }}{% else %}Treatments on request{% endfor %}</p></div>{% endif %}
+{% if brand.on('gym') %}<div class="card"><b>Gym</b><p class="muted">Free for hotel guests. {% for p in gym_plans %}{{ p.name }} {{ p.price_kobo|naira0 }}{{ ' · ' if not loop.last }}{% endfor %}</p></div>{% endif %}</div>{% endif %}
+{% if brand.on('events') and f.venues %}<h2>Events and conferences</h2><div class="grid">{% for v in f.venues %}<div class="card"><b>{{ v.name }}</b><p class="muted">Up to {{ v.capacity }} guests</p></div>{% endfor %}</div>{% endif %}
 <p style="margin-top:28px"><a class="btn green" href="/book">Check availability</a></p>{% endblock %}

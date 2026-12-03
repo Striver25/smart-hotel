@@ -316,7 +316,9 @@ def _claude(ctx: Ctx, channel: str, tools: list[dict], past: list[AiMessage], qu
     import anthropic
     client = client or anthropic.Anthropic()
     st = ctx.settings
-    hotel = st.hotel_name + (f", {st.hotel_place}" if st.hotel_place else "")
+    from .branding import load as _brand
+    b = _brand(ctx.db, st)
+    hotel = b.name + (f", {b.place}" if b.place else "")
     system = (STAFF_SYSTEM if channel == "staff" else GUEST_SYSTEM).replace("{hotel}", hotel)
     who = (f"The person asking is {ctx.user.full_name}, role {ctx.user.role.value}." if channel == "staff" and ctx.user
            else f"The guest is {ctx.r.guest.first_name}, booking {ctx.r.code}." if ctx.r else "")

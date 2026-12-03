@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Settings{% endblock %}{% block body %}
+<h1>Hotel settings</h1>
+<p class="muted">Set StaySuite up for this hotel: its name and contact details, the website text, the logo and colours, and the parts of the system the hotel uses. Changes reach every screen within a few seconds.</p>
+<form class="panel" method="post" action="/settings"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Hotel</h2>
+<div class="row">{% for key in ['name', 'place', 'phone', 'email', 'whatsapp'] %}<div><label for="f_{{ key }}">{{ fields[key][0] }}</label>
+<input id="f_{{ key }}" name="{{ key }}" value="{{ b[key] }}" maxlength="{{ fields[key][1] }}" {{ 'required' if key == 'name' }} {{ 'type=email' if key == 'email' }}></div>{% endfor %}</div>
+<div><label for="f_address">{{ fields.address[0] }}</label><input id="f_address" name="address" value="{{ b.address }}" maxlength="{{ fields.address[1] }}"></div>
+<h2 style="margin-top:18px">Website</h2>
+<div><label for="f_tagline">{{ fields.tagline[0] }} (under "Welcome to {{ b.name }}")</label><textarea id="f_tagline" name="tagline" rows="2" maxlength="{{ fields.tagline[1] }}" placeholder="{{ default_tagline }}">{{ b.tagline }}</textarea></div>
+<div><label for="f_about">{{ fields.about[0] }}: shown on the home page; leave empty to hide</label><textarea id="f_about" name="about" rows="4" maxlength="{{ fields.about[1] }}">{{ b.about }}</textarea></div>
+<h2 style="margin-top:18px">Colours</h2>
+<div class="row"><div><label for="f_colour">Main colour: menus, buttons, headers</label><input id="f_colour" type="color" name="colour" value="{{ b.colour }}" style="height:44px"></div>
+<div><label for="f_accent">Accent colour: website buttons and highlights</label><input id="f_accent" type="color" name="accent" value="{{ b.accent }}" style="height:44px"></div>
+<div><label>&nbsp;</label><span class="muted">StaySuite green is #1F5C4A with gold #C9A227.</span></div></div>
+<button>Save hotel and website</button></form>
+
+<form class="panel" method="post" action="/settings/logo" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Logo</h2>
+{% if b.logo_url %}<p><img src="{{ b.logo_url }}" alt="Current logo of {{ b.name }}" style="max-height:80px;max-width:280px;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></p>{% else %}<p class="muted">No logo yet: the website and guest app show the hotel name in letters.</p>{% endif %}
+<div class="row"><div><label for="f_logo">PNG, JPEG or WebP, under 300 KB; a wide logo on a transparent background works best</label><input id="f_logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp"></div></div>
+<div class="actions"><button>Upload logo</button>{% if b.logo_url %}<button class="ghost" name="remove" value="1">Remove logo</button>{% endif %}</div></form>
+
+<form class="panel" method="post" action="/settings" id="plan"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Plan and modules</h2>
+<p class="muted">The front office is always included: bookings, room map and calendar, guests, housekeeping, requests, cashier, reports, staff accounts, devices, the guest app and the staff app. Pages of modules that are off disappear from the menus and cannot be opened.</p>
+<div class="row"><div><label for="f_edition">Plan</label><select id="f_edition" name="edition">{% for key, label in editions.items() %}<option value="{{ key }}" {{ 'selected' if b.edition == key }}>{{ label }}{{ ': choose modules below' if key == 'custom' }}</option>{% endfor %}</select></div></div>
+<table><tr><th>Module</th><th>Included from</th><th>On</th></tr>
+{% for ed, mods in by_edition.items() %}{% for key, label in mods %}<tr><td><label for="m_{{ key }}" style="margin:0;font-size:inherit;color:inherit">{{ label }}</label></td><td>{{ editions[ed] }}</td>
+<td><input id="m_{{ key }}" type="checkbox" name="m_{{ key }}" value="1" {{ 'checked' if b.on(key) }} style="width:auto"></td></tr>{% endfor %}{% endfor %}</table>
+<p class="muted">Choosing a plan ticks its modules; ticking a box yourself makes the plan Custom.</p>
+<button>Save plan</button></form>
+<script>(function(){var f=document.getElementById('plan'),sel=document.getElementById('f_edition'),
+order=['essentials','professional','resort'],from={ {%- for ed, mods in by_edition.items() %}{% for key, label in mods %}"{{ key }}":"{{ ed }}",{% endfor %}{% endfor -%} };
+sel.addEventListener('change',function(){var i=order.indexOf(sel.value);if(i<0)return;
+for(var k in from){var c=document.getElementById('m_'+k);c.checked=order.indexOf(from[k])<=i;}});
+f.addEventListener('change',function(e){if(e.target.type==='checkbox')sel.value='custom';});})();</script>
+<p class="muted">The accounts system (StaySuite Ledger) and the Wi-Fi service (StaySuite Connect) run on their own servers; their hotel name is in their settings files (LEDGER_COMPANY_NAME, ZC_HOTEL_NAME).</p>
+{% endblock %}

@@ -40,6 +40,9 @@ from sqlalchemy import select                                  # noqa: E402
 
 ap = argparse.ArgumentParser(description="StaySuite PMS demo")
 ap.add_argument("--hotel", default="Zuma Rock Resort", help="hotel name shown in the demo")
+ap.add_argument("--place", help="town, state and country shown with the hotel name")
+ap.add_argument("--edition", default="resort", choices=["essentials", "professional", "resort"],
+                help="plan to demonstrate: which modules are switched on")
 ap.add_argument("--lan", action="store_true", help="listen on the local network so phones and other PCs can connect")
 ap.add_argument("--port", type=int, default=8000)
 ap.add_argument("--ip", help="this PC's address on the network, if the automatic guess is wrong")
@@ -62,6 +65,7 @@ PUBLIC = f"http://{(args.ip or lan_ip()) if args.lan else '127.0.0.1'}:{args.por
 tmp = Path(tempfile.mkdtemp())
 router = MockRouter()
 HOTEL = args.hotel
+PLACE = args.place if args.place is not None else ("Suleja, Niger State, Nigeria" if HOTEL == "Zuma Rock Resort" else "")
 os.environ.setdefault("LEDGER_COMPANY_NAME", HOTEL)
 zs = ZcSettings(hotel_name=HOTEL, router_url="https://sim", router_password="secret", webhook_secret="demo", staff_api_key="demo",
                 db_path=str(tmp / "zc.db"))
@@ -69,7 +73,7 @@ zc = create_zc(zs, router=RouterOSClient(zs.router_url, zs.router_user, "secret"
                notifier=LogNotifier())
 LEDGER_PORT = args.port + 100
 s = Settings(database_url=f"sqlite:///{tmp / 'pms.db'}", secret_key="demo", secure_cookies=False, guest_app_url=PUBLIC,
-             hotel_name=HOTEL, hotel_place="Suleja, Niger State, Nigeria",
+             hotel_name=HOTEL, hotel_place=PLACE, edition=args.edition,
              wifi_url="http://zc", wifi_webhook_secret="demo", wifi_staff_key="demo",
              ledger_url="" if args.no_ledger else f"http://127.0.0.1:{LEDGER_PORT}",
              ledger_api_key="demo-ledger-key", ledger_secret="demo-ledger-secret")
@@ -80,6 +84,11 @@ with app.state.Session() as db:
     seed(db)
     seed_leisure(db)
     seed_stores(db)
+    if HOTEL == "Zuma Rock Resort":
+        from app.services import branding
+        branding.save(db, s, {"tagline": "Rooms and suites, four restaurants and bars, an 18-hole golf course, a spa, "
+                                         "a gym and venues for every event, an hour from Abuja."}, "demo")
+        branding.forget(app)
     for u, role, name in [("desk", Role.FRONT_DESK, "Ada Front Desk"), ("manager", Role.MANAGER, "Musa Manager"),
                           ("hk", Role.HOUSEKEEPING, "Hope Housekeeping"), ("admin", Role.ADMIN, "IT Admin"),
                           ("waiter", Role.OUTLET, "Wale Outlet"), ("sales", Role.SALES, "Sade Sales"),

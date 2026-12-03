@@ -5,11 +5,11 @@
 {% else %}<div class="row"><span class="muted">Wi-Fi code</span><span class="code">{{ wifi.username }}</span></div>{% endif %}
 <p class="muted">Up to the device limit for your room. Valid until check-out.</p></div>{% endif %}
 <div class="tiles">
-<a class="tile" href="/g/{{ token }}/dine"><b>Room service</b><span>Order to your room</span></a>
+{% if brand.on('fnb') %}<a class="tile" href="/g/{{ token }}/dine"><b>Room service</b><span>Order to your room</span></a>{% endif %}
 <a class="tile" href="/g/{{ token }}/bill"><b>My bill</b><span>Live charges and payments</span></a>
-<a class="tile" href="/g/{{ token }}/book"><b>Spa and golf</b><span>Book a time</span></a>
+{% if brand.on('spa', 'golf') %}<a class="tile" href="/g/{{ token }}/book"><b>{{ 'Spa and golf' if brand.on('spa') and brand.on('golf') else 'Spa' if brand.on('spa') else 'Golf' }}</b><span>Book a time</span></a>{% endif %}
 <a class="tile" href="/g/{{ token }}/help"><b>Requests</b><span>{{ open_req ~ ' open' if open_req else 'Towels, repairs, late check-out' }}</span></a></div>
-{% if in_house %}<div class="card" style="margin-top:12px"><h2>Gym</h2><p>Free for hotel guests. Show this screen at the gym desk.</p>
+{% if in_house and brand.on("gym") %}<div class="card" style="margin-top:12px"><h2>Gym</h2><p>Free for hotel guests. Show this screen at the gym desk.</p>
 <div class="row"><span class="muted">Guest</span><b>{{ r.guest.full_name }}</b></div><div class="row"><span class="muted">Room</span><b>{{ r.room.number }}</b></div></div>{% endif %}
 {% if bookings.spa or bookings.golf %}<div class="card"><h2>Your bookings</h2>
 {% for a in bookings.spa %}<div class="row"><span>{{ a.treatment.name }}</span><span class="muted">{{ a.starts_at.strftime('%a %d %b %H:%M') }}</span></div>{% endfor %}

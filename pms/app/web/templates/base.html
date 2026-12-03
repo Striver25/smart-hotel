@@ -1,41 +1,42 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Front desk{% endblock %} · StaySuite PMS</title><link rel="stylesheet" href="/static/app.css">
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1F5C4A">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="{{ brand.colour if brand else '#1F5C4A' }}">
 <link rel="icon" href="/static/staff-48.png" sizes="48x48"><link rel="apple-touch-icon" href="/static/staff-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="StaySuite"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})}</script>{% block head %}{% endblock %}</head><body class="{% block bodyclass %}{% endblock %}">
-{% if user %}<header><div class="bar"><strong>StaySuite PMS</strong>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})}</script>{% if brand and brand.custom_colours %}<style>:root{--brand:{{ brand.colour }}}@media (prefers-color-scheme:dark){:root{--brand:{{ brand.colour_light }}}}</style>{% endif %}{% block head %}{% endblock %}</head><body class="{% block bodyclass %}{% endblock %}">
+{% if user %}<header><div class="bar"><strong title="StaySuite PMS">{{ brand.name if brand else 'StaySuite PMS' }}</strong>
 <input type="checkbox" id="navt" class="navt" aria-label="Show the menu"><label for="navt" class="menu-btn" aria-hidden="true">☰ Menu</label>
 <nav>{% set p = request.url.path %}{% set myrole = user.role.value %}
 {% set items = [
-  ('/', 'Today', ['admin','manager','front_desk','finance']),
-  ('/reservations', 'Bookings', ['admin','manager','front_desk','finance']),
-  ('/reservations/new', '+ Booking', ['admin','manager','front_desk']),
-  ('/guests', 'Guests', ['admin','manager','front_desk','finance']),
-  ('/rooms/map', 'Room map', ['admin','manager','front_desk','housekeeping','finance']),
-  ('/rooms/calendar', 'Calendar', ['admin','manager','front_desk','finance']),
-  ('/hk', 'Housekeeping', ['admin','manager','housekeeping']),
-  ('/maintenance', 'Maintenance', ['admin','manager','front_desk','housekeeping','maintenance']),
-  ('/laundry', 'Laundry', ['admin','manager','front_desk','housekeeping']),
-  ('/rooms', 'Rooms', ['admin','manager','front_desk','housekeeping']),
-  ('/requests', 'Requests', ['admin','manager','front_desk','housekeeping']),
-  ('/cashier', 'Cashier', ['admin','manager','front_desk','outlet','finance','sales']),
-  ('/pos', 'F&B', ['admin','manager','front_desk','outlet']),
-  ('/golf', 'Golf', ['admin','manager','front_desk','outlet']),
-  ('/spa', 'Spa', ['admin','manager','front_desk','outlet']),
-  ('/gym', 'Gym', ['admin','manager','front_desk','outlet']),
-  ('/events', 'Events', ['admin','manager','front_desk','sales']),
-  ('/wifi', 'Wi-Fi', ['admin','manager','front_desk']),
-  ('/stores', 'Stores', ['admin','manager','stores','procurement','finance']),
-  ('/stores/requisitions', 'Store requisitions', ['outlet','housekeeping','maintenance']),
-  ('/reports', 'Reports', ['admin','manager','finance']),
-  ('/hr', 'HR', ['admin','manager','hr']),
-  ('/hr-payroll', 'Payroll', ['finance']),
-  ('/staff', 'Staff', ['admin','manager']),
-  ('/printers', 'Devices', ['admin','manager']) ] %}
-{% for href, label, roles in items if myrole in roles %}<a href="{{ href }}" class="{{ 'on' if (p == href) or (href not in ('/', '/reservations', '/rooms') and p.startswith(href) and p != '/reservations/new') or (href == '/rooms' and p.startswith('/rooms') and not p.startswith(('/rooms/map', '/rooms/calendar'))) or (href == '/reservations' and p.startswith('/reservations/') and p != '/reservations/new') }}">{{ label }}</a>{% endfor %}</nav>
-<div class="me"><a href="/assistant" class="inbox" title="Ask the assistant" aria-label="Ask the assistant">✦ Ask</a><a href="/inbox" class="inbox" aria-label="Waiting for you{{ ': ' ~ inbox_count if inbox_count }}">🔔{% if inbox_count %}<b>{{ inbox_count }}</b>{% endif %}</a><a href="/account" style="color:inherit">{{ user.full_name }}</a><span class="role"> · {{ user.role.value.replace('_',' ') }}</span>
+  ('/', 'Today', ['admin','manager','front_desk','finance'], None),
+  ('/reservations', 'Bookings', ['admin','manager','front_desk','finance'], None),
+  ('/reservations/new', '+ Booking', ['admin','manager','front_desk'], None),
+  ('/guests', 'Guests', ['admin','manager','front_desk','finance'], None),
+  ('/rooms/map', 'Room map', ['admin','manager','front_desk','housekeeping','finance'], None),
+  ('/rooms/calendar', 'Calendar', ['admin','manager','front_desk','finance'], None),
+  ('/hk', 'Housekeeping', ['admin','manager','housekeeping'], None),
+  ('/maintenance', 'Maintenance', ['admin','manager','front_desk','housekeeping','maintenance'], 'maintenance'),
+  ('/laundry', 'Laundry', ['admin','manager','front_desk','housekeeping'], 'laundry'),
+  ('/rooms', 'Rooms', ['admin','manager','front_desk','housekeeping'], None),
+  ('/requests', 'Requests', ['admin','manager','front_desk','housekeeping'], None),
+  ('/cashier', 'Cashier', ['admin','manager','front_desk','outlet','finance','sales'], None),
+  ('/pos', 'F&B', ['admin','manager','front_desk','outlet'], 'fnb'),
+  ('/golf', 'Golf', ['admin','manager','front_desk','outlet'], 'golf'),
+  ('/spa', 'Spa', ['admin','manager','front_desk','outlet'], 'spa'),
+  ('/gym', 'Gym', ['admin','manager','front_desk','outlet'], 'gym'),
+  ('/events', 'Events', ['admin','manager','front_desk','sales'], 'events'),
+  ('/wifi', 'Wi-Fi', ['admin','manager','front_desk'], 'wifi'),
+  ('/stores', 'Stores', ['admin','manager','stores','procurement','finance'], 'stores'),
+  ('/stores/requisitions', 'Store requisitions', ['outlet','housekeeping','maintenance'], 'stores'),
+  ('/reports', 'Reports', ['admin','manager','finance'], None),
+  ('/hr', 'HR', ['admin','manager','hr'], 'hr'),
+  ('/hr-payroll', 'Payroll', ['finance'], 'hr'),
+  ('/staff', 'Staff', ['admin','manager'], None),
+  ('/printers', 'Devices', ['admin','manager'], None),
+  ('/settings', 'Settings', ['admin'], None) ] %}
+{% for href, label, roles, mod in items if myrole in roles and (not mod or brand.on(mod)) %}<a href="{{ href }}" class="{{ 'on' if (p == href) or (href not in ('/', '/reservations', '/rooms') and p.startswith(href) and p != '/reservations/new') or (href == '/rooms' and p.startswith('/rooms') and not p.startswith(('/rooms/map', '/rooms/calendar'))) or (href == '/reservations' and p.startswith('/reservations/') and p != '/reservations/new') }}">{{ label }}</a>{% endfor %}</nav>
+<div class="me">{% if brand.on("ai") %}<a href="/assistant" class="inbox" title="Ask the assistant" aria-label="Ask the assistant">✦ Ask</a>{% endif %}<a href="/inbox" class="inbox" aria-label="Waiting for you{{ ': ' ~ inbox_count if inbox_count }}">🔔{% if inbox_count %}<b>{{ inbox_count }}</b>{% endif %}</a><a href="/account" style="color:inherit">{{ user.full_name }}</a><span class="role"> · {{ user.role.value.replace('_',' ') }}</span>
 <form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Sign out</button></form></div>
 </div></header>{% endif %}
 <main>{% if shift_banner %}<div class="flash warn no-print">You have no open cashier shift, so you cannot take payments. <a href="/cashier">Open your shift</a></div>{% endif %}{% for kind, msg in flashes %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}{% block body %}{% endblock %}</main>

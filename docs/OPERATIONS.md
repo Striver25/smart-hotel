@@ -244,3 +244,34 @@ device by themselves.
 Nothing about guests is kept on the device: only the style sheet, the icons and a "No connection" page are
 cached, and pages always come from the server. Off the hotel network the app shows "No connection".
 To force every device to fetch the cached files again, change `VERSION` in `pms/app/web/staffapp.py`.
+
+## 13. Setting StaySuite up for a hotel
+
+Everything that makes the system one hotel's is on the **Settings** page (administrators only, last item in the
+menu). Changes reach every screen within 15 seconds and are recorded in the audit trail.
+
+| Section | What it sets | Where it shows |
+|---|---|---|
+| Hotel | Name, town/state/country, phone, email, address, WhatsApp | Website header and footer, guest app, staff menu bar, printed slips, payslips, WhatsApp report, AI answers |
+| Website | Welcome text under the hotel name; an "About" paragraph (empty = hidden) | Public website home page |
+| Colours | Main colour and accent colour | Staff app, website, guest app (dark mode uses a lighter shade automatically) |
+| Logo | PNG, JPEG or WebP under 300 KB (SVG is refused because it can carry scripts) | Website header, guest app header, Settings |
+| Plan and modules | Essentials, Professional, Resort, or Custom with modules ticked one by one | Menus, website sections, guest app tiles; pages of modules that are off answer "not switched on" (404) |
+
+What each plan includes (the front office is always on: bookings, room map and calendar, guests, housekeeping,
+requests, cashier, reports, staff accounts, devices, guest app, staff app and the POS interface for outside tills):
+
+| Plan | Adds |
+|---|---|
+| Essentials | Maintenance work orders, guest laundry |
+| Professional | Restaurants and bars with kitchen screens and room service, stores and procurement, HR with staff clock and payroll |
+| Resort | Tables/VIP and club nights, golf, spa, gym, events, website and booking engine, AI concierge and assistant, guest Wi-Fi automation |
+
+Before the first save the page shows the values from `pms.env` (`PMS_HOTEL_NAME`, `PMS_HOTEL_PLACE`,
+`PMS_DESK_WHATSAPP`, `PMS_EDITION`). Settings live in the `app_settings` table, so they are in the nightly backup.
+StaySuite Ledger and StaySuite Connect run on their own servers: set their hotel name with `LEDGER_COMPANY_NAME` and
+`ZC_HOTEL_NAME`.
+
+To show a client a smaller plan, start the demo with it, for example
+`python pms\scripts\demo.py --hotel "Palm Grove Hotel" --place "Abuja, FCT, Nigeria" --edition professional`.
+

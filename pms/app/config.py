@@ -31,6 +31,8 @@ class Settings:
     # The hotel using the system: shown on the guest app, website, slips, payslips and messages.
     hotel_name: str = field(default_factory=lambda: os.getenv("PMS_HOTEL_NAME", "My Hotel"))
     hotel_place: str = field(default_factory=lambda: os.getenv("PMS_HOTEL_PLACE", ""))     # e.g. "Suleja, Niger State, Nigeria"
+    # Plan bought: essentials, professional or resort (everything). Administrators can change modules on the Settings page.
+    edition: str = field(default_factory=lambda: os.getenv("PMS_EDITION", "resort"))
     hold_hours: int = field(default_factory=lambda: int(os.getenv("PMS_HOLD_HOURS", "24")))
     # StaySuite Connect (Wi-Fi service). Empty URL = Wi-Fi integration off.
     wifi_url: str = field(default_factory=lambda: os.getenv("PMS_WIFI_URL", ""))

@@ -94,7 +94,7 @@ def main() -> None:
     Session_ = sessionmaker(make_engine(s.database_url))
     with Session_() as db:
         d = datetime.now(s.timezone).date() - timedelta(days=1)
-        for line in send(db, s, daily_text(db, d, s.timezone, s.hotel_name), "timer"):
+        for line in send(db, s, daily_text(db, d, s.timezone, __import__('app.services.branding', fromlist=['load']).load(db, s).name), "timer"):
             print(line)
 
 

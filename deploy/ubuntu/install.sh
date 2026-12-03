@@ -7,6 +7,8 @@
 # Safe to run again: it keeps existing passwords, settings and data, and only fills in what is missing.
 # Optional settings (put before the command, e.g.  sudo BACKUP_OFFSITE_DIR=/mnt/nas/staysuite bash install.sh):
 #   HOTEL_NAME, HOTEL_PLACE             the hotel's name and town, e.g. HOTEL_NAME="Zuma Rock Resort" HOTEL_PLACE="Suleja, Niger State, Nigeria"
+#   EDITION                             plan bought: essentials, professional or resort (default resort)
+#   WIFI_SSID                           guest Wi-Fi network name (default GUEST-WIFI)
 #   PMS_HOST, LEDGER_HOST, GUEST_HOST   names staff and guests use   (pms/accounts/guest.hotel.local)
 #   BACKUP_OFFSITE_DIR                  second copy of backups: a mounted NAS share or disk (strongly recommended)
 #   SKIP_FIREWALL=1                     do not change the firewall (ufw)
@@ -114,7 +116,7 @@ write_env() {  # $1 file; the rest are KEY=VALUE lines. Existing values win, so 
 sed -i "s#^PMS_DATABASE_URL=.*#PMS_DATABASE_URL=$PMS_URL#" "$PMS_ENV" 2>/dev/null || true
 sed -i "s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#" "$LEDGER_ENV" 2>/dev/null || true
 write_env "$PMS_ENV" "PMS_DATABASE_URL=$PMS_URL" "PMS_SECRET_KEY=$(secret)" "PMS_SECURE_COOKIES=1" "PMS_TZ=Africa/Lagos" \
-  "PMS_HOTEL_NAME=${HOTEL_NAME:-My Hotel}" "PMS_HOTEL_PLACE=${HOTEL_PLACE:-}" "PMS_CASHIER_SHIFTS=1" "PMS_GUEST_APP_URL=https://$GUEST_HOST" "PMS_WIFI_SSID=ROYAL-GUEST" \
+  "PMS_HOTEL_NAME=${HOTEL_NAME:-My Hotel}" "PMS_HOTEL_PLACE=${HOTEL_PLACE:-}" "PMS_EDITION=${EDITION:-resort}" "PMS_CASHIER_SHIFTS=1" "PMS_GUEST_APP_URL=https://$GUEST_HOST" "PMS_WIFI_SSID=${WIFI_SSID:-GUEST-WIFI}" \
   "PMS_WIFI_URL=" "PMS_LEDGER_URL=http://127.0.0.1:8100" "PMS_LEDGER_API_KEY=$HMS_KEY" "PMS_LEDGER_SECRET=$HMS_SECRET"
 write_env "$LEDGER_ENV" "LEDGER_DATABASE_URL=$LEDGER_URL" "LEDGER_SECRET_KEY=$(secret)" "LEDGER_SECURE_COOKIES=1" \
   "LEDGER_TZ=Africa/Lagos" "LEDGER_COMPANY_NAME=${HOTEL_NAME:-My Hotel}" "LEDGER_HMS_API_KEY=$HMS_KEY" "LEDGER_HMS_SECRET=$HMS_SECRET"

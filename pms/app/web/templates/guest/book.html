@@ -1,16 +1,16 @@
-{% extends "base.html" %}{% block title %}Book{% endblock %}{% block heading %}Spa and golf{% endblock %}{% block body %}
+{% extends "base.html" %}{% block title %}Book{% endblock %}{% block heading %}{{ 'Spa and golf' if brand.on('spa') and brand.on('golf') else 'Spa' if brand.on('spa') else 'Golf' }}{% endblock %}{% block body %}
 {% if not in_house %}<div class="card"><p class="muted">Booking opens here after check-in. The front desk can book for you before then.</p></div>{% else %}
-<form method="post" action="/g/{{ token }}/book/spa" class="card"><h2>Spa</h2>
+{% if brand.on('spa') %}<form method="post" action="/g/{{ token }}/book/spa" class="card"><h2>Spa</h2>
 <label for="tr">Treatment</label><select id="tr" name="treatment_id">{% for t in treatments %}<option value="{{ t.id }}">{{ t.name }} · {{ t.minutes }} min · {{ t.price_kobo|naira }}</option>{% endfor %}</select>
 <div class="two"><div><label for="sd">Day</label><input id="sd" type="date" name="day" value="{{ today }}" min="{{ r.arrival }}" max="{{ r.departure }}"></div>
 <div><label for="st">Time</label><input id="st" type="time" name="start" value="10:00" step="900"></div></div>
 <button>Book treatment</button><p class="muted">We pick a free therapist. Charged to your room after the treatment.</p></form>
-<form method="post" action="/g/{{ token }}/book/golf" class="card"><h2>Golf</h2>
+{% endif %}{% if brand.on('golf') %}<form method="post" action="/g/{{ token }}/book/golf" class="card"><h2>Golf</h2>
 <div class="two"><div><label for="gd">Day</label><input id="gd" type="date" name="day" value="{{ today }}" min="{{ r.arrival }}" max="{{ r.departure }}"></div>
 <div><label for="gt">Tee time</label><select id="gt" name="start">{% for s in slots %}<option>{{ s.strftime('%H:%M') }}</option>{% endfor %}</select></div></div>
 <div class="two"><div><label for="gp">Players</label><select id="gp" name="players">{% for n in range(1, max_players + 1) %}<option>{{ n }}</option>{% endfor %}</select></div>
 <div><label for="gh">Green fee</label><select id="gh" name="holes">{% for h, f in fees.items() %}<option value="{{ h }}">{{ f|naira }} per player</option>{% endfor %}</select></div></div>
-<button>Book tee time</button></form>{% endif %}
+<button>Book tee time</button></form>{% endif %}{% endif %}
 {% if bookings.spa or bookings.golf %}<div class="card"><h2>Your bookings</h2>
 {% for a in bookings.spa %}<div class="row"><span>{{ a.treatment.name }}</span><span class="muted">{{ a.starts_at.strftime('%a %d %b %H:%M') }}</span></div>{% endfor %}
 {% for t in bookings.golf %}<div class="row"><span>Golf, {{ t.players }} × {{ t.holes }}</span><span class="muted">{{ t.play_date.strftime('%a %d %b') }} {{ t.start.strftime('%H:%M') }}</span></div>{% endfor %}</div>{% endif %}
