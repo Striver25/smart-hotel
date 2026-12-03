@@ -43,7 +43,7 @@ def test_standard_rooms_never_offered(fd, db):
 
 def test_new_booking_is_tentative_with_code_and_hold(fd, db):
     r = book(fd, db)
-    assert r.status == ResStatus.TENTATIVE and r.code == f"ZR-{r.id:06d}" and r.hold_until
+    assert r.status == ResStatus.TENTATIVE and r.code == f"MH-{r.id:06d}" and r.hold_until
 
 
 def test_deposit_confirms_and_reduces_balance(fd, db):

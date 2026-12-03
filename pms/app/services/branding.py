@@ -108,6 +108,7 @@ class Brand:
     edition: str = "resort"
     modules: frozenset[str] = field(default_factory=lambda: frozenset(MODULES))
     logo_version: int = 0                    # 0 = no logo uploaded
+    booking_prefix: str = "BK"
 
     def on(self, *mods: str) -> bool:
         """True if any of the modules is part of this hotel's plan."""
@@ -134,6 +135,30 @@ class Brand:
         return f"/brand/logo?v={self.logo_version}" if self.logo_version else ""
 
 
+PREFIX = re.compile(r"^[A-Z]{1,4}$")
+START_NAME = ""          # the running server's PMS_HOTEL_NAME, set when the app starts
+
+
+def initials(name: str) -> str:
+    """Default booking number prefix: the first letters of the hotel's first two words (Zuma Rock Resort: ZR)."""
+    letters = "".join(w[0] for w in re.findall(r"[A-Za-z]+", name)[:2]).upper()
+    return letters or "BK"
+
+
+def booking_prefix(db: Session) -> str:
+    """Letters in front of booking numbers, e.g. PG in PG-000123."""
+    row = db.get(AppSetting, "booking_prefix")
+    if row and row.value and PREFIX.match(row.value):
+        return row.value
+    name = db.get(AppSetting, "name")
+    if name and name.value:
+        return initials(name.value)
+    if START_NAME:
+        return initials(START_NAME)
+    from ..config import Settings
+    return initials(Settings().hotel_name)
+
+
 def _defaults(settings) -> dict:
     edition = (getattr(settings, "edition", "") or "resort").lower()
     return {"name": settings.hotel_name, "place": settings.hotel_place, "whatsapp": settings.desk_whatsapp,
@@ -155,7 +180,9 @@ def load(db: Session, settings) -> Brand:
     return Brand(name=v.get("name") or "My Hotel", place=v.get("place", ""), phone=v.get("phone", ""),
                  email=v.get("email", ""), address=v.get("address", ""), whatsapp=v.get("whatsapp", ""),
                  tagline=v.get("tagline") or DEFAULT_TAGLINE, about=v.get("about", ""), colour=colour,
-                 accent=accent, edition=edition, modules=mods, logo_version=int(v.get("logo_version", 0) or 0))
+                 accent=accent, edition=edition, modules=mods, logo_version=int(v.get("logo_version", 0) or 0),
+                 booking_prefix=v["booking_prefix"] if PREFIX.match(v.get("booking_prefix") or "")
+                 else initials(v.get("name") or "My Hotel"))
 
 
 CACHE_SECONDS = 15        # other server processes see a saved change within this time
@@ -206,6 +233,13 @@ def save(db: Session, settings, form: dict, actor: str) -> list[str]:
         if val != getattr(before, key):
             _put(db, key, val)
             changed.append(key)
+    if "booking_prefix" in form:
+        val = str(form["booking_prefix"]).strip().upper()
+        if not PREFIX.match(val):
+            raise SettingsError("The booking number prefix must be 1 to 4 letters")
+        if val != before.booking_prefix:
+            _put(db, "booking_prefix", val)
+            changed.append("booking_prefix")
     for key in ("colour", "accent"):
         if key in form:
             val = str(form[key]).strip().upper()

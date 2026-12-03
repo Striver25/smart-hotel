@@ -107,7 +107,8 @@ class FrontDesk:
                         hold_until=datetime.now(timezone.utc) + timedelta(hours=self.hold_hours))
         self.db.add(r)
         self.db.flush()
-        r.code = f"ZR-{r.id:06d}"
+        from .branding import booking_prefix
+        r.code = f"{booking_prefix(self.db)}-{r.id:06d}"
         self._audit("create", "reservation", r.code, f"{rt.code} {arrival}..{departure}")
         self.db.commit()
         return r

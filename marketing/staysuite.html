@@ -1,0 +1,323 @@
+<title>iVision StaySuite</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="iVision StaySuite: hotel management software built in Nigeria. Bookings, front desk, housekeeping, restaurants and bars, stores, HR and payroll, accounts and a guest app in one system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a product page in bands; the hero shows the real software, the rest alternates text and screens. */
+:root{
+  --bg:#F4F6F3; --surface:#FFFFFF; --ink:#16221E; --muted:#56635D; --line:#DCE3DE;
+  --green:#1F5C4A; --deep:#14302A; --gold:#C9A227; --gold-ink:#8A6A00; --on-deep:#E9EFEB; --tint:#E6EEE9;
+  --head:"Inter Tight","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --shadow:0 18px 50px -24px rgba(20,48,42,.45);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F1513; --surface:#18201D; --ink:#E7EDE9; --muted:#9FAEA7; --line:#2A3531;
+  --green:#5DB394; --deep:#0B1A16; --gold:#D9B443; --gold-ink:#E3C463; --on-deep:#E7EDE9; --tint:#1C2925;
+  --shadow:0 18px 50px -24px rgba(0,0,0,.8); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1513; --surface:#18201D; --ink:#E7EDE9; --muted:#9FAEA7; --line:#2A3531;
+  --green:#5DB394; --deep:#0B1A16; --gold:#D9B443; --gold-ink:#E3C463; --on-deep:#E7EDE9; --tint:#1C2925;
+  --shadow:0 18px 50px -24px rgba(0,0,0,.8); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--green)}
+h1,h2,h3{font-family:var(--head);line-height:1.12;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.015em}
+h3{font-size:19px;letter-spacing:-.005em}
+p{margin:0}
+.wrap{max-width:1160px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.band{padding-block:72px}
+.eyebrow{font:600 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink)}
+.lede{font-size:18px;color:var(--muted);max-width:62ch}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px/1 var(--body);padding:14px 20px;border-radius:10px;text-decoration:none;border:1.5px solid transparent}
+.btn.primary{background:var(--gold);color:#16221E}
+.btn.ghost{border-color:currentColor;color:inherit}
+.btn:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* top bar and hero */
+.top{background:var(--deep);color:var(--on-deep)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:16px;flex-wrap:wrap}
+.top img{height:40px;width:auto;display:block}
+.top nav{display:flex;gap:20px;flex-wrap:wrap}
+.top nav a{color:var(--on-deep);text-decoration:none;font-weight:500;font-size:15px;opacity:.85}
+.top nav a:hover{opacity:1}
+.hero{background:var(--deep);color:var(--on-deep);padding-block:40px 0;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:end}
+.hero h1{font-size:clamp(38px,5.4vw,64px);letter-spacing:-.025em;margin:16px 0 20px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero .lede{color:#C5D2CC}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 56px}
+.stage{position:relative;padding-bottom:0;min-width:0}
+.browser{background:#0B1714;border-radius:14px 14px 0 0;box-shadow:var(--shadow);overflow:hidden;border:1px solid rgba(255,255,255,.08);border-bottom:0}
+.browser .dots{display:flex;gap:6px;padding:10px 12px}
+.browser .dots i{width:10px;height:10px;border-radius:50%;background:#2C3E38}
+.browser img{display:block;width:100%;height:auto}
+.phone{position:absolute;right:-8px;bottom:-40px;width:31%;max-width:220px;border-radius:26px;border:6px solid #0B1714;overflow:hidden;box-shadow:var(--shadow);background:#0B1714}
+.phone img{display:block;width:100%;height:auto}
+
+/* facts */
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:-1px}
+.fact{background:var(--surface);padding:22px 20px}
+.fact b{display:block;font:700 26px/1.1 var(--head);letter-spacing:-.01em;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.fact span{color:var(--muted);font-size:14px}
+
+/* module explorer */
+.explorer{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px;margin-top:40px;align-items:start}
+.tabs{display:flex;flex-direction:column;gap:6px}
+.tab{all:unset;cursor:pointer;display:block;padding:16px 18px;border-radius:12px;border:1px solid transparent}
+.tab b{display:block;font:600 17px/1.3 var(--head)}
+.tab span{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.tab[aria-selected="true"]{background:var(--surface);border-color:var(--line);box-shadow:0 1px 0 var(--line)}
+.tab[aria-selected="true"] b{color:var(--green)}
+.tab:hover{background:var(--surface)}
+.panel{min-width:0}
+.shot{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.shot img{display:block;width:100%;height:auto}
+.panel ul{margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.panel li{padding-left:18px;position:relative;font-size:15px}
+.panel li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--gold)}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.phones img{border-radius:18px;border:1px solid var(--line);display:block;width:100%;height:auto;box-shadow:var(--shadow)}
+
+/* Nigeria-ready */
+.ready{background:var(--surface);border-block:1px solid var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:36px}
+.point h3{margin-bottom:8px}
+.point p{color:var(--muted);font-size:15px}
+.point .tag{display:inline-block;font:600 12px/1 var(--body);letter-spacing:.06em;color:var(--green);background:var(--tint);padding:6px 9px;border-radius:6px;margin-bottom:12px}
+
+/* brand section */
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center}
+.swatches{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.sw i{width:28px;height:28px;border-radius:8px;border:1px solid var(--line)}
+.checks{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.checks li{display:flex;gap:10px;align-items:flex-start}
+.checks li::before{content:"✓";color:var(--green);font-weight:700}
+
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.plan.featured{border:2px solid var(--green)}
+.plan .for{color:var(--muted);font-size:14px}
+.price{font:800 30px/1.1 var(--head);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.price small{display:block;font:500 14px/1.4 var(--body);color:var(--muted);letter-spacing:0;margin-top:4px}
+.plan ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+.plan li{padding-left:18px;position:relative}
+.plan li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--gold)}
+.licence{margin-top:18px;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:left;padding:14px 18px;border-bottom:1px solid var(--line)}
+th{font:600 12px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;font-weight:600}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+
+/* delivery */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:36px;counter-reset:s}
+.step{border-top:3px solid var(--green);padding-top:14px}
+.step::before{counter-increment:s;content:"Step " counter(s);font:600 12px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink)}
+.step h3{margin:10px 0 6px;font-size:17px}
+.step p{color:var(--muted);font-size:14px}
+
+/* faq */
+.faq{display:grid;gap:10px;margin-top:32px;max-width:860px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+summary{cursor:pointer;font:600 17px/1.35 var(--head)}
+details p{color:var(--muted);margin-top:10px;max-width:70ch}
+
+/* closing */
+.close{background:var(--deep);color:var(--on-deep)}
+.close .wrap{display:flex;justify-content:space-between;gap:28px;align-items:center;flex-wrap:wrap}
+.close .lede{color:#C5D2CC}
+footer{background:var(--deep);color:#9FB2AA;font-size:14px;border-top:1px solid rgba(255,255,255,.08)}
+footer .wrap{padding-block:22px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media (max-width:900px){
+  .hero .wrap,.explorer,.split{grid-template-columns:minmax(0,1fr)}
+  .hero .ctas{margin-bottom:28px}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid3,.plans{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+  .tab{flex:0 0 auto;scroll-snap-align:start;max-width:240px}
+  .tab span{display:none}
+}
+@media (max-width:520px){.panel ul{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.phone{width:36%}}
+@media (prefers-reduced-motion:no-preference){.shot img{transition:opacity .25s ease}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <img src="brand/staysuite-logo-on-dark.svg" alt="iVision StaySuite" width="207" height="60" style="height:48px">
+    <nav aria-label="Page sections"><a href="#modules">What it does</a><a href="#ready">Why StaySuite</a><a href="#plans">Plans</a><a href="#faq">Questions</a></nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Hotel management software · Made in Nigeria</span>
+      <h1>Run the whole hotel from <em>one system</em>.</h1>
+      <p class="lede">Bookings, front desk, housekeeping, restaurants and bars, stores, HR and payroll, accounts and a guest app, all sharing one set of figures. Priced in naira and running on your own server, so the desk keeps working when the internet drops.</p>
+      <div class="ctas"><a class="btn primary" href="https://i-visionsmart.com" target="_blank" rel="noopener">Book a demo</a><a class="btn ghost" href="#plans">See the plans</a></div>
+    </div>
+    <div class="stage">
+      <div class="browser"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <img src="images/today.jpg" alt="StaySuite front desk: today's arrivals, departures, guests in house, occupancy and rooms ready" width="1600" height="1000"></div>
+      <div class="phone"><img src="images/guest-app-phone.jpg" alt="Guest app on a phone: Wi-Fi code, room service, bill, spa and golf booking" width="600" height="1299"></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="facts" role="list">
+    <div class="fact" role="listitem"><b>13 modules</b><span>Switch on what your hotel uses, add more as you grow</span></div>
+    <div class="fact" role="listitem"><b>₦ · VAT · PAYE</b><span>Naira to the kobo, 7.5% VAT, PAYE and pension built in</span></div>
+    <div class="fact" role="listitem"><b>Any screen</b><span>Desk PC, tablet, phone, kitchen TV; installs as an app</span></div>
+    <div class="fact" role="listitem"><b>190+ tests</b><span>Run automatically on every change before it reaches you</span></div>
+  </div>
+</div>
+
+<section class="band" id="modules">
+  <div class="wrap">
+    <span class="eyebrow">What it does</span>
+    <h2 style="margin-top:12px">Every department on the same page</h2>
+    <p class="lede" style="margin-top:14px">A charge at the bar lands on the guest's bill, the stock it used leaves the store, and the day's figures reach the accounts after the night audit. Nobody types the same thing twice.</p>
+    <div class="explorer">
+      <div class="tabs" role="tablist" aria-label="StaySuite modules">
+        <button class="tab" role="tab" id="t-front" aria-controls="p-front" aria-selected="true"><b>Front office</b><span>Bookings, room map, calendar, check-in to check-out</span></button>
+        <button class="tab" role="tab" id="t-guest" aria-controls="p-guest" aria-selected="false" tabindex="-1"><b>Guest app and website</b><span>Direct bookings, room service, 24-hour AI concierge</span></button>
+        <button class="tab" role="tab" id="t-fnb" aria-controls="p-fnb" aria-selected="false" tabindex="-1"><b>Restaurants and bars</b><span>Till, kitchen screen, tables, VIP and club nights</span></button>
+        <button class="tab" role="tab" id="t-back" aria-controls="p-back" aria-selected="false" tabindex="-1"><b>Stores, HR and payroll</b><span>Requisitions to purchase orders, staff clock to payslip</span></button>
+        <button class="tab" role="tab" id="t-money" aria-controls="p-money" aria-selected="false" tabindex="-1"><b>Cashier and accounts</b><span>Cash-up, daily report, ledger and the owners' view</span></button>
+      </div>
+      <div>
+        <div class="panel" role="tabpanel" id="p-front" aria-labelledby="t-front">
+          <div class="shot"><img src="images/room-map.jpg" alt="Room map: every room by block, coloured by status: occupied, clean, dirty, out of service" width="1600" height="1000" loading="lazy"></div>
+          <ul><li>Room map that updates itself, and a TV mode for the office</li><li>Room calendar showing every room, night by night</li><li>Quotes held for 24 hours, deposits, extensions, room moves</li><li>Housekeeping on phones: rooms to clean, inspected, out of order</li><li>Maintenance work orders and guest laundry</li><li>Night audit with the day's report ready to send</li></ul>
+        </div>
+        <div class="panel" role="tabpanel" id="p-guest" aria-labelledby="t-guest" hidden>
+          <div class="phones"><img src="images/guest-dine-phone.jpg" alt="Room service menu in the guest app" width="600" height="1299" loading="lazy"><img src="images/guest-ask-phone.jpg" alt="AI concierge chat in the guest app" width="600" height="1299" loading="lazy"><img src="images/website-phone.jpg" alt="Hotel website with the booking search on a phone" width="600" height="1299" loading="lazy"></div>
+          <ul><li>Your own website and booking engine; guests book direct, no commission</li><li>Guest app by QR code: nothing to download</li><li>Room service orders go straight to the kitchen screen</li><li>Spa and golf bookings, requests, the live bill</li><li>24-hour AI concierge that answers from your real prices and hours</li><li>Wi-Fi code issued at check-in, removed at check-out</li></ul>
+        </div>
+        <div class="panel" role="tabpanel" id="p-fnb" aria-labelledby="t-fnb" hidden>
+          <div class="shot"><img src="images/kitchen.jpg" alt="Kitchen and bar screen with tickets in preparation and ready for pick-up" width="1600" height="1000" loading="lazy"></div>
+          <ul><li>Touch till with add-ons, discounts, takeaway and charge to room</li><li>Kitchen and bar screens instead of paper tickets</li><li>Tables, VIP bookings, minimum spend and deposits</li><li>Club night door entry and tickets</li><li>Recipes, food cost and stock used per dish</li><li>Spa, gym and golf with their own diaries, packages and passes</li></ul>
+        </div>
+        <div class="panel" role="tabpanel" id="p-back" aria-labelledby="t-back" hidden>
+          <div class="shot"><img src="images/stores.jpg" alt="Stores overview: stock value per store, low stock, requisitions and purchase orders waiting" width="1600" height="1000" loading="lazy"></div>
+          <ul><li>Several stores, bin cards, counts, expiry dates, barcodes</li><li>Requisition, purchase request, approval, order, delivery</li><li>Staff files, contracts, leave and rota</li><li>Staff clock by PIN with lateness and no-shows</li><li>Payroll with PAYE, pension and payslips</li><li>Every movement reaches the accounts with the day</li></ul>
+        </div>
+        <div class="panel" role="tabpanel" id="p-money" aria-labelledby="t-money" hidden>
+          <div class="shot"><img src="images/ledger-owners.jpg" alt="Owners' view in StaySuite Ledger: revenue, gross operating profit and each department's profit month by month" width="1600" height="1000" loading="lazy"></div>
+          <ul><li>Cashier shifts: open with a float, count at close, variance alerts</li><li>Card terminal references on every card payment</li><li>Daily report with ADR, RevPAR and revenue by outlet</li><li>StaySuite Ledger: general ledger, VAT and WHT, bank reconciliation</li><li>Owners' view of profit by department, month by month</li><li>Daily summary sent to management on WhatsApp</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band ready" id="ready">
+  <div class="wrap">
+    <span class="eyebrow">Why StaySuite</span>
+    <h2 style="margin-top:12px">Built for how hotels in Nigeria actually run</h2>
+    <div class="grid3">
+      <div class="point"><span class="tag">ON YOUR SERVER</span><h3>Keeps working offline</h3><p>StaySuite runs on a server in your hotel. When the internet goes, the desk, tills, kitchen screens and printers carry on. Backups are copied off site every night.</p></div>
+      <div class="point"><span class="tag">NAIRA FIRST</span><h3>Local money and tax</h3><p>Prices in naira with a dollar guide for foreign guests, 7.5% VAT, withholding tax, PAYE and pension. No conversion from a foreign product.</p></div>
+      <div class="point"><span class="tag">ONE SET OF FIGURES</span><h3>Fewer leaks</h3><p>Every sale, charge and stock movement is tied to a person and a shift. Managers see variances the same day, not at month-end.</p></div>
+      <div class="point"><span class="tag">YOUR DATA</span><h3>You own your records</h3><p>Guest, sales and staff data stay in your hotel's database. Ask for a full copy at any time.</p></div>
+      <div class="point"><span class="tag">REAL HARDWARE</span><h3>Works with what you have</h3><p>Thermal receipt and kitchen printers, card terminals, MikroTik routers and UniFi Wi-Fi, PCs, tablets and phones.</p></div>
+      <div class="point"><span class="tag">LOCAL SUPPORT</span><h3>A team you can call</h3><p>Set-up, data loading, training on site and support from iVision Smart Resources, in your time zone.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="brand">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Your hotel, your brand</span>
+      <h2 style="margin-top:12px">Set up for your property in an afternoon</h2>
+      <p class="lede" style="margin-top:14px">An administrator sets the hotel's name, logo, colours, contact details and website text on one page. Guests see your hotel, not ours.</p>
+      <ul class="checks"><li>Your logo on the website, the guest app and printed slips</li><li>Your colours across the staff app, website and guest app</li><li>Booking numbers with your letters, like PG-000123</li><li>Switch modules on as the hotel adds a spa, a bar or a second store</li></ul>
+      <div class="swatches" aria-label="Example colours"><span class="sw"><i style="background:#1F5C4A"></i>StaySuite green</span><span class="sw"><i style="background:#7A1F3D"></i>Your colour</span><span class="sw"><i style="background:#C9A227"></i>Accent</span></div>
+    </div>
+    <div class="shot"><img src="images/settings.jpg" alt="Hotel settings page: hotel name, contact details, website text, colours, logo and the plan's modules" width="1440" height="2174" loading="lazy" style="aspect-ratio:1440/1100;object-fit:cover;object-position:top"></div>
+  </div>
+</section>
+
+<section class="band ready" id="plans">
+  <div class="wrap">
+    <span class="eyebrow">Plans</span>
+    <h2 style="margin-top:12px">Pay monthly, or buy it once</h2>
+    <p class="lede" style="margin-top:14px">Every plan includes the front office, the guest app and the staff app. Set-up, data loading and training are quoted once for your property.</p>
+    <div class="plans">
+      <article class="plan"><h3>Essentials</h3><span class="for">Hotels up to 40 rooms</span><div class="price">₦150,000<small>a month</small></div>
+        <ul><li>Bookings, room map and calendar</li><li>Front desk, cashier and reports</li><li>Housekeeping, maintenance, laundry</li><li>Guest app and staff app</li></ul></article>
+      <article class="plan featured"><h3>Professional</h3><span class="for">40 to 150 rooms</span><div class="price">₦3,500<small>per room a month, minimum ₦250,000</small></div>
+        <ul><li>Everything in Essentials</li><li>Restaurants and bars with kitchen screens</li><li>Stores and procurement</li><li>StaySuite Ledger accounts</li><li>HR, staff clock and payroll</li></ul></article>
+      <article class="plan"><h3>Resort</h3><span class="for">Resorts and estates</span><div class="price">₦5,000<small>per room a month, minimum ₦500,000</small></div>
+        <ul><li>Everything in Professional</li><li>Golf, spa, gym, events, club nights</li><li>Website and booking engine, loyalty</li><li>AI concierge and staff assistant</li><li>Wi-Fi automation, WhatsApp daily report</li></ul></article>
+    </div>
+    <div class="licence"><table>
+      <thead><tr><th>One-time licence</th><th>Licence</th><th>Support from year two</th></tr></thead>
+      <tbody><tr><td>Essentials</td><td class="num">from ₦3,500,000</td><td>20% of the licence a year</td></tr>
+      <tr><td>Professional</td><td class="num">from ₦10,000,000</td><td>20% of the licence a year</td></tr>
+      <tr><td>Resort</td><td class="num">from ₦20,000,000</td><td>20% of the licence a year</td></tr></tbody>
+    </table></div>
+    <p class="note">Prices in naira, excluding VAT (7.5%). Monthly plans are billed quarterly from go-live and include updates, support and backup monitoring. The first year of support is included with a licence.</p>
+  </div>
+</section>
+
+<section class="band" id="delivery">
+  <div class="wrap">
+    <span class="eyebrow">Getting started</span>
+    <h2 style="margin-top:12px">From first demo to go-live</h2>
+    <div class="steps">
+      <div class="step"><h3>Demo</h3><p>We show StaySuite with your room types and prices.</p></div>
+      <div class="step"><h3>Set-up</h3><p>Server, network, printers and terminals installed and tested.</p></div>
+      <div class="step"><h3>Your data</h3><p>Rooms, rates, menus, stock, suppliers and staff loaded.</p></div>
+      <div class="step"><h3>Training</h3><p>On site, department by department, on your own data.</p></div>
+      <div class="step"><h3>Go-live</h3><p>A parallel run, then support from our team.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ready" id="faq">
+  <div class="wrap">
+    <span class="eyebrow">Questions</span>
+    <h2 style="margin-top:12px">What hotels ask us</h2>
+    <div class="faq">
+      <details open><summary>Do we need the internet for StaySuite to work?</summary><p>No. StaySuite runs on a server inside the hotel, so check-ins, sales, printing and reports carry on during an outage. The internet is needed only for online bookings, the AI concierge, WhatsApp messages and the off-site backup copy.</p></details>
+      <details><summary>Who owns our data?</summary><p>You do. Your guest, sales, stock and staff records stay in your hotel's database and can be exported at any time. StaySuite itself is licensed to you by iVision Smart Resources.</p></details>
+      <details><summary>Can we start small and add modules later?</summary><p>Yes. Start with Essentials and switch on restaurants, stores, payroll or the spa when you are ready. Your existing data stays as it is.</p></details>
+      <details><summary>What hardware do we need?</summary><p>One server PC for the hotel, the PCs and tablets you already have, and 80 mm thermal printers for receipts and kitchen tickets. We advise on anything missing before set-up.</p></details>
+      <details><summary>We use Excel and paper today. Can you move us over?</summary><p>Yes. We load your rooms, rates, menus, stock, suppliers and staff, and run StaySuite alongside your current method for a month before you switch.</p></details>
+      <details><summary>Does it work with Booking.com, Paystack and our card terminals?</summary><p>Card terminal references are recorded on every payment today. Online payment and OTA channel connections are set up per hotel; ask us about your providers during the demo.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band close">
+  <div class="wrap">
+    <div><h2>See StaySuite with your own rooms</h2><p class="lede" style="margin-top:12px">Tell us about your property and we will set up a demo with your room types and prices.</p></div>
+    <a class="btn primary" href="https://i-visionsmart.com" target="_blank" rel="noopener">Book a demo</a>
+  </div>
+</section>
+<footer><div class="wrap"><span>iVision StaySuite is a product of iVision Smart Resources</span><span>© 2026 iVision Smart Resources · i-visionsmart.com</span></div></footer>
+
+<script>
+(function(){
+  var tabs=[].slice.call(document.querySelectorAll('[role="tab"]'));
+  function show(t,focus){tabs.forEach(function(x){var on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden=!on;});if(focus)t.focus();}
+  tabs.forEach(function(t,i){t.addEventListener('click',function(){show(t)});
+    t.addEventListener('keydown',function(e){var k=e.key,n=null;
+      if(k==='ArrowDown'||k==='ArrowRight')n=tabs[(i+1)%tabs.length];
+      if(k==='ArrowUp'||k==='ArrowLeft')n=tabs[(i-1+tabs.length)%tabs.length];
+      if(n){e.preventDefault();show(n,true);}});});
+})();
+</script>

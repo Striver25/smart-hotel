@@ -103,7 +103,7 @@ class Guest(Base):
 class Reservation(Base):
     __tablename__ = "reservations"
     id: Mapped[int] = mapped_column(primary_key=True)
-    code: Mapped[str] = mapped_column(String(12), unique=True)          # e.g. ZR-000123
+    code: Mapped[str] = mapped_column(String(12), unique=True)          # e.g. ZR-000123 (prefix set on the Settings page)
     guest_id: Mapped[int] = mapped_column(ForeignKey("guests.id"))
     room_type_id: Mapped[int] = mapped_column(ForeignKey("room_types.id"))
     room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id"))

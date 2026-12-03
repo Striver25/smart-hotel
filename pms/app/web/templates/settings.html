@@ -4,7 +4,8 @@
 <form class="panel" method="post" action="/settings"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Hotel</h2>
 <div class="row">{% for key in ['name', 'place', 'phone', 'email', 'whatsapp'] %}<div><label for="f_{{ key }}">{{ fields[key][0] }}</label>
 <input id="f_{{ key }}" name="{{ key }}" value="{{ b[key] }}" maxlength="{{ fields[key][1] }}" {{ 'required' if key == 'name' }} {{ 'type=email' if key == 'email' }}></div>{% endfor %}</div>
-<div><label for="f_address">{{ fields.address[0] }}</label><input id="f_address" name="address" value="{{ b.address }}" maxlength="{{ fields.address[1] }}"></div>
+<div class="row"><div style="flex:3"><label for="f_address">{{ fields.address[0] }}</label><input id="f_address" name="address" value="{{ b.address }}" maxlength="{{ fields.address[1] }}"></div>
+<div><label for="f_prefix">Booking number letters (new bookings: {{ b.booking_prefix }}-000123)</label><input id="f_prefix" name="booking_prefix" value="{{ b.booking_prefix }}" maxlength="4" pattern="[A-Za-z]{1,4}" required></div></div>
 <h2 style="margin-top:18px">Website</h2>
 <div><label for="f_tagline">{{ fields.tagline[0] }} (under "Welcome to {{ b.name }}")</label><textarea id="f_tagline" name="tagline" rows="2" maxlength="{{ fields.tagline[1] }}" placeholder="{{ default_tagline }}">{{ b.tagline }}</textarea></div>
 <div><label for="f_about">{{ fields.about[0] }}: shown on the home page; leave empty to hide</label><textarea id="f_about" name="about" rows="4" maxlength="{{ fields.about[1] }}">{{ b.about }}</textarea></div>

@@ -103,6 +103,7 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
             t.context_processors[:] = [c for c in t.context_processors
                                        if getattr(c, "__qualname__", "") != _brand_context.__qualname__] + [_brand_context]
     add_module_gate(app)
+    branding.START_NAME = s.hotel_name
     from .web.settings_page import router as settings_router
     app.include_router(router)
     app.include_router(settings_router)

@@ -123,3 +123,16 @@ def test_addresses_map_to_modules():
     assert m("/hr-leave") == ("hr",) and m("/hr") == ("hr",) and m("/pos/orders/3") == ("fnb",)
     assert m("/g/abc/book") == ("spa", "golf") and m("/g/abc/book/spa") == ("spa",) and m("/g/abc/ask") == ("ai",)
     assert m("/hrx") == () and m("/bookings") == ()
+
+
+def test_booking_numbers_use_the_hotels_letters(app, fd, db):
+    from tests.test_frontdesk import book
+    assert branding.initials("Zuma Rock Resort") == "ZR" and branding.initials("Palm Grove Hotel") == "PG"
+    assert branding.initials("123") == "BK"
+    assert book(fd, db).code.startswith("MH-")                      # "My Hotel" until the name is set
+    c = admin(app)
+    post(c, "/settings", {"name": "Palm Grove Hotel"})
+    assert book(fd, db).code.startswith("PG-")
+    assert "1 to 4 letters" in post(c, "/settings", {"booking_prefix": "PG1"}).text
+    post(c, "/settings", {"booking_prefix": "pgh"})
+    assert book(fd, db).code.startswith("PGH-") and branding.current(app).booking_prefix == "PGH"

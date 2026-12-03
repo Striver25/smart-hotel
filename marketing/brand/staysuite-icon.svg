@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="iVision StaySuite">
+<rect x="0" y="0" width="512" height="512" rx="112.0" fill="#1F5C4A"/>
+<polyline points="122.0,212.0 256.0,100.0 390.0,212.0" fill="none" stroke="#C9A227" stroke-width="36.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path fill="#FFFFFF" transform="translate(172.50 392.0) scale(0.12207 -0.12207)" d="M689 -24C1073 -24 1301 153 1301 453C1301 683 1158 814 828 880L697 906C527 941 456 986 456 1067C456 1160 551 1225 687 1225C829 1225 924 1149 934 1026H1267C1258 1331 1039 1514 682 1514C332 1514 96 1327 96 1050C96 833 245 689 536 629L689 598C868 561 945 512 945 427C945 329 844 265 692 265C520 265 415 349 410 492H67C67 163 292 -24 689 -24Z"/>
+</svg>

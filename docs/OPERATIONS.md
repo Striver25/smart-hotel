@@ -252,7 +252,7 @@ menu). Changes reach every screen within 15 seconds and are recorded in the audi
 
 | Section | What it sets | Where it shows |
 |---|---|---|
-| Hotel | Name, town/state/country, phone, email, address, WhatsApp | Website header and footer, guest app, staff menu bar, printed slips, payslips, WhatsApp report, AI answers |
+| Hotel | Name, town/state/country, phone, email, address, WhatsApp, booking number letters (default: the first letters of the hotel name, e.g. ZR) | Website header and footer, guest app, staff menu bar, printed slips, payslips, WhatsApp report, AI answers |
 | Website | Welcome text under the hotel name; an "About" paragraph (empty = hidden) | Public website home page |
 | Colours | Main colour and accent colour | Staff app, website, guest app (dark mode uses a lighter shade automatically) |
 | Logo | PNG, JPEG or WebP under 300 KB (SVG is refused because it can carry scripts) | Website header, guest app header, Settings |
