@@ -96,24 +96,17 @@ one way to lay it out. Use the text as it is, shorten it, or split it over sever
 
 ## Plans
 
-**Heading:** Pay monthly, or buy it once
-**Text:** Every plan includes the front office, the guest app and the staff app. Set-up, data loading and training are quoted once for your property.
+**Heading:** Three plans, one system
+**Text:** Every plan includes the front office, the guest app and the staff app. Choose a monthly subscription or a one-time licence; we quote for your property after the demo.
+**Button:** Ask for a quote
 
-| Plan | For | Monthly | Includes |
-|---|---|---|---|
-| Essentials | Hotels up to 40 rooms | ₦150,000 a month | Bookings, room map and calendar; front desk, cashier and reports; housekeeping, maintenance, laundry; guest app and staff app |
-| Professional | 40 to 150 rooms | ₦3,500 per room a month, minimum ₦250,000 | Everything in Essentials; restaurants and bars with kitchen screens; stores and procurement; StaySuite Ledger accounts; HR, staff clock and payroll |
-| Resort | Resorts and estates | ₦5,000 per room a month, minimum ₦500,000 | Everything in Professional; golf, spa, gym, events, club nights; website and booking engine, loyalty; AI concierge and staff assistant; Wi-Fi automation, WhatsApp daily report |
-
-| One-time licence | Licence | Support from year two |
+| Plan | For | Includes |
 |---|---|---|
-| Essentials | from ₦3,500,000 | 20% of the licence a year |
-| Professional | from ₦10,000,000 | 20% of the licence a year |
-| Resort | from ₦20,000,000 | 20% of the licence a year |
+| Essentials | Hotels up to 40 rooms | Bookings, room map and calendar; front desk, cashier and reports; housekeeping, maintenance, laundry; guest app and staff app |
+| Professional | 40 to 150 rooms | Everything in Essentials; restaurants and bars with kitchen screens; stores and procurement; StaySuite Ledger accounts; HR, staff clock and payroll |
+| Resort | Resorts and estates | Everything in Professional; golf, spa, gym, events, club nights; website and booking engine, loyalty; AI concierge and staff assistant; Wi-Fi automation, WhatsApp daily report |
 
-Small print: Prices in naira, excluding VAT (7.5%). Monthly plans are billed quarterly from go-live and include updates, support and backup monitoring. The first year of support is included with a licence.
-
-The prices are the same as in the client proposal (`docs/sales/iVision-StaySuite-Proposal.docx`). If you would rather not publish them, replace the table with "Plans from ₦150,000 a month. Ask for a quote."
+Prices are not published on the website; they are given in the client proposal (`docs/sales/iVision-StaySuite-Proposal.docx`).
 
 ## Getting started
 

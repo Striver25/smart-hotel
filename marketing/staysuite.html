@@ -103,12 +103,9 @@ p{margin:0}
 .plan{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:14px}
 .plan.featured{border:2px solid var(--green)}
 .plan .for{color:var(--muted);font-size:14px}
-.price{font:800 30px/1.1 var(--head);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.price small{display:block;font:500 14px/1.4 var(--body);color:var(--muted);letter-spacing:0;margin-top:4px}
 .plan ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
 .plan li{padding-left:18px;position:relative}
 .plan li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--gold)}
-.licence{margin-top:18px;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
 th,td{text-align:left;padding:14px 18px;border-bottom:1px solid var(--line)}
 th{font:600 12px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -252,23 +249,17 @@ footer .wrap{padding-block:22px;display:flex;justify-content:space-between;gap:1
 <section class="band ready" id="plans">
   <div class="wrap">
     <span class="eyebrow">Plans</span>
-    <h2 style="margin-top:12px">Pay monthly, or buy it once</h2>
-    <p class="lede" style="margin-top:14px">Every plan includes the front office, the guest app and the staff app. Set-up, data loading and training are quoted once for your property.</p>
+    <h2 style="margin-top:12px">Three plans, one system</h2>
+    <p class="lede" style="margin-top:14px">Every plan includes the front office, the guest app and the staff app. Choose a monthly subscription or a one-time licence; we quote for your property after the demo.</p>
     <div class="plans">
-      <article class="plan"><h3>Essentials</h3><span class="for">Hotels up to 40 rooms</span><div class="price">₦150,000<small>a month</small></div>
+      <article class="plan"><h3>Essentials</h3><span class="for">Hotels up to 40 rooms</span>
         <ul><li>Bookings, room map and calendar</li><li>Front desk, cashier and reports</li><li>Housekeeping, maintenance, laundry</li><li>Guest app and staff app</li></ul></article>
-      <article class="plan featured"><h3>Professional</h3><span class="for">40 to 150 rooms</span><div class="price">₦3,500<small>per room a month, minimum ₦250,000</small></div>
+      <article class="plan featured"><h3>Professional</h3><span class="for">40 to 150 rooms</span>
         <ul><li>Everything in Essentials</li><li>Restaurants and bars with kitchen screens</li><li>Stores and procurement</li><li>StaySuite Ledger accounts</li><li>HR, staff clock and payroll</li></ul></article>
-      <article class="plan"><h3>Resort</h3><span class="for">Resorts and estates</span><div class="price">₦5,000<small>per room a month, minimum ₦500,000</small></div>
+      <article class="plan"><h3>Resort</h3><span class="for">Resorts and estates</span>
         <ul><li>Everything in Professional</li><li>Golf, spa, gym, events, club nights</li><li>Website and booking engine, loyalty</li><li>AI concierge and staff assistant</li><li>Wi-Fi automation, WhatsApp daily report</li></ul></article>
     </div>
-    <div class="licence"><table>
-      <thead><tr><th>One-time licence</th><th>Licence</th><th>Support from year two</th></tr></thead>
-      <tbody><tr><td>Essentials</td><td class="num">from ₦3,500,000</td><td>20% of the licence a year</td></tr>
-      <tr><td>Professional</td><td class="num">from ₦10,000,000</td><td>20% of the licence a year</td></tr>
-      <tr><td>Resort</td><td class="num">from ₦20,000,000</td><td>20% of the licence a year</td></tr></tbody>
-    </table></div>
-    <p class="note">Prices in naira, excluding VAT (7.5%). Monthly plans are billed quarterly from go-live and include updates, support and backup monitoring. The first year of support is included with a licence.</p>
+    <p style="margin-top:24px"><a class="btn primary" href="https://i-visionsmart.com" target="_blank" rel="noopener">Ask for a quote</a></p>
   </div>
 </section>
 

@@ -4,7 +4,7 @@ Everything needed to add iVision StaySuite to i-visionsmart.com.
 
 | File | What it is |
 |---|---|
-| `website-copy.md` | All the text: page title and search description, hero, features, why StaySuite, plans and prices, steps, questions, short versions |
+| `website-copy.md` | All the text: page title and search description, hero, features, why StaySuite, plans, steps, questions, short versions |
 | `staysuite.html` | A finished product page using that text and these pictures; a layout to copy or adapt |
 | `brand/staysuite-logo.svg`, `.png` | Logo for light backgrounds |
 | `brand/staysuite-logo-on-dark.svg`, `.png` | Logo for dark backgrounds (transparent) |
@@ -55,5 +55,5 @@ python pms\scripts\demo.py --hotel "Palm Grove Hotel" --place "Abuja, FCT, Niger
 ## Before publishing
 
 - Point the **Book a demo** buttons at your contact page or WhatsApp.
-- Decide whether to show prices (see the note under Plans in `website-copy.md`).
+- Prices are left out on purpose: they go in each client's proposal.
 - Do not name Zuma Rock Resort as a client until they agree in writing.
