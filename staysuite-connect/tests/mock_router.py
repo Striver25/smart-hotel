@@ -18,7 +18,7 @@ class MockRouter:
         # what /rest/system/... and the hotspot menus return, as on a configured CCR2116
         self.resource = {"version": "7.16.1 (stable)", "board-name": "CCR2116-12G-4S+", "uptime": "1d2h3m",
                          "architecture-name": "arm64"}
-        self.identity = {"name": "StaySuite-Router"}
+        self.identity = {"name": "staysuite-gw"}
         self.hotspots = [{".id": "*1", "name": "hs-guest", "interface": "vlan20-guest", "profile": "hsprof-guest",
                           "disabled": "false"}]
         self.hotspot_profiles = [{".id": "*1", "name": "hsprof-guest", "login-by": "http-chap,http-pap",

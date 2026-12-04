@@ -12,6 +12,11 @@
 # PORTS
 #   ether1         WAN: internet (DHCP client; a static option is below)
 #   sfp-sfpplus1   Trunk to the UniFi core switch (10G). ether2 is a copper alternative to the same trunk.
+#   ether3         Access port: Guest (VLAN 20)      - plug a laptop in to test the guest login page
+#   ether4         Access port: Staff (VLAN 30)
+#   ether5         Access port: Devices (VLAN 40)    - e.g. a receipt printer or card terminal
+#   ether6         Access port: Management (untagged)
+#   ether7-12      Free
 #   ether13        Rescue/lab port: 192.168.88.1/24, never in the bridge, Winbox always works here.
 #
 # NETWORKS (VLAN on the trunk)
@@ -47,10 +52,16 @@ add name=MGMT comment="may manage the router"
 /interface bridge port
 add bridge=bridge1 interface=sfp-sfpplus1 pvid=1 comment="trunk to core switch (EDIT)"
 add bridge=bridge1 interface=ether2 pvid=1 comment="copper trunk alternative (EDIT)"
+# Access ports: one network each, untagged, for testing or a device plugged straight into the router.
+# Tagged frames are refused on them, so a device cannot jump to another VLAN.
+add bridge=bridge1 interface=ether3 pvid=20 frame-types=admit-only-untagged-and-priority-tagged ingress-filtering=yes comment="access: guest"
+add bridge=bridge1 interface=ether4 pvid=30 frame-types=admit-only-untagged-and-priority-tagged ingress-filtering=yes comment="access: staff"
+add bridge=bridge1 interface=ether5 pvid=40 frame-types=admit-only-untagged-and-priority-tagged ingress-filtering=yes comment="access: devices"
+add bridge=bridge1 interface=ether6 pvid=1 frame-types=admit-only-untagged-and-priority-tagged ingress-filtering=yes comment="access: management"
 /interface bridge vlan
-add bridge=bridge1 vlan-ids=20 tagged=bridge1,sfp-sfpplus1,ether2 comment=guest
-add bridge=bridge1 vlan-ids=30 tagged=bridge1,sfp-sfpplus1,ether2 comment=staff
-add bridge=bridge1 vlan-ids=40 tagged=bridge1,sfp-sfpplus1,ether2 comment=devices
+add bridge=bridge1 vlan-ids=20 tagged=bridge1,sfp-sfpplus1,ether2 untagged=ether3 comment=guest
+add bridge=bridge1 vlan-ids=30 tagged=bridge1,sfp-sfpplus1,ether2 untagged=ether4 comment=staff
+add bridge=bridge1 vlan-ids=40 tagged=bridge1,sfp-sfpplus1,ether2 untagged=ether5 comment=devices
 /interface vlan
 add interface=bridge1 name=vlan20-guest vlan-id=20
 add interface=bridge1 name=vlan30-staff vlan-id=30

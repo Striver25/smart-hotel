@@ -16,8 +16,28 @@ The router configuration is `staysuite-connect/deploy/router-setup.rsc`. Read it
 
 ```
 Internet ── ether1 [CCR2116] sfp-sfpplus1 ══ trunk ══ UniFi core switch ── switches ── U6+ access points
+                      │ether3-6 access ports: guest, staff, devices, management (one network each)
                       │ether13 (rescue/lab: 192.168.88.1, Winbox always works)
 ```
+
+### Router ports
+
+| Port | Use | Network |
+|---|---|---|
+| ether1 | Internet | WAN |
+| ether2 | Copper trunk (instead of sfp-sfpplus1) | All, VLANs tagged |
+| ether3 | Access port | Guest (VLAN 20) |
+| ether4 | Access port | Staff (VLAN 30) |
+| ether5 | Access port | Devices (VLAN 40) |
+| ether6 | Access port | Management |
+| ether7-12 | Free | |
+| ether13 | Rescue and lab | 192.168.88.1, not in the bridge |
+| sfp-sfpplus1 | Trunk to the UniFi core switch (10G) | All, VLANs tagged |
+
+An access port puts whatever is plugged into it on one network, without any VLAN settings on the device. It refuses
+tagged frames, so a device on it cannot jump to another network. Use them to test each network with a laptop, or for
+a printer or card terminal in the server room. To change which network a port is on, change its `pvid` (and the
+`untagged=` port in the matching `/interface bridge vlan` line).
 
 | Network | VLAN | Addresses | Who is on it | Can reach |
 |---|---|---|---|---|
@@ -95,7 +115,26 @@ which room type uses which profile, edit `DEFAULT_PROFILES` in `staysuite_connec
    router's HTTPS certificate.
 7. **Connect the internet:** plug the internet into **ether1**. In **IP > DHCP Client**, ether1 should show *bound*.
 
-### 3. Set up the access point (UniFi)
+### 3. Test each network with a laptop (access ports)
+
+Before any access point, check the VLANs and the firewall with one laptop, moving its cable from port to port.
+Turn the laptop's Wi-Fi off so it only uses the cable. After each move, wait a few seconds for a new address
+(`ipconfig` on Windows). With a second laptop or a phone on another port you can check that the networks cannot
+reach each other (ping its address, with ping allowed in its firewall; the router itself answers pings on every network, so ping the device, not the
+router).
+
+| # | Cable in | Laptop gets | Should work | Should be refused |
+|---|---|---|---|---|
+| P1 | ether3 (guest) | 10.20.x.x, gateway 10.20.0.1 | A web page opens the hotel's Wi-Fi login page; after entering a code (test 1 in step 6), the internet | Internet before login; Winbox or https://10.20.0.1; a second laptop on ether4 or ether5 |
+| P2 | ether4 (staff) | 10.30.x.x | The internet; https://10.10.0.5 once the StaySuite server is there | Winbox to the router; a second laptop on ether3 or ether5 |
+| P3 | ether5 (devices) | 10.40.x.x | The internet | Winbox to the router; a second laptop on ether3 or ether4 |
+| P4 | ether6 (management) | 10.10.0.1xx | Winbox and https://10.10.0.1; the internet; anything on the other networks | Nothing |
+| P5 | ether13 (rescue) | 192.168.88.x | Winbox, always | Nothing |
+
+On ether3 the laptop goes through exactly what a guest phone goes through on ROYAL-GUEST, so the whole check-in to
+check-out test (step 6) can be done with the laptop alone if the access point is not ready yet.
+
+### 4. Set up the access point (UniFi)
 
 1. **Connect the AP:** plug the U6+ into the PoE switch or injector, and connect that to **ether2** (or to
    sfp-sfpplus1 through a switch). The AP gets a 10.10.0.x address from the router.
@@ -109,7 +148,7 @@ which room type uses which profile, edit `DEFAULT_PROFILES` in `staysuite_connec
    **Guest-VLAN20**. Turn **Client Device Isolation** on. Leave the UniFi **Hotspot / guest portal** off: the
    MikroTik shows the login page.
 
-### 4. Point StaySuite at the router
+### 5. Point StaySuite at the router
 
 Copy `router-ca.crt` into the `staysuite-connect` folder. Then, on the laptop (Windows PowerShell):
 
@@ -134,7 +173,7 @@ Every line should be `[OK  ]`. The last check creates a test code on the router 
 | Missing `ss-…` profiles | The import stopped early. Look for `failure:` lines. |
 | `Code-only login` fails | `/ip hotspot profile set hsprof-guest login-by=http-chap,http-pap` |
 
-### 5. Check-in to Wi-Fi with the demo
+### 6. Check-in to Wi-Fi with the demo
 
 In the same PowerShell window:
 
