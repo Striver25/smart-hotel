@@ -27,7 +27,8 @@ Logs: `journalctl -u staysuite-pms -u staysuite-ledger -u staysuite-connect`. Ad
 **Testing before the router's DNS is ready:** staff open `https://pms.hotel.internal` and
 `https://accounts.hotel.internal` after adding those names to each Windows PC's hosts file and trusting
 `/opt/staysuite/staysuite-root.crt`. To test the guest app on a phone, run the installer once with
-`GUEST_HOST=<server IP>` (it is remembered). Printable steps: [Server-Access-Steps.pdf](Server-Access-Steps.pdf).
+`GUEST_HOST=<server IP>` (it is remembered). In that test mode, phones and tablets also reach the PMS and the
+staff app at `https://<server IP>:8443/app`, because they can't use a hosts file. Printable steps: [Server-Access-Steps.pdf](Server-Access-Steps.pdf).
 Don't use names ending in `.local`: iPhones and Macs never look them up in DNS.
 
 **Guest Wi-Fi (StaySuite Connect)** is installed too, but stays **off** until the router is ready: the PMS works

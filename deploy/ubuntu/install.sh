@@ -209,6 +209,14 @@ CADDYFILE=/etc/caddy/Caddyfile
 [ "$SKIP_SYSTEMD" = 1 ] && CADDYFILE="$STAYSUITE_HOME/Caddyfile"
 sed "s#pms.hotel.internal#$PMS_HOST#; s#accounts.hotel.internal#$LEDGER_HOST#; s#guest.hotel.internal#$GUEST_HOST#" \
   "$CODE/deploy/Caddyfile" > "$CADDYFILE"
+# Test mode (GUEST_HOST is an IP address): phones can't use a hosts file, so staff also get the PMS at
+# https://<IP>:8443 until the router's DNS is set up. Rerun with a name as GUEST_HOST to remove it.
+STAFF_TEST_URL=""
+if [[ "$GUEST_HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  STAFF_TEST_URL="https://$GUEST_HOST:8443"
+  printf '\n# Staff on phones before DNS (test only)\n%s:8443 {\n\ttls internal\n\treverse_proxy 127.0.0.1:8000\n}\n' \
+    "$GUEST_HOST" >> "$CADDYFILE"
+fi
 if command -v caddy >/dev/null; then
   caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1 || die "Caddyfile is not valid: caddy validate --config $CADDYFILE"
   if [ "$SKIP_SYSTEMD" != 1 ]; then
@@ -220,6 +228,7 @@ if command -v caddy >/dev/null; then
 fi
 if [ "$SKIP_FIREWALL" != 1 ] && command -v ufw >/dev/null; then
   ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+  if [ -n "$STAFF_TEST_URL" ]; then ufw allow 8443/tcp >/dev/null; else ufw delete allow 8443/tcp >/dev/null 2>&1 || true; fi
   ufw default deny incoming >/dev/null; ufw --force enable >/dev/null
 fi
 
@@ -247,6 +256,7 @@ cat <<EOF
    PMS            https://$PMS_HOST
    StaySuite Ledger    https://$LEDGER_HOST
    Guest app      https://$GUEST_HOST
+$( [ -n "$STAFF_TEST_URL" ] && echo "   Staff phones   $STAFF_TEST_URL/app   (test only, until the router's DNS is set up)" )
    First logins   $LOGINS   (read it with: sudo cat $LOGINS)
    Guest Wi-Fi    $( [ "$WIFI_ON" = 1 ] && echo "ON: StaySuite Connect is linked to the router at $(envget "$CONNECT_ENV" ZC_ROUTER_URL)" \
                      || echo "OFF until the router is ready: set ZC_ROUTER_PASSWORD in $CONNECT_ENV, then run this script again" )
