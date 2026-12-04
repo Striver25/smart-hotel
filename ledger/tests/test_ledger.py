@@ -50,3 +50,14 @@ def test_control_accounts_only_through_sub_ledgers(db):
     with pytest.raises(L.LedgerError, match="control account"):
         L.create(db, "acc", on=D, memo="x", lines=[L.Line(L.by_tag(db, "debtors").id, debit=100),
                                                    L.Line(acc(db, "4900").id, credit=100)])
+
+
+def test_first_controller_again_resets_password(db):
+    """A reinstall that kept the database gives the existing account the new password instead of crashing."""
+    from staysuite_ledger.models import Role, User
+    from staysuite_ledger.security import verify_password
+    from staysuite_ledger.seed import create_user
+    create_user(db, "fc", "first-pass-123", Role.CONTROLLER, "Financial Controller")
+    create_user(db, "fc", "second-pass-456", Role.CONTROLLER, "Financial Controller")
+    users = db.scalars(select(User).where(User.username == "fc")).all()
+    assert len(users) == 1 and verify_password("second-pass-456", users[0].password_hash)

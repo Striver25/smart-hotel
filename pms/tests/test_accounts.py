@@ -223,3 +223,17 @@ def test_stores_day_reaches_the_ledger(db, ledger):
         ledger_hms.post(ldb, v2, "accountant")
         assert ldb.scalar(select(GoodsReceived)).bill_id is not None
         assert ledger_hms.check_balances(ldb, v2) == []
+
+
+def test_first_admin_again_resets_password(db):
+    """A reinstall that kept the database gives the existing admin the new password instead of crashing."""
+    from app.models import StaffUser
+    from app.security import verify_password
+    from app.seed import create_user
+    create_user(db, "itadmin", "first-pass-123", Role.ADMIN, "Administrator")
+    u = db.scalar(select(StaffUser).where(StaffUser.username == "itadmin"))
+    u.failed_logins, u.active = 5, False
+    db.commit()
+    create_user(db, "itadmin", "second-pass-456", Role.ADMIN, "Administrator")
+    u = db.scalar(select(StaffUser).where(StaffUser.username == "itadmin"))
+    assert verify_password("second-pass-456", u.password_hash) and u.active and u.failed_logins == 0

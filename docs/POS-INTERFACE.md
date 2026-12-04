@@ -22,7 +22,7 @@ Errors: 401 bad or disabled key · 422 no checked-in guest with that room and la
 Example:
 
 ```bash
-curl -X POST https://pms.hotel.local/api/pos/v1/room-charges \
+curl -X POST https://pms.hotel.internal/api/pos/v1/room-charges \
   -H "Authorization: Bearer zr_xxxxxxxx_..." -H "Content-Type: application/json" \
   -d '{"reference":"T-1001","room":"B1-118","last_name":"Bello","amount_kobo":1200000,"description":"Pool bar","items":[{"name":"Beer","qty":3,"amount_kobo":1200000}]}'
 ```

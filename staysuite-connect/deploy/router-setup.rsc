@@ -110,11 +110,11 @@ add address=10.40.0.0/24 gateway=10.40.0.1 dns-server=10.40.0.1 comment=devices
 
 /ip dns set allow-remote-requests=yes
 /ip dns static
-add name=router.hotel.local address=10.10.0.1
+add name=router.hotel.internal address=10.10.0.1
 add name=unifi address=10.10.0.4 comment="UniFi APs find the controller by this name (EDIT)"
-add name=pms.hotel.local address=10.10.0.5
-add name=accounts.hotel.local address=10.10.0.5
-add name=guest.hotel.local address=10.10.0.6
+add name=pms.hotel.internal address=10.10.0.5
+add name=accounts.hotel.internal address=10.10.0.5
+add name=guest.hotel.internal address=10.10.0.6
 
 # --- 7. Firewall: traffic to the router ------------------------------------------------------------------
 /ip firewall filter
@@ -177,8 +177,8 @@ add name=ss-conference shared-users=1 rate-limit=10M/10M idle-timeout=15m keepal
 # --- 11. HTTPS certificate for the REST API --------------------------------------------------------------
 /certificate add name=ss-ca common-name=staysuite-router-ca key-usage=key-cert-sign,crl-sign days-valid=3650
 /certificate sign ss-ca
-/certificate add name=ss-https common-name=router.hotel.local days-valid=3650 \
-    subject-alt-name=DNS:router.hotel.local,IP:10.10.0.1,IP:192.168.88.1
+/certificate add name=ss-https common-name=router.hotel.internal days-valid=3650 \
+    subject-alt-name=DNS:router.hotel.internal,IP:10.10.0.1,IP:192.168.88.1
 /certificate sign ss-https ca=ss-ca
 /certificate export-certificate ss-ca file-name=router-ca
 

@@ -148,8 +148,12 @@ def seed_stores(session) -> None:
 def create_user(session, username: str, password: str, role: Role, full_name: str) -> StaffUser:
     if len(password) < 10:
         raise SystemExit("Password must be at least 10 characters")
-    u = StaffUser(username=username.lower(), full_name=full_name, role=role, password_hash=hash_password(password))
-    session.add(u)
+    u = session.scalar(select(StaffUser).where(StaffUser.username == username.lower()))
+    if u:  # a reinstall that kept the database: give the account the new password and unlock it
+        u.role, u.password_hash, u.active, u.failed_logins, u.locked_until = role, hash_password(password), True, 0, None
+    else:
+        u = StaffUser(username=username.lower(), full_name=full_name, role=role, password_hash=hash_password(password))
+        session.add(u)
     session.commit()
     return u
 

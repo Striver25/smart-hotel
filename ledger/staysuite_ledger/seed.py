@@ -183,8 +183,12 @@ def seed(db) -> None:
 def create_user(db, username: str, password: str, role: Role, full_name: str) -> User:
     if len(password) < 10:
         raise SystemExit("Password must be at least 10 characters")
-    u = User(username=username.strip().lower(), full_name=full_name, role=role, password_hash=hash_password(password))
-    db.add(u)
+    u = db.scalar(select(User).where(User.username == username.strip().lower()))
+    if u:  # a reinstall that kept the database: give the account the new password and unlock it
+        u.role, u.password_hash, u.active, u.failed_logins, u.locked_until = role, hash_password(password), True, 0, None
+    else:
+        u = User(username=username.strip().lower(), full_name=full_name, role=role, password_hash=hash_password(password))
+        db.add(u)
     db.commit()
     return u
 

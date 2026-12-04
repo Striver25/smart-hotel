@@ -29,14 +29,14 @@ Room-service orders appear as open orders in F&B with the guest's room pre-selec
 
 Guests' phones are on the guest VLAN (20); the PMS is on the management network. Allow exactly one path:
 
-1. Put a reverse proxy (Caddy or Nginx) in front of the PMS on a guest-facing address, e.g. `guest.hotel.local`,
+1. Put a reverse proxy (Caddy or Nginx) in front of the PMS on a guest-facing address, e.g. `guest.hotel.internal`,
    that forwards **only** `/g/*` and `/static/*`. Staff pages and `/api/*` must not be reachable from guest Wi-Fi.
-2. Add a DNS entry for `guest.hotel.local` on the MikroTik and set `PMS_GUEST_APP_URL=https://guest.hotel.local`.
+2. Add a DNS entry for `guest.hotel.internal` on the MikroTik and set `PMS_GUEST_APP_URL=https://guest.hotel.internal`.
 3. Firewall on the CCR2116: allow VLAN 20 → the proxy's IP on TCP 443 only. Example (adjust addresses):
 
    ```
    /ip firewall filter add chain=forward in-interface=vlan20-guest dst-address=10.10.0.6 protocol=tcp dst-port=443 action=accept comment="guest app" place-before=0
-   /ip dns static add name=guest.hotel.local address=10.10.0.6
+   /ip dns static add name=guest.hotel.internal address=10.10.0.6
    ```
 4. Optional: add the proxy to the hotspot walled garden so the app opens even before Wi-Fi login:
    `/ip hotspot walled-garden ip add dst-address=10.10.0.6 action=accept`.
@@ -44,7 +44,7 @@ Guests' phones are on the guest VLAN (20); the PMS is on the management network.
 Caddy example for the guest-facing proxy:
 
 ```
-guest.hotel.local {
+guest.hotel.internal {
     @guest path /g/* /static/*
     handle @guest { reverse_proxy 10.10.0.5:8000 }
     handle { respond 404 }
@@ -62,4 +62,4 @@ guest.hotel.local {
 ## To verify in the lab (stage 7)
 
 - The installed hotspot login page honours `dst` after an HTTP-PAP login on iPhone and Android captive portals.
-- Phones on VLAN 20 reach `guest.hotel.local` and nothing else on the management network.
+- Phones on VLAN 20 reach `guest.hotel.internal` and nothing else on the management network.

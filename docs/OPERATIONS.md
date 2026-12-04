@@ -24,6 +24,12 @@ both systems, takes the first backup and proves it restores. Safe to run again. 
 Logs: `journalctl -u staysuite-pms -u staysuite-ledger -u staysuite-connect`. Add `HOTEL_NAME="Zuma Rock Resort"` and
 `WIFI_SSID=ROYAL-GUEST` before `bash install.sh` on the first run to set the hotel name and the guest Wi-Fi name.
 
+**Testing before the router's DNS is ready:** staff open `https://pms.hotel.internal` and
+`https://accounts.hotel.internal` after adding those names to each Windows PC's hosts file and trusting
+`/opt/staysuite/staysuite-root.crt`. To test the guest app on a phone, run the installer once with
+`GUEST_HOST=<server IP>` (it is remembered). Printable steps: [Server-Access-Steps.pdf](Server-Access-Steps.pdf).
+Don't use names ending in `.local`: iPhones and Macs never look them up in DNS.
+
 **Guest Wi-Fi (StaySuite Connect)** is installed too, but stays **off** until the router is ready: the PMS works
 normally and check-ins simply issue no Wi-Fi code. To switch it on once the MikroTik is set up (docs/WIFI-ROUTER.md):
 
@@ -127,8 +133,8 @@ cd C:\StaySuite\smart-hotel\ledger
    http://127.0.0.1:8100/health answer `{"status":"ok"}`.
 3. DNS on the MikroTik, so staff PCs find the server by name:
    ```
-   /ip dns static add name=pms.hotel.local address=10.10.0.5
-   /ip dns static add name=accounts.hotel.local address=10.10.0.5
+   /ip dns static add name=pms.hotel.internal address=10.10.0.5
+   /ip dns static add name=accounts.hotel.internal address=10.10.0.5
    ```
 4. HTTPS: copy `deploy\Caddyfile` to `C:\StaySuite\tools`, then install Caddy as a service:
    ```bash
@@ -137,7 +143,7 @@ cd C:\StaySuite\smart-hotel\ledger
 5. Caddy is its own certificate authority for the LAN. Install its root certificate once on every staff PC and
    tablet: copy `%APPDATA%\Caddy\pki\authorities\local\root.crt` (of the account Caddy runs as) and import it into
    **Trusted Root Certification Authorities** (double-click it, or push it by Group Policy).
-6. Staff now use https://pms.hotel.local and https://accounts.hotel.local. Ports 8000 and 8100 answer only
+6. Staff now use https://pms.hotel.internal and https://accounts.hotel.internal. Ports 8000 and 8100 answer only
    on the server itself.
 
 ### Guest app certificate (decision needed)
@@ -238,7 +244,7 @@ If an upgrade goes wrong: restore the backup from step 1 and `git checkout` the 
 | Public website and booking engine (`/site`, `/book`) | Point the resort's public name (e.g. `book.<resort-domain>`) at the server's public address and give it a trusted certificate, as for the guest app. `PMS_BANK_DETAILS` for the deposit instructions. | The guest-facing Caddy site serves only `/g`, `/site`, `/book` and `/static`; staff pages stay unreachable. At most `PMS_WEBSITE_HOLDS_PER_HOUR` holds per connection; a hidden field stops form robots. |
 | AI concierge and staff assistant | `ANTHROPIC_API_KEY` in `pms\.env` (from console.anthropic.com, billed per use); the server must reach `api.anthropic.com` over HTTPS. `PMS_AI_MODEL` (default `claude-opus-5-5`). `PMS_AI=0` switches it off. | Without a key both still answer the common questions from built-in rules. The questions asked and the figures the assistant looked up are sent to Anthropic to produce the answer; nothing else from the database is. Chats are kept with the stay or staff user (table `ai_messages`). |
 | WhatsApp daily report | A Meta WhatsApp Business account: `PMS_WHATSAPP_TOKEN`, `PMS_WHATSAPP_PHONE_ID`, `PMS_WHATSAPP_REPORT_TO` (comma-separated numbers), and an approved template in `PMS_WHATSAPP_TEMPLATE` with one body variable. | Sent at 07:00 by the `staysuite-report.timer` (Ubuntu) with yesterday's figures; Reports also has "Share on WhatsApp" and "Send now". Without a template WhatsApp only delivers to numbers that wrote to the business in the last 24 hours. |
-| Staff clock kiosk (`/clock`) | A tablet at the staff entrance on the staff network, opened at `https://pms.hotel.local/clock`. HR sets each person's PIN on their staff file. | Five wrong PINs lock the kiosk session; late = more than `PMS_LATE_GRACE_MINUTES` after the shift start. |
+| Staff clock kiosk (`/clock`) | A tablet at the staff entrance on the staff network, opened at `https://pms.hotel.internal/clock`. HR sets each person's PIN on their staff file. | Five wrong PINs lock the kiosk session; late = more than `PMS_LATE_GRACE_MINUTES` after the shift start. |
 | Payroll | HR role user(s) on the Staff page. Check the PAYE bands in `pms/app/services/hr.py` with the tax adviser before the first live payroll. | An approved payroll goes to StaySuite Ledger with the day package of its pay date (6000, 6020, 2240, 2250, 2260). |
 
 ## 12. The staff app (phones, tablets and PCs)
@@ -249,7 +255,7 @@ device by themselves.
 
 1. Make sure the device trusts the hotel certificate (step 6). The app installs only over trusted HTTPS.
    On iPhone also turn it on under Settings → General → About → Certificate Trust Settings.
-2. On the device, open `https://pms.hotel.local/app` (or tap **Install the staff app on this device** on the
+2. On the device, open `https://pms.hotel.internal/app` (or tap **Install the staff app on this device** on the
    sign-in page) and follow the steps shown for Android, iPhone or Windows.
 3. The **StaySuite Staff** icon appears on the home screen, Start menu or taskbar. It opens full screen; on phones the
    menu folds behind **☰ Menu**. Long-press the icon on Android for shortcuts to the room map, housekeeping,

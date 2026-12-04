@@ -173,7 +173,7 @@ Every line should be `[OK  ]`. The last check creates a test code on the router 
 
 | If you see | Fix |
 |---|---|
-| `certificate not trusted` | Check that `ZC_ROUTER_CA_FILE` is the downloaded router-ca.crt, and that the URL uses an address listed in the certificate (192.168.88.1, 10.10.0.1 or router.hotel.local). |
+| `certificate not trusted` | Check that `ZC_ROUTER_CA_FILE` is the downloaded router-ca.crt, and that the URL uses an address listed in the certificate (192.168.88.1, 10.10.0.1 or router.hotel.internal). |
 | `401` | Wrong API password, the account is still disabled, or the laptop's address is not 10.10.0.5 or 192.168.88.x. |
 | `Connection refused` or a timeout | www-ssl is off, or the laptop is not on ether13 or management. |
 | Missing `ss-…` profiles | The import stopped early. Look for `failure:` lines. |
@@ -246,7 +246,7 @@ Write down the results. When every row passes, the router is ready for the cut-o
    runs on its own every 15 minutes.
 6. **Test each network:**
    - a guest phone gets online with a real code;
-   - a staff PC opens https://pms.hotel.local;
+   - a staff PC opens https://pms.hotel.internal;
    - a card terminal takes a test payment;
    - a printer prints.
 

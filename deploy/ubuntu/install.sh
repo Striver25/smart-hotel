@@ -10,7 +10,9 @@
 #   HOTEL_NAME, HOTEL_PLACE             the hotel's name and town, e.g. HOTEL_NAME="Zuma Rock Resort" HOTEL_PLACE="Suleja, Niger State, Nigeria"
 #   EDITION                             plan bought: essentials, professional or resort (default resort)
 #   WIFI_SSID                           guest Wi-Fi network name (default GUEST-WIFI)
-#   PMS_HOST, LEDGER_HOST, GUEST_HOST   names staff and guests use   (pms/accounts/guest.hotel.local)
+#   PMS_HOST, LEDGER_HOST, GUEST_HOST   names staff and guests use   (pms/accounts/guest.hotel.internal)
+#                                       Not .local names: iPhones and Macs cannot open those. For a test before DNS is
+#                                       ready, GUEST_HOST can be the server's IP address, e.g. GUEST_HOST=192.168.1.50
 #   BACKUP_OFFSITE_DIR                  second copy of backups: a mounted NAS share or disk (strongly recommended)
 #   SKIP_FIREWALL=1                     do not change the firewall (ufw)
 #
@@ -23,9 +25,12 @@ shopt -s inherit_errexit          # a failure inside $(...) stops the script too
 STAYSUITE_HOME="${STAYSUITE_HOME:-/opt/staysuite}"
 REPO_URL="${REPO_URL:-https://github.com/Striver25/smart-hotel.git}"
 BRANCH="${BRANCH:-main}"
-PMS_HOST="${PMS_HOST:-pms.hotel.local}"
-LEDGER_HOST="${LEDGER_HOST:-accounts.hotel.local}"
-GUEST_HOST="${GUEST_HOST:-guest.hotel.local}"
+# Names given on the command line are remembered in $STAYSUITE_HOME/install.conf for the next run.
+INSTALL_CONF="${STAYSUITE_HOME:-/opt/staysuite}/install.conf"
+saved() { [ -f "$INSTALL_CONF" ] && grep -E "^$1=" "$INSTALL_CONF" | head -1 | cut -d= -f2- || true; }
+PMS_HOST="${PMS_HOST:-$(saved PMS_HOST)}";       PMS_HOST="${PMS_HOST:-pms.hotel.internal}"
+LEDGER_HOST="${LEDGER_HOST:-$(saved LEDGER_HOST)}"; LEDGER_HOST="${LEDGER_HOST:-accounts.hotel.internal}"
+GUEST_HOST="${GUEST_HOST:-$(saved GUEST_HOST)}";   GUEST_HOST="${GUEST_HOST:-guest.hotel.internal}"
 BACKUP_OFFSITE_DIR="${BACKUP_OFFSITE_DIR:-}"
 DB_PORT="${DB_PORT:-5432}"
 # For testing this script outside a real server only:
@@ -110,6 +115,11 @@ RESTORE_URL="postgresql://staysuite_restore:$RESTORE_PW@127.0.0.1:$DB_PORT"
 HMS_KEY=$(envget "$LEDGER_ENV" LEDGER_HMS_API_KEY); HMS_KEY=${HMS_KEY:-$(secret 32)}
 HMS_SECRET=$(envget "$LEDGER_ENV" LEDGER_HMS_SECRET); HMS_SECRET=${HMS_SECRET:-$(secret 48)}
 
+printf 'PMS_HOST=%s\nLEDGER_HOST=%s\nGUEST_HOST=%s\n' "$PMS_HOST" "$LEDGER_HOST" "$GUEST_HOST" > "$INSTALL_CONF"
+for h in "$PMS_HOST" "$LEDGER_HOST" "$GUEST_HOST"; do
+  case "$h" in *.local) warn "$h ends in .local: iPhones and Macs cannot open it. Use .internal or a real domain instead";; esac
+done
+
 write_env() {  # $1 file; the rest are KEY=VALUE lines. Existing values win, so manual changes survive.
   local file=$1; shift
   touch "$file"
@@ -140,6 +150,8 @@ sed -i "s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#" "$LEDGER_ENV
 write_env "$PMS_ENV" "PMS_DATABASE_URL=$PMS_URL" "PMS_SECRET_KEY=$(secret)" "PMS_SECURE_COOKIES=1" "PMS_TZ=Africa/Lagos" \
   "PMS_HOTEL_NAME=${HOTEL_NAME:-My Hotel}" "PMS_HOTEL_PLACE=${HOTEL_PLACE:-}" "PMS_EDITION=${EDITION:-resort}" "PMS_CASHIER_SHIFTS=1" "PMS_GUEST_APP_URL=https://$GUEST_HOST" "PMS_WIFI_SSID=${WIFI_SSID:-GUEST-WIFI}" \
   "PMS_WIFI_URL=" "PMS_LEDGER_URL=http://127.0.0.1:8100" "PMS_LEDGER_API_KEY=$HMS_KEY" "PMS_LEDGER_SECRET=$HMS_SECRET"
+setenv "$PMS_ENV" PMS_GUEST_APP_URL "https://$GUEST_HOST"     # always the name Caddy serves the guest app on
+[ -n "$BACKUP_OFFSITE_DIR" ] && setenv "$BACKUP_ENV" BACKUP_OFFSITE_DIR "$BACKUP_OFFSITE_DIR" 2>/dev/null || true
 setenv "$PMS_ENV" PMS_WIFI_URL "$( [ "$WIFI_ON" = 1 ] && echo http://127.0.0.1:8080 )"
 setenv "$PMS_ENV" PMS_WIFI_WEBHOOK_SECRET "$WIFI_HOOK"; setenv "$PMS_ENV" PMS_WIFI_STAFF_KEY "$WIFI_KEY"
 write_env "$LEDGER_ENV" "LEDGER_DATABASE_URL=$LEDGER_URL" "LEDGER_SECRET_KEY=$(secret)" "LEDGER_SECURE_COOKIES=1" \
@@ -195,7 +207,7 @@ fi
 say "8/9 HTTPS (Caddy) and firewall"
 CADDYFILE=/etc/caddy/Caddyfile
 [ "$SKIP_SYSTEMD" = 1 ] && CADDYFILE="$STAYSUITE_HOME/Caddyfile"
-sed "s#pms.hotel.local#$PMS_HOST#; s#accounts.hotel.local#$LEDGER_HOST#; s#guest.hotel.local#$GUEST_HOST#" \
+sed "s#pms.hotel.internal#$PMS_HOST#; s#accounts.hotel.internal#$LEDGER_HOST#; s#guest.hotel.internal#$GUEST_HOST#" \
   "$CODE/deploy/Caddyfile" > "$CADDYFILE"
 if command -v caddy >/dev/null; then
   caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1 || die "Caddyfile is not valid: caddy validate --config $CADDYFILE"
@@ -234,6 +246,7 @@ cat <<EOF
  StaySuite is installed on this server ($IP)
    PMS            https://$PMS_HOST
    StaySuite Ledger    https://$LEDGER_HOST
+   Guest app      https://$GUEST_HOST
    First logins   $LOGINS   (read it with: sudo cat $LOGINS)
    Guest Wi-Fi    $( [ "$WIFI_ON" = 1 ] && echo "ON: StaySuite Connect is linked to the router at $(envget "$CONNECT_ENV" ZC_ROUTER_URL)" \
                      || echo "OFF until the router is ready: set ZC_ROUTER_PASSWORD in $CONNECT_ENV, then run this script again" )
@@ -241,6 +254,7 @@ cat <<EOF
    1. DNS on the MikroTik (management network):
         /ip dns static add name=$PMS_HOST address=$IP
         /ip dns static add name=$LEDGER_HOST address=$IP
+$( [[ "$GUEST_HOST" =~ ^[0-9.]+$ ]] || echo "        /ip dns static add name=$GUEST_HOST address=$IP" )
    2. Install $STAYSUITE_HOME/staysuite-root.crt on every staff PC and tablet
       (Windows: double-click > Install Certificate > Local Machine > Trusted Root Certification Authorities)
    3. $( [ -n "$BACKUP_OFFSITE_DIR" ] && echo "Off-site backups go to $BACKUP_OFFSITE_DIR" || echo "Set an off-site backup folder: sudo BACKUP_OFFSITE_DIR=/mnt/nas/staysuite bash install.sh" )
