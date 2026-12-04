@@ -22,7 +22,7 @@ class MockRouter:
         self.hotspots = [{".id": "*1", "name": "hs-guest", "interface": "vlan20-guest", "profile": "hsprof-guest",
                           "disabled": "false"}]
         self.hotspot_profiles = [{".id": "*1", "name": "hsprof-guest", "login-by": "http-chap,http-pap",
-                                  "dns-name": "wifi.hotel.local", "html-directory": "hotspot"}]
+                                  "dns-name": "", "html-directory": "hotspot"}]
         self.fail_next = 0          # number of upcoming requests that return HTTP 500
         self.calls: list[str] = []
 

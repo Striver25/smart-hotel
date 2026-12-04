@@ -40,7 +40,7 @@ class Settings:
     router_password: str = field(default_factory=lambda: os.getenv("ZC_ROUTER_PASSWORD", ""))
     router_ca_file: str | None = field(default_factory=lambda: os.getenv("ZC_ROUTER_CA_FILE"))
     hotspot_server: str = field(default_factory=lambda: os.getenv("ZC_HOTSPOT_SERVER", "hs-guest"))
-    hotspot_dns: str = field(default_factory=lambda: os.getenv("ZC_HOTSPOT_DNS", "wifi.hotel.local"))
+    hotspot_dns: str = field(default_factory=lambda: os.getenv("ZC_HOTSPOT_DNS", "10.20.0.1"))
     webhook_secret: str = field(default_factory=lambda: os.getenv("ZC_WEBHOOK_SECRET", ""))
     staff_api_key: str = field(default_factory=lambda: os.getenv("ZC_STAFF_API_KEY", ""))
     db_path: str = field(default_factory=lambda: os.getenv("ZC_DB_PATH", "staysuite_connect.db"))

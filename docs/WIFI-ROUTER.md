@@ -109,8 +109,14 @@ which room type uses which profile, edit `DEFAULT_PROFILES` in `staysuite_connec
    /user set admin password="..."
    /user set staysuite-connect password="..." disabled=no
    ```
-5. **Upload the login page:** drag `staysuite-connect/deploy/hotspot/login.html` into the **hotspot** folder in
-   Files, and replace the existing file.
+5. **Upload the login page:** first open `staysuite-connect/deploy/hotspot/login.html` in Notepad and replace
+   `HOTEL NAME` with the hotel's name. Then put it **inside the hotspot folder** in Files, replacing MikroTik's own
+   page (Winbox 4: open the folder, then Upload; Winbox 3: drop it on the folder's line). Check with
+   `/file print where name~"login"`: you want `hotspot/login.html` of about 2.3 KiB. If it landed at the top level:
+   ```
+   /file remove [find name="hotspot/login.html"]
+   /file set [find name="login.html"] name="hotspot/login.html"
+   ```
 6. **Download the certificate:** download **router-ca.crt** from Files to the laptop. It lets StaySuite trust the
    router's HTTPS certificate.
 7. **Connect the internet:** plug the internet into **ether1**. In **IP > DHCP Client**, ether1 should show *bound*.
@@ -172,6 +178,9 @@ Every line should be `[OK  ]`. The last check creates a test code on the router 
 | `Connection refused` or a timeout | www-ssl is off, or the laptop is not on ether13 or management. |
 | Missing `ss-…` profiles | The import stopped early. Look for `failure:` lines. |
 | `Code-only login` fails | `/ip hotspot profile set hsprof-guest login-by=http-chap,http-pap` |
+| MikroTik's own login page shows | Our `login.html` is not in the hotspot folder: see step 2.5. Then forget ROYAL-GUEST on the phone and join again. |
+| Every code is refused in the lab | The router has no codes until StaySuite issues them. Test with `/ip hotspot user add name=TEST1234 password="" profile=ss-standard server=hs-guest`, remove it afterwards. |
+| iPhones show no login page | The hotspot profile has a `.local` name (scripts before 5 December 2026): `/ip hotspot profile set hsprof-guest dns-name=""`. StaySuite then uses http://10.20.0.1 (`ZC_HOTSPOT_DNS`). |
 
 ### 6. Check-in to Wi-Fi with the demo
 

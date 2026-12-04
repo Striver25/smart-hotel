@@ -152,7 +152,8 @@ add chain=srcnat action=masquerade out-interface-list=WAN comment="internet shar
 # --- 9. Guest Wi-Fi hotspot ------------------------------------------------------------------------------
 # http-pap gives the one-scan QR login and code-only logins. Upload deploy/hotspot/login.html to the router's
 # "hotspot" folder (Files) afterwards so guests see one "Wi-Fi code" box.
-/ip hotspot profile add name=hsprof-guest hotspot-address=10.20.0.1 dns-name=wifi.hotel.local \
+# No dns-name: the login page is at http://10.20.0.1. A name ending in .local cannot be opened by iPhones and Macs.
+/ip hotspot profile add name=hsprof-guest hotspot-address=10.20.0.1 \
     login-by=http-chap,http-pap html-directory=hotspot use-radius=no
 /ip hotspot add name=hs-guest interface=vlan20-guest address-pool=pool-guest profile=hsprof-guest \
     addresses-per-mac=2 disabled=no
