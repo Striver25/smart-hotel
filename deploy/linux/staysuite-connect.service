@@ -1,0 +1,15 @@
+[Unit]
+Description=StaySuite Connect (guest Wi-Fi codes on the MikroTik router)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=staysuite
+WorkingDirectory=/opt/staysuite/smart-hotel/staysuite-connect
+EnvironmentFile=/etc/staysuite-connect.env
+ExecStart=/opt/staysuite/venv/bin/uvicorn staysuite_connect.main:create_app --factory --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

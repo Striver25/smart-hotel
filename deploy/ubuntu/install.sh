@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# iVision StaySuite: install the PMS, StaySuite Ledger, HTTPS and nightly backups on a fresh Ubuntu Server 24.04 LTS.
+# iVision StaySuite: install the PMS, StaySuite Ledger, StaySuite Connect (guest Wi-Fi), HTTPS and nightly backups
+# on a fresh Ubuntu Server 24.04 LTS.
 #
 #   curl -fsSL https://raw.githubusercontent.com/Striver25/smart-hotel/main/deploy/ubuntu/install.sh -o install.sh
 #   sudo bash install.sh
@@ -12,6 +13,10 @@
 #   PMS_HOST, LEDGER_HOST, GUEST_HOST   names staff and guests use   (pms/accounts/guest.hotel.local)
 #   BACKUP_OFFSITE_DIR                  second copy of backups: a mounted NAS share or disk (strongly recommended)
 #   SKIP_FIREWALL=1                     do not change the firewall (ufw)
+#
+# Guest Wi-Fi: StaySuite Connect is always installed, but stays off until the router is ready. To switch it on, put the
+# router's API password in /etc/staysuite-connect.env (ZC_ROUTER_PASSWORD=...), save the router's certificate as
+# /etc/staysuite-connect/router-ca.pem, and run this script again. See docs/WIFI-ROUTER.md.
 set -euo pipefail
 shopt -s inherit_errexit          # a failure inside $(...) stops the script too
 
@@ -53,7 +58,8 @@ fi
 # 2. Service account and folders --------------------------------------------------------------------------
 say "2/9 Creating the staysuite service account and folders under $STAYSUITE_HOME"
 id staysuite >/dev/null 2>&1 || useradd --system --home-dir "$STAYSUITE_HOME" --shell /usr/sbin/nologin staysuite
-install -d -o staysuite -g staysuite -m 750 "$STAYSUITE_HOME" "$STAYSUITE_HOME/backup" "$STAYSUITE_HOME/backups"
+install -d -o staysuite -g staysuite -m 750 "$STAYSUITE_HOME" "$STAYSUITE_HOME/backup" "$STAYSUITE_HOME/backups" "$STAYSUITE_HOME/connect"
+install -d -o root -g staysuite -m 750 /etc/staysuite-connect
 [ -n "$BACKUP_OFFSITE_DIR" ] && install -d -o staysuite -g staysuite "$BACKUP_OFFSITE_DIR"
 
 # 3. Code ---------------------------------------------------------------------------------------------------
@@ -113,11 +119,29 @@ write_env() {  # $1 file; the rest are KEY=VALUE lines. Existing values win, so 
   done
   chown staysuite:staysuite "$file"; chmod 600 "$file"
 }
+setenv() {  # $1 file, $2 key, $3 value: replace the line, or add it
+  if grep -qE "^$2=" "$1" 2>/dev/null; then sed -i "s#^$2=.*#$2=$3#" "$1"; else echo "$2=$3" >> "$1"; fi
+}
+# StaySuite Connect (guest Wi-Fi). Shared keys link it to the PMS; empty ones are filled in.
+CONNECT_ENV=/etc/staysuite-connect.env
+WIFI_HOOK=$(envget "$CONNECT_ENV" ZC_WEBHOOK_SECRET); WIFI_HOOK=${WIFI_HOOK:-$(secret 48)}
+WIFI_KEY=$(envget "$CONNECT_ENV" ZC_STAFF_API_KEY); WIFI_KEY=${WIFI_KEY:-$(secret 32)}
+write_env "$CONNECT_ENV" "ZC_ROUTER_URL=https://10.10.0.1" "ZC_ROUTER_USER=staysuite-connect" "ZC_ROUTER_PASSWORD=" \
+  "ZC_ROUTER_CA_FILE=/etc/staysuite-connect/router-ca.pem" "ZC_HOTSPOT_SERVER=hs-guest" "ZC_HOTSPOT_DNS=10.20.0.1" \
+  "ZC_DB_PATH=$STAYSUITE_HOME/connect/staysuite_connect.db" "ZC_TZ=Africa/Lagos" "ZC_CHECKOUT_HOUR=12" "ZC_GRACE_HOURS=2" \
+  "ZC_SSID=${WIFI_SSID:-GUEST-WIFI}" "ZC_HOTEL_NAME=${HOTEL_NAME:-My Hotel}" "ZC_CODE_ONLY=1" "ZC_CODE_LENGTH=8"
+setenv "$CONNECT_ENV" ZC_WEBHOOK_SECRET "$WIFI_HOOK"; setenv "$CONNECT_ENV" ZC_STAFF_API_KEY "$WIFI_KEY"
+# On only when the router's password is in the file: until then the PMS runs without Wi-Fi codes.
+WIFI_ON=0; [ -n "$(envget "$CONNECT_ENV" ZC_ROUTER_PASSWORD)" ] && WIFI_ON=1
+[ "$WIFI_ON" = 1 ] && [ ! -f "$(envget "$CONNECT_ENV" ZC_ROUTER_CA_FILE)" ] && \
+  warn "Router certificate $(envget "$CONNECT_ENV" ZC_ROUTER_CA_FILE) is missing: Wi-Fi codes will fail until it is there"
 sed -i "s#^PMS_DATABASE_URL=.*#PMS_DATABASE_URL=$PMS_URL#" "$PMS_ENV" 2>/dev/null || true
 sed -i "s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#" "$LEDGER_ENV" 2>/dev/null || true
 write_env "$PMS_ENV" "PMS_DATABASE_URL=$PMS_URL" "PMS_SECRET_KEY=$(secret)" "PMS_SECURE_COOKIES=1" "PMS_TZ=Africa/Lagos" \
   "PMS_HOTEL_NAME=${HOTEL_NAME:-My Hotel}" "PMS_HOTEL_PLACE=${HOTEL_PLACE:-}" "PMS_EDITION=${EDITION:-resort}" "PMS_CASHIER_SHIFTS=1" "PMS_GUEST_APP_URL=https://$GUEST_HOST" "PMS_WIFI_SSID=${WIFI_SSID:-GUEST-WIFI}" \
   "PMS_WIFI_URL=" "PMS_LEDGER_URL=http://127.0.0.1:8100" "PMS_LEDGER_API_KEY=$HMS_KEY" "PMS_LEDGER_SECRET=$HMS_SECRET"
+setenv "$PMS_ENV" PMS_WIFI_URL "$( [ "$WIFI_ON" = 1 ] && echo http://127.0.0.1:8080 )"
+setenv "$PMS_ENV" PMS_WIFI_WEBHOOK_SECRET "$WIFI_HOOK"; setenv "$PMS_ENV" PMS_WIFI_STAFF_KEY "$WIFI_KEY"
 write_env "$LEDGER_ENV" "LEDGER_DATABASE_URL=$LEDGER_URL" "LEDGER_SECRET_KEY=$(secret)" "LEDGER_SECURE_COOKIES=1" \
   "LEDGER_TZ=Africa/Lagos" "LEDGER_COMPANY_NAME=${HOTEL_NAME:-My Hotel}" "LEDGER_HMS_API_KEY=$HMS_KEY" "LEDGER_HMS_SECRET=$HMS_SECRET"
 sed -i "s#^PMS_DATABASE_URL=.*#PMS_DATABASE_URL=$PMS_URL#; s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#; s#^RESTORE_TEST_URL=.*#RESTORE_TEST_URL=$RESTORE_URL#" "$BACKUP_ENV" 2>/dev/null || true
@@ -147,11 +171,18 @@ fi
 # 7. Services ----------------------------------------------------------------------------------------------------
 say "7/9 Installing the services"
 if [ "$SKIP_SYSTEMD" != 1 ]; then
-  for unit in staysuite-pms.service staysuite-ledger.service staysuite-backup.service staysuite-backup.timer staysuite-report.service staysuite-report.timer; do
+  for unit in staysuite-pms.service staysuite-ledger.service staysuite-backup.service staysuite-backup.timer staysuite-report.service \
+              staysuite-report.timer staysuite-connect.service staysuite-connect-sweep.service staysuite-connect-sweep.timer; do
     sed "s#/opt/staysuite#$STAYSUITE_HOME#g" "$CODE/deploy/linux/$unit" > "/etc/systemd/system/$unit"
   done
   systemctl daemon-reload
   systemctl enable staysuite-pms staysuite-ledger staysuite-backup.timer staysuite-report.timer >/dev/null
+  if [ "$WIFI_ON" = 1 ]; then
+    systemctl enable staysuite-connect staysuite-connect-sweep.timer >/dev/null
+    systemctl restart staysuite-connect; systemctl start staysuite-connect-sweep.timer
+  else
+    systemctl disable --now staysuite-connect staysuite-connect-sweep.timer >/dev/null 2>&1 || true
+  fi
   systemctl restart staysuite-pms staysuite-ledger
   systemctl start staysuite-backup.timer staysuite-report.timer
 else
@@ -183,10 +214,17 @@ fi
 # 9. Check, back up, prove the backup restores ---------------------------------------------------------------------
 say "9/9 Checking the servers, taking the first backup and testing that it restores"
 ok=1
-for port in 8000 8100; do
+PORTS="8000 8100"; [ "$WIFI_ON" = 1 ] && [ "$SKIP_SYSTEMD" != 1 ] && PORTS="$PORTS 8080"
+for port in $PORTS; do
   for i in $(seq 30); do curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1 && break; sleep 1; done
   if curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1; then echo "  port $port: healthy"; else echo "  port $port: NOT answering"; ok=0; fi
 done
+if [ "$WIFI_ON" = 1 ] && [ "$SKIP_SYSTEMD" != 1 ]; then
+  echo "  Router check (read-only):"
+  systemd-run --pipe --wait --quiet -p User=staysuite -p EnvironmentFile="$CONNECT_ENV" \
+    --working-directory="$CODE/staysuite-connect" "$PY" -m staysuite_connect.check --read-only | sed 's/^/    /' \
+    || warn "The router is not ready for StaySuite yet; the PMS works without Wi-Fi codes until it is (docs/WIFI-ROUTER.md)"
+fi
 (cd "$STAYSUITE_HOME/backup" && as_staysuite "$PY" "$CODE/ops/backup.py" && as_staysuite "$PY" "$CODE/ops/backup.py" --test) || ok=0
 
 IP=$(hostname -I 2>/dev/null | awk '{print $1}')
@@ -197,6 +235,8 @@ cat <<EOF
    PMS            https://$PMS_HOST
    StaySuite Ledger    https://$LEDGER_HOST
    First logins   $LOGINS   (read it with: sudo cat $LOGINS)
+   Guest Wi-Fi    $( [ "$WIFI_ON" = 1 ] && echo "ON: StaySuite Connect is linked to the router at $(envget "$CONNECT_ENV" ZC_ROUTER_URL)" \
+                     || echo "OFF until the router is ready: set ZC_ROUTER_PASSWORD in $CONNECT_ENV, then run this script again" )
  Still to do:
    1. DNS on the MikroTik (management network):
         /ip dns static add name=$PMS_HOST address=$IP

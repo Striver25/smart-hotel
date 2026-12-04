@@ -21,7 +21,21 @@ It does steps 2 to 7 below in one go (PostgreSQL, databases with random password
 list, first logins in `/root/staysuite-first-logins.txt`, services, HTTPS, firewall, nightly backup), then checks
 both systems, takes the first backup and proves it restores. Safe to run again. Mount the NAS share at
 `/mnt/nas/staysuite` first (e.g. in `/etc/fstab`). Updates: `sudo bash /opt/staysuite/smart-hotel/deploy/ubuntu/update.sh`.
-Logs: `journalctl -u staysuite-pms -u staysuite-ledger`. The rest of this guide describes the Windows set-up.
+Logs: `journalctl -u staysuite-pms -u staysuite-ledger -u staysuite-connect`. Add `HOTEL_NAME="Zuma Rock Resort"` and
+`WIFI_SSID=ROYAL-GUEST` before `bash install.sh` on the first run to set the hotel name and the guest Wi-Fi name.
+
+**Guest Wi-Fi (StaySuite Connect)** is installed too, but stays **off** until the router is ready: the PMS works
+normally and check-ins simply issue no Wi-Fi code. To switch it on once the MikroTik is set up (docs/WIFI-ROUTER.md):
+
+1. Save the router's certificate (`router-ca.crt` from the router's Files) as `/etc/staysuite-connect/router-ca.pem`.
+2. Put the router's API password in `/etc/staysuite-connect.env`: `sudo nano /etc/staysuite-connect.env`, line
+   `ZC_ROUTER_PASSWORD=`. Check `ZC_ROUTER_URL` (https://10.10.0.1) and `ZC_SSID` there too.
+3. Run `sudo bash install.sh` again. It links the PMS to StaySuite Connect, starts it and the 15-minute sweep, and
+   runs a read-only router check. The summary shows **Guest Wi-Fi ON**.
+
+The server must have the fixed address 10.10.0.5: the router accepts StaySuite's API account only from there.
+
+The rest of this guide describes the Windows set-up.
 
 ## 1. The server
 

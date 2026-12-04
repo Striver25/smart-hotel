@@ -1,5 +1,6 @@
 [Unit]
-Description=StaySuite Connect sweep
+Description=StaySuite Connect sweep: remove overdue codes, put back missing ones
+After=staysuite-connect.service
 
 [Service]
 Type=oneshot
