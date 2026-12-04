@@ -13,3 +13,15 @@ Layout: `staysuite_connect/` service code · `tests/` unit + integration tests w
 
 Code-only Wi-Fi is the default (`ZC_CODE_ONLY=1`, 8 characters, `ZC_CODE_LENGTH`). Set `ZC_CODE_ONLY=0` for username + password.
 Upload `deploy/hotspot/login.html` to the router so guests see one "Wi-Fi code" box.
+
+## Router
+
+`deploy/router-setup.rsc` is the full configuration for a MikroTik CCR2116-12G-4S+ (RouterOS 7): VLANs for
+management, guests, staff and devices, the firewall, the guest hotspot, the speed profiles and a limited API account.
+`docs/WIFI-ROUTER.md` takes it from the box to go-live: lab test, cut-over and after go-live.
+
+    python -m staysuite_connect.check              # is the router ready? (creates and removes one test code)
+    python -m staysuite_connect.check --read-only
+
+The 15-minute sweep removes overdue and stray codes, and puts back any in-house guest's code missing from the
+router (after a router swap or reset), keeping the same code.

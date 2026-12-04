@@ -3,6 +3,7 @@
     python scripts/demo.py                    # this PC only: http://127.0.0.1:8000
     python scripts/demo.py --lan              # whole local network, so phones can scan the guest app QR
     python scripts/demo.py --lan --port 8080  # another port
+    python scripts/demo.py --router           # lab: real MikroTik router from the ZC_* settings (docs/WIFI-ROUTER.md)
 
 Users: admin, manager, desk, finance, waiter, sales, hk, store, buyer, maint - password: demo-password.
 
@@ -46,6 +47,8 @@ ap.add_argument("--edition", default="resort", choices=["essentials", "professio
 ap.add_argument("--lan", action="store_true", help="listen on the local network so phones and other PCs can connect")
 ap.add_argument("--port", type=int, default=8000)
 ap.add_argument("--ip", help="this PC's address on the network, if the automatic guess is wrong")
+ap.add_argument("--router", action="store_true",
+                help="use the real MikroTik router set in ZC_ROUTER_URL, ZC_ROUTER_USER and ZC_ROUTER_PASSWORD")
 ap.add_argument("--no-ledger", action="store_true", help="do not start StaySuite Ledger (accounts)")
 args, _ = ap.parse_known_args()
 
@@ -67,10 +70,17 @@ router = MockRouter()
 HOTEL = args.hotel
 PLACE = args.place if args.place is not None else ("Suleja, Niger State, Nigeria" if HOTEL == "Zuma Rock Resort" else "")
 os.environ.setdefault("LEDGER_COMPANY_NAME", HOTEL)
-zs = ZcSettings(hotel_name=HOTEL, router_url="https://sim", router_password="secret", webhook_secret="demo", staff_api_key="demo",
-                db_path=str(tmp / "zc.db"))
-zc = create_zc(zs, router=RouterOSClient(zs.router_url, zs.router_user, "secret", transport=router.transport()),
-               notifier=LogNotifier())
+if args.router:                                 # lab test: Wi-Fi codes go to the real router
+    zs = ZcSettings(hotel_name=HOTEL, webhook_secret="demo", staff_api_key="demo", db_path=str(tmp / "zc.db"))
+    if not zs.router_password:
+        sys.exit("--router needs ZC_ROUTER_URL, ZC_ROUTER_USER and ZC_ROUTER_PASSWORD (see docs/WIFI-ROUTER.md)")
+    rclient = RouterOSClient(zs.router_url, zs.router_user, zs.router_password, verify=zs.router_ca_file or True)
+    print(f"Wi-Fi: real router at {zs.router_url}, hotspot server {zs.hotspot_server}")
+else:
+    zs = ZcSettings(hotel_name=HOTEL, router_url="https://sim", router_password="secret", webhook_secret="demo",
+                    staff_api_key="demo", db_path=str(tmp / "zc.db"))
+    rclient = RouterOSClient(zs.router_url, zs.router_user, "secret", transport=router.transport())
+zc = create_zc(zs, router=rclient, notifier=LogNotifier())
 LEDGER_PORT = args.port + 100
 s = Settings(database_url=f"sqlite:///{tmp / 'pms.db'}", secret_key="demo", secure_cookies=False, guest_app_url=PUBLIC,
              hotel_name=HOTEL, hotel_place=PLACE, edition=args.edition,

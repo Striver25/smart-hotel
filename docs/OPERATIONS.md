@@ -275,3 +275,10 @@ StaySuite Ledger and StaySuite Connect run on their own servers: set their hotel
 To show a client a smaller plan, start the demo with it, for example
 `python pms\scripts\demo.py --hotel "Palm Grove Hotel" --place "Abuja, FCT, Nigeria" --edition professional`.
 
+
+## 14. Guest Wi-Fi router
+
+The MikroTik CCR2116-12G-4S+ is set up from `staysuite-connect/deploy/router-setup.rsc`. `docs/WIFI-ROUTER.md` covers
+the network plan, a lab test with one access point and the demo (`python scripts/demo.py --router`), the cut-over
+from the old router, and the checks after go-live. `python -m staysuite_connect.check` says whether the router is
+ready for StaySuite Connect.

@@ -12,9 +12,17 @@ class MockRouter:
         self.auth = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
         self.users: dict[str, dict] = {}
         self.active: dict[str, dict] = {}
-        self.profiles = set(known_profiles or ["default", "zr-standard", "zr-deluxe", "zr-suite",
-                                               "zr-daypass", "zr-conference"])
+        self.profiles = set(known_profiles or ["default", "ss-standard", "ss-deluxe", "ss-suite",
+                                               "ss-daypass", "ss-conference"])
         self._next = 1
+        # what /rest/system/... and the hotspot menus return, as on a configured CCR2116
+        self.resource = {"version": "7.16.1 (stable)", "board-name": "CCR2116-12G-4S+", "uptime": "1d2h3m",
+                         "architecture-name": "arm64"}
+        self.identity = {"name": "StaySuite-Router"}
+        self.hotspots = [{".id": "*1", "name": "hs-guest", "interface": "vlan20-guest", "profile": "hsprof-guest",
+                          "disabled": "false"}]
+        self.hotspot_profiles = [{".id": "*1", "name": "hsprof-guest", "login-by": "http-chap,http-pap",
+                                  "dns-name": "wifi.hotel.local", "html-directory": "hotspot"}]
         self.fail_next = 0          # number of upcoming requests that return HTTP 500
         self.calls: list[str] = []
 
@@ -37,6 +45,16 @@ class MockRouter:
             return httpx.Response(500, json={"error": 500, "message": "Internal Server Error"})
         path = req.url.path.removeprefix("/rest")
         q = dict(req.url.params)
+        if path == "/system/resource":
+            return httpx.Response(200, json=self.resource)
+        if path == "/system/identity":
+            return httpx.Response(200, json=self.identity)
+        if path == "/ip/hotspot/user/profile":
+            return httpx.Response(200, json=[{".id": f"*{i}", "name": n} for i, n in enumerate(sorted(self.profiles))])
+        if path == "/ip/hotspot/profile":
+            return httpx.Response(200, json=self.hotspot_profiles)
+        if path == "/ip/hotspot" and req.method == "GET":
+            return httpx.Response(200, json=self.hotspots)
         if path.startswith("/ip/hotspot/user"):
             return self._crud(req, path, q, self.users, "/ip/hotspot/user")
         if path.startswith("/ip/hotspot/active"):

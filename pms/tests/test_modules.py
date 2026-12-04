@@ -142,7 +142,7 @@ def test_event_room_block_and_delegate_wifi(fd, db, wifi, router):
     assert len(made) == 5 and all(r.event_id == e.id and r.hold_until is None for r in made)
     passes = ev.delegate_wifi(e, 3)
     assert len(passes) == 3 and len(router.users) == 3
-    assert all(u["profile"] == "zr-conference" for u in router.users.values())
+    assert all(u["profile"] == "ss-conference" for u in router.users.values())
     ev.set_status(e, "cancelled")
     db.refresh(made[0])
     assert made[0].status.value == "cancelled"

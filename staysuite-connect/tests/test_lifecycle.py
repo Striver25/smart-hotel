@@ -14,7 +14,7 @@ def test_checkin_creates_router_user_and_sends_code(client, router):
     assert "login?username=" in data["login_url"] and data["login_url"].endswith("&password=")
     (user,) = router.users.values()
     assert user["password"] == ""
-    assert user["profile"] == "zr-standard" and user["server"] == "hs-guest"
+    assert user["profile"] == "ss-standard" and user["server"] == "hs-guest"
     assert user["comment"] == "zc:R1001"
     assert client.notifier.sent[0]["to"] == "+2348012345678"
 
@@ -57,7 +57,7 @@ def test_room_move_upgrades_profile_keeps_code(client, router):
     a = send(client, event("e1", "reservation.checked_in")).json()
     send(client, event("e2", "reservation.room_moved", room="B1-101", room_type="suite"))
     (user,) = router.users.values()
-    assert user["profile"] == "zr-suite" and user["name"] == a["username"]
+    assert user["profile"] == "ss-suite" and user["name"] == a["username"]
 
 
 def test_extension_moves_expiry(client):
@@ -88,9 +88,21 @@ def test_sweep_expires_overdue_and_removes_orphans(client, router):
     router.users["*FF"] = {".id": "*FF", "name": "stale", "comment": "zc:OLD"}       # orphan we own
     router.users["*FE"] = {".id": "*FE", "name": "admin-test", "comment": "manual"}  # not ours: keep
     result = client.svc.sweep(now=datetime(2026, 11, 22, tzinfo=timezone.utc))
-    assert result == {"expired": 1, "orphans_removed": 1}
+    assert result == {"expired": 1, "orphans_removed": 1, "restored": 0}
     names = {u["name"] for u in router.users.values()}
     assert "admin-test" in names and "stale" not in names and len(names) == 2
+
+
+def test_sweep_restores_codes_on_a_replaced_router(client, router):
+    code = send(client, event("e1", "reservation.checked_in", res="R1", departure="2030-01-01")).json()["username"]
+    router.users.clear()                                  # new or reset router: no codes on it
+    result = client.svc.sweep(now=datetime(2026, 11, 22, tzinfo=timezone.utc))
+    assert result["restored"] == 1
+    (user,) = router.users.values()
+    assert user["name"] == code and user["comment"] == "zc:R1" and user["profile"].startswith("ss-")
+    send(client, event("e2", "reservation.room_moved", res="R1", room="S-101", room_type="executive-suite"))
+    assert user["profile"] == "ss-suite"                  # later updates use the new router id
+    assert client.svc.sweep(now=datetime(2026, 11, 22, tzinfo=timezone.utc))["restored"] == 0
 
 
 def test_staff_daypass_and_card(client, router):
@@ -100,7 +112,7 @@ def test_staff_daypass_and_card(client, router):
     assert r.status_code == 200
     assert len(r.json()["username"]) == 8 and r.json()["password"] == ""
     (user,) = router.users.values()
-    assert user["profile"] == "zr-daypass"
+    assert user["profile"] == "ss-daypass"
     card = client.get("/api/vouchers/daypass:GOLF-0042/card", headers=h)
     assert card.status_code == 200 and "<svg" in card.text and "ROYAL-GUEST" in card.text
     assert "Wi-Fi code" in card.text and "Password" not in card.text

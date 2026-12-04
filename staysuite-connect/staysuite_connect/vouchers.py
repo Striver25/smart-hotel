@@ -112,11 +112,25 @@ class VoucherService:
             if datetime.fromisoformat(row["valid_until"]) <= now:
                 self.revoke(row["reservation_id"], actor="sweep")
                 expired += 1
-        active_names = {r["username"] for r in self.db.query("SELECT username FROM vouchers WHERE status='active'")}
+        active = self.db.query("SELECT * FROM vouchers WHERE status='active'")
+        active_names = {r["username"] for r in active}
+        on_router = self.router.list_users(COMMENT_PREFIX)
         orphans = 0
-        for user in self.router.list_users(COMMENT_PREFIX):
+        for user in on_router:
             if user["name"] not in active_names:
                 self.router.delete_user(user["name"])
                 self.db.audit("sweep", "orphan-delete", None, user["name"])
                 orphans += 1
-        return {"expired": expired, "orphans_removed": orphans}
+        # Codes missing from the router (router replaced, reset or restored from an old backup): put them back,
+        # with the same code, so guests in house keep their Wi-Fi without a new card.
+        have = {u["name"] for u in on_router}
+        restored = 0
+        for row in active:
+            if row["username"] not in have:
+                user = self.router.create_user(name=row["username"], password=row["password"], profile=row["profile"],
+                                               server=self.s.hotspot_server,
+                                               comment=f"{COMMENT_PREFIX}{row['reservation_id']}")
+                self.db.execute("UPDATE vouchers SET router_id=? WHERE id=?", user.get(".id"), row["id"])
+                self.db.audit("sweep", "restore", row["reservation_id"], row["username"])
+                restored += 1
+        return {"expired": expired, "orphans_removed": orphans, "restored": restored}

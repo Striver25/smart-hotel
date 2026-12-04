@@ -144,7 +144,7 @@ def test_room_move_updates_wifi_profile(fd, db, router):
     suite = next(x for x in fd.assignable_rooms(r, any_type=True) if x.room_type.code == "executive-suite")
     fd.move_room(r, suite.id)
     (user,) = router.users.values()
-    assert user["profile"] == "zr-suite" and r.room == suite
+    assert user["profile"] == "ss-suite" and r.room == suite
 
 
 def test_extension_blocked_when_room_booked_next(fd, db):

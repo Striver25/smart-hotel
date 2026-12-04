@@ -14,22 +14,22 @@ class RoomTypeProfile:
 
 DEFAULT_PROFILES = {
     # resort room types (PMS codes) -> hotspot profile
-    "classic": RoomTypeProfile("zr-standard", 3),
-    "deluxe-view": RoomTypeProfile("zr-deluxe", 4),
-    "deluxe-balcony": RoomTypeProfile("zr-deluxe", 4),
-    "executive-suite": RoomTypeProfile("zr-suite", 5),
-    "executive-suite-balcony": RoomTypeProfile("zr-suite", 5),
-    "junior-suite": RoomTypeProfile("zr-suite", 5),
-    "penthouse-1br": RoomTypeProfile("zr-suite", 5),
-    "penthouse-2br": RoomTypeProfile("zr-suite", 5),
-    "penthouse-3br": RoomTypeProfile("zr-suite", 5),
+    "classic": RoomTypeProfile("ss-standard", 3),
+    "deluxe-view": RoomTypeProfile("ss-deluxe", 4),
+    "deluxe-balcony": RoomTypeProfile("ss-deluxe", 4),
+    "executive-suite": RoomTypeProfile("ss-suite", 5),
+    "executive-suite-balcony": RoomTypeProfile("ss-suite", 5),
+    "junior-suite": RoomTypeProfile("ss-suite", 5),
+    "penthouse-1br": RoomTypeProfile("ss-suite", 5),
+    "penthouse-2br": RoomTypeProfile("ss-suite", 5),
+    "penthouse-3br": RoomTypeProfile("ss-suite", 5),
     # generic names kept for other callers
-    "standard": RoomTypeProfile("zr-standard", 3),
-    "deluxe": RoomTypeProfile("zr-deluxe", 4),
-    "suite": RoomTypeProfile("zr-suite", 5),
-    "chalet": RoomTypeProfile("zr-suite", 5),
-    "daypass": RoomTypeProfile("zr-daypass", 1),
-    "conference": RoomTypeProfile("zr-conference", 1),
+    "standard": RoomTypeProfile("ss-standard", 3),
+    "deluxe": RoomTypeProfile("ss-deluxe", 4),
+    "suite": RoomTypeProfile("ss-suite", 5),
+    "chalet": RoomTypeProfile("ss-suite", 5),
+    "daypass": RoomTypeProfile("ss-daypass", 1),
+    "conference": RoomTypeProfile("ss-conference", 1),
 }
 
 
