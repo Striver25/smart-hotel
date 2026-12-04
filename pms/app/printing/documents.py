@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from datetime import datetime
+from urllib.parse import quote
 
 from .escpos import Receipt, naira_plain
 
 RESORT = "MY HOTEL"          # set from PMS_HOTEL_NAME when the app starts
+
 SSID = __import__("os").getenv("PMS_WIFI_SSID", "ROYAL-GUEST")   # guest Wi-Fi network name
 
 
@@ -103,21 +105,33 @@ def folio(res, width: int, when: datetime, title: str = "GUEST BILL") -> Receipt
     return _footer(r, "Front desk", when)
 
 
+def login_link(login_url: str, app_url: str | None = None) -> str:
+    """Hotspot login link for the second QR: logs the phone in with no typing and, if given, opens the guest app
+    straight after (MikroTik 'dst'). It only loads once the phone has joined the guest Wi-Fi (the first QR)."""
+    return login_url + (f"&dst={quote(app_url, safe='')}" if app_url else "")
+
+
 def wifi_card(code: str, room: str | None, username: str, password: str, qr_data: str,
-              valid_until: str, width: int) -> Receipt:
+              valid_until: str, width: int, login_url: str | None = None) -> Receipt:
+    """Wi-Fi slip: QR 1 joins the network, QR 2 logs in (no typing); the code is printed as a fallback."""
     r = Receipt(width)
+    size = 6 if width >= 42 else 4
     r.title("GUEST WI-FI")
     r.center(f"Network: {SSID}", bold=True)
     if room:
         r.center(f"Room {room}  -  {code}")
-    r.feed().qr(qr_data, size=6 if width >= 42 else 4).feed()
-    r.center("1. Scan to join the Wi-Fi")
+    r.rule().center("1. SCAN TO JOIN THE WI-FI", bold=True)
+    r.qr(qr_data, size=size)
+    if login_url:
+        r.rule().center("2. THEN SCAN TO GET ONLINE", bold=True)
+        r.qr(login_url, size=size)
+        r.rule().center("Or enter this on the page that opens")
+    else:
+        r.center("2. On the page that opens, enter")
     if password:
-        r.center("2. On the page that opens, log in with")
         r.pair("User", username, bold=True)
         r.pair("Password", password, bold=True)
     else:
-        r.center("2. On the page that opens, enter")
         r.title(username)                          # large type: easy to read and type
     r.center(f"Valid until {valid_until}")
     return r.cut()
@@ -174,29 +188,37 @@ def test_page(printer_name: str, station: str, width: int, when: datetime) -> Re
 
 
 def guest_card(code: str, room: str | None, guest_name: str, app_url: str, username: str | None, password: str | None,
-               wifi_url: str | None, valid_until: str, width: int) -> Receipt:
-    """Card handed over at check-in: Wi-Fi join QR (then the code on the login page) and the guest app QR."""
+               wifi_url: str | None, valid_until: str, width: int, login_url: str | None = None) -> Receipt:
+    """Card handed over at check-in. With Wi-Fi: 1 join the network, 2 get online (logs in, opens the app),
+    3 the guest app at any time. Without Wi-Fi: only the guest app."""
     r = Receipt(width)
     r.title("WELCOME")
     r.center(guest_name, bold=True)
     if room:
         r.center(f"Room {room}  -  {code}")
     size = 5 if width >= 42 else 3
+    n = 1
     if wifi_url:
-        r.rule().center("1. CONNECT TO WI-FI", bold=True).center(f"Network: {SSID}")
+        r.rule().center("1. JOIN THE WI-FI", bold=True).center(f"Network: {SSID}")
         r.qr(wifi_url, size=size)
-        r.center("Scan to join, then enter on the page that opens:")
+        n = 2
+        if login_url:
+            r.rule().center("2. GET ONLINE", bold=True).center("Scan after joining: no code to type")
+            r.qr(login_url, size=size)
+            r.center("Or enter this on the page that opens:")
+            n = 3
+        else:
+            r.center("Then enter on the page that opens:")
         if password:
             r.pair("User", username or "", bold=True).pair("Password", password, bold=True)
         else:
-            r.center("Wi-Fi code", bold=True)
             r.title(username or "")
         if valid_until:
             r.center(f"Valid until {valid_until}")
-    r.rule().center(("2. " if wifi_url else "") + "YOUR GUEST APP", bold=True)
+    r.rule().center((f"{n}. " if wifi_url else "") + "YOUR GUEST APP", bold=True)
     r.center("Bill, room service, spa, golf, requests")
     r.qr(app_url, size=size)
-    r.center("No download needed. Keep this card private.")
+    r.center("Any time during your stay. Keep this card private.")
     return r.cut()
 
 

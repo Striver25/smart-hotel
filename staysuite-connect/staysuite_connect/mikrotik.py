@@ -70,13 +70,21 @@ class RouterOSClient:
         self._call("PATCH", f"/ip/hotspot/user/{router_id}", json=fields)
 
     def delete_user(self, name: str) -> bool:
-        """Kick live sessions, then delete the user. Returns False if it was already gone."""
+        """Forget remembered phones, kick live sessions, then delete the user. Returns False if it was already gone."""
+        self.forget_devices(name)
         self.kick_sessions(name)
         user = self.find_user(name)
         if not user:
             return False
         self._call("DELETE", f"/ip/hotspot/user/{user['.id']}")
         return True
+
+    def forget_devices(self, name: str) -> int:
+        """Remove the hotspot's remembered-phone cookies for this code, so no phone gets back in after check-out."""
+        cookies = self._call("GET", "/ip/hotspot/cookie", params={"user": name}) or []
+        for c in cookies:
+            self._call("DELETE", f"/ip/hotspot/cookie/{c['.id']}")
+        return len(cookies)
 
     def kick_sessions(self, name: str) -> int:
         sessions = self._call("GET", "/ip/hotspot/active", params={"user": name}) or []

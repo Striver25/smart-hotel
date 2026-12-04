@@ -72,6 +72,9 @@ def run(settings: Settings, router: RouterOSClient, write: bool = True) -> list[
         if settings.code_only:
             out.append(Result("http-pap" in login_by, "Code-only login (no password)",
                               f"login-by={login_by or '?'}; needs http-pap for the one-scan QR and code-only logins"))
+        out.append(Result(True if "mac-cookie" in login_by else None, "Remembered phones (MAC cookie)",
+                          "on: a phone reconnects by itself during the stay" if "mac-cookie" in login_by else
+                          "off: guests log in again after every disconnect; add mac-cookie to login-by"))
         if hp.get("dns-name") and hp.get("dns-name") != settings.hotspot_dns:
             out.append(Result(None, "Hotspot DNS name", f"router uses {hp.get('dns-name')}, ZC_HOTSPOT_DNS is {settings.hotspot_dns}; QR links use ZC_HOTSPOT_DNS"))
 

@@ -44,13 +44,14 @@ def test_bad_signature_rejected(client, router):
     assert r.status_code == 401 and not router.users
 
 
-def test_checkout_deletes_user_and_kicks_sessions(client, router):
+def test_checkout_deletes_user_kicks_sessions_and_forgets_phones(client, router):
     data = send(client, event("e1", "reservation.checked_in")).json()
     router.login(data["username"], "AA:00:00:00:00:01")
     router.login(data["username"], "AA:00:00:00:00:02")
     r = send(client, event("e2", "reservation.checked_out"))
     assert r.json()["status"] == "revoked"
     assert not router.users and not router.active
+    assert not router.cookies                      # remembered phones are forgotten too
 
 
 def test_room_move_upgrades_profile_keeps_code(client, router):

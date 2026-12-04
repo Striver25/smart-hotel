@@ -263,7 +263,7 @@ def print_wifi(request: Request, res_id: int, db=Depends(db_session), user=Depen
     print_slip(request, db, user, "frontdesk", "wifi", f"Wi-Fi {r.code}",
                lambda w: docs.wifi_card(r.code, r.room.number if r.room else None, v["username"], v["password"],
                                         docs.wifi_join(request.app.state.settings.wifi_ssid),
-                                        f"{until:%d %b %Y %H:%M}", w))
+                                        f"{until:%d %b %Y %H:%M}", w, login_url=docs.login_link(v["login_url"])))
     return back(f"/reservations/{res_id}")
 
 
@@ -308,7 +308,7 @@ def guest_link(request: Request, res_id: int, db=Depends(db_session), user=Depen
 
 @router.get("/reservations/{res_id}/guest-card", response_class=HTMLResponse)
 def guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depends(allow(DESK))):
-    """80 mm card for the browser printer: Wi-Fi join QR, the code to type, and the app QR."""
+    """80 mm card for the browser printer: 1 join the Wi-Fi, 2 get online (logs in, opens the app), 3 the app."""
     r = db.get(Reservation, res_id)
     link = ga.current_link(db, r) if r else None
     if not link:
@@ -318,15 +318,18 @@ def guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depen
     wifi_block = ""
     if v:
         ssid = request.app.state.settings.wifi_ssid
-        wifi_block = (f"<h2>1 · Connect to Wi-Fi</h2>{qr_svg(docs.wifi_join(ssid))}"
-                      f"<p>Scan with the phone camera to join <b>{escape(ssid)}</b>, then enter this on the page that opens:<br>"
-                      + (f"User <code>{v['username']}</code> · Password <code>{v['password']}</code>" if v["password"]
-                         else f"Wi-Fi code <code style='font-size:18px;letter-spacing:2px'>{v['username']}</code>") + "</p>")
+        code = (f"User <code>{escape(v['username'])}</code> · Password <code>{escape(v['password'])}</code>" if v["password"]
+                else f"Wi-Fi code <code style='font-size:18px;letter-spacing:2px'>{escape(v['username'])}</code>")
+        wifi_block = (f"<h2>1 · Join the Wi-Fi</h2>{qr_svg(docs.wifi_join(ssid))}"
+                      f"<p>Scan with the phone camera to join <b>{escape(ssid)}</b>.</p>"
+                      f"<h2>2 · Get online</h2>{qr_svg(docs.login_link(v['login_url'], app_url))}"
+                      f"<p>Scan after joining: you are online and your guest app opens. No code to type.<br>"
+                      f"Or enter this on the page that opens: {code}</p>")
     html = f"""<!doctype html><meta charset=utf-8><title>Guest card {r.code}</title>
 <style>body{{font-family:sans-serif;width:80mm;margin:6mm auto;text-align:center;color:#14302A}}h1{{font-size:17px;margin:0}}
 h2{{font-size:14px;margin:14px 0 4px}}p{{font-size:12px;margin:4px 0}}code{{font-size:14px}}svg{{width:46mm;height:46mm}}</style>
 <h1>{escape(__import__('app.services.branding', fromlist=['current']).current(request.app).name)}</h1><p>{r.guest.full_name} · Room {r.room.number if r.room else ''}</p>{wifi_block}
-<h2>{'2 · ' if v else ''}Your guest app</h2>{qr_svg(app_url)}<p>Bill, room service, spa and golf, requests.<br>No download needed. Keep this card private.</p>
+<h2>{'3 · ' if v else ''}Your guest app</h2>{qr_svg(app_url)}<p>Bill, room service, spa and golf, requests, any time during your stay.<br>No download needed. Keep this card private.</p>
 <script>if(location.search.includes('print'))print()</script>"""
     return HTMLResponse(html)
 
@@ -345,7 +348,8 @@ def print_guest_card(request: Request, res_id: int, db=Depends(db_session), user
     print_slip(request, db, user, "frontdesk", "wifi", f"Guest card {r.code}",
                lambda w: docs.guest_card(r.code, r.room.number if r.room else None, r.guest.full_name, app_url,
                                          v and v["username"], v and v["password"],
-                                         v and docs.wifi_join(request.app.state.settings.wifi_ssid), until, w))
+                                         v and docs.wifi_join(request.app.state.settings.wifi_ssid), until, w,
+                                         login_url=v and docs.login_link(v["login_url"], app_url)))
     return back(f"/reservations/{res_id}")
 
 

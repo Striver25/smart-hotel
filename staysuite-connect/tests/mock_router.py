@@ -12,6 +12,7 @@ class MockRouter:
         self.auth = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
         self.users: dict[str, dict] = {}
         self.active: dict[str, dict] = {}
+        self.cookies: dict[str, dict] = {}      # /ip hotspot cookie: phones remembered by MAC
         self.profiles = set(known_profiles or ["default", "ss-standard", "ss-deluxe", "ss-suite",
                                                "ss-daypass", "ss-conference"])
         self._next = 1
@@ -21,7 +22,7 @@ class MockRouter:
         self.identity = {"name": "staysuite-gw"}
         self.hotspots = [{".id": "*1", "name": "hs-guest", "interface": "vlan20-guest", "profile": "hsprof-guest",
                           "disabled": "false"}]
-        self.hotspot_profiles = [{".id": "*1", "name": "hsprof-guest", "login-by": "http-chap,http-pap",
+        self.hotspot_profiles = [{".id": "*1", "name": "hsprof-guest", "login-by": "http-chap,http-pap,mac-cookie",
                                   "dns-name": "", "html-directory": "hotspot"}]
         self.fail_next = 0          # number of upcoming requests that return HTTP 500
         self.calls: list[str] = []
@@ -34,6 +35,8 @@ class MockRouter:
         """Simulate a guest device logging in."""
         sid = self._id()
         self.active[sid] = {".id": sid, "user": name, "mac-address": mac}
+        cid = self._id()
+        self.cookies[cid] = {".id": cid, "user": name, "mac-address": mac}   # mac-cookie: remembered for the stay
         return sid
 
     def handler(self, req: httpx.Request) -> httpx.Response:
@@ -57,6 +60,8 @@ class MockRouter:
             return httpx.Response(200, json=self.hotspots)
         if path.startswith("/ip/hotspot/user"):
             return self._crud(req, path, q, self.users, "/ip/hotspot/user")
+        if path.startswith("/ip/hotspot/cookie"):
+            return self._crud(req, path, q, self.cookies, "/ip/hotspot/cookie")
         if path.startswith("/ip/hotspot/active"):
             return self._crud(req, path, q, self.active, "/ip/hotspot/active")
         return httpx.Response(404, json={"error": 404, "message": "Not Found"})

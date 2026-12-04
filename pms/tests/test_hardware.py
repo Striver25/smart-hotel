@@ -255,6 +255,9 @@ def test_settle_prints_receipt_and_kitchen_ticket(app, tmp_path):
 
 def test_code_only_wifi_slip_shows_code_and_no_password():
     card = docs.wifi_card("ZR-1", "B1-101", "K7QM4XPT", "", docs.wifi_join("ROYAL-GUEST"), "25 Nov 2026 14:00", 48).preview()
-    assert "K7QM4XPT" in card and "Password" not in card and "Scan to join the Wi-Fi" in card and "enter" in card
-    guest = docs.guest_card("ZR-1", "B1-101", "Amina Bello", "http://g/t", "K7QM4XPT", "", "http://wifi/login?x", "", 48).preview()
-    assert "Wi-Fi code" in guest and "Password" not in guest and guest.count("[QR]") == 2
+    assert "K7QM4XPT" in card and "Password" not in card and "SCAN TO JOIN THE WI-FI" in card and "enter" in card
+    two = docs.wifi_card("ZR-1", "B1-101", "K7QM4XPT", "", docs.wifi_join("ROYAL-GUEST"), "25 Nov 2026 14:00", 48,
+                         login_url="http://10.20.0.1/login?username=K7QM4XPT&password=").preview()
+    assert two.count("[QR]") == 2 and "THEN SCAN TO GET ONLINE" in two and "K7QM4XPT" in two
+    guest = docs.guest_card("ZR-1", "B1-101", "Amina Bello", "http://g/t", "K7QM4XPT", "", "WIFI:T:nopass;S:X;;", "", 48).preview()
+    assert "K7QM4XPT" in guest and "Password" not in guest and guest.count("[QR]") == 2

@@ -154,9 +154,11 @@ def test_checkin_creates_link_and_booking_page_shows_qr(app):
     r = c.post(url + "/checkin", data={"csrf": csrf_of(r.text), "room_id": room, "id_type": "NIN", "id_number": "123"}, follow_redirects=True)
     assert "Guest app ready" in r.text and "/g/" in r.text and "<svg" in r.text
     card = c.get(url + "/guest-card")
-    assert card.status_code == 200 and card.text.count("<svg") == 2            # Wi-Fi QR + app QR
+    assert card.status_code == 200 and card.text.count("<svg") == 3            # join Wi-Fi, get online, guest app
     assert "to join <b>ROYAL-GUEST</b>" in card.text                           # QR 1 joins the network
-    from app.printing.documents import wifi_join
+    from app.printing.documents import login_link, wifi_join
+    link = login_link("http://10.20.0.1/login?username=a&password=", "https://pms/g/tok")
+    assert link.endswith("&dst=https%3A%2F%2Fpms%2Fg%2Ftok")                  # logs in, then opens the app
     assert wifi_join("ROYAL-GUEST") == "WIFI:T:nopass;S:ROYAL-GUEST;;"
     assert wifi_join('A;B:"C"') == 'WIFI:T:nopass;S:A\\;B\\:\\"C\\";;'      # special characters escaped
 
@@ -173,6 +175,6 @@ def test_requests_page_for_housekeeping(app, fd, db):
 
 def test_thermal_guest_card_has_two_qr_codes(app, fd, db, tmp_path):
     from app.printing import documents as docs
-    card = docs.guest_card("ZR-1", "B1-101", "Amina Bello", "http://guest/g/tok", "B1101-ab", "pw", "http://wifi/login?u=a&dst=x",
-                           "26 Nov 2026 14:00", 48).preview()
-    assert card.count("[QR]") == 2 and "YOUR GUEST APP" in card and "CONNECT TO WI-FI" in card
+    card = docs.guest_card("ZR-1", "B1-101", "Amina Bello", "http://guest/g/tok", "B1101-ab", "pw", "WIFI:T:nopass;S:X;;",
+                           "26 Nov 2026 14:00", 48, login_url="http://10.20.0.1/login?username=a&dst=x").preview()
+    assert card.count("[QR]") == 3 and "3. YOUR GUEST APP" in card and "1. JOIN THE WI-FI" in card and "2. GET ONLINE" in card

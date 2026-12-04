@@ -180,6 +180,7 @@ Every line should be `[OK  ]`. The last check creates a test code on the router 
 | `Code-only login` fails | `/ip hotspot profile set hsprof-guest login-by=http-chap,http-pap` |
 | MikroTik's own login page shows | Our `login.html` is not in the hotspot folder: see step 2.5. Then forget ROYAL-GUEST on the phone and join again. |
 | Every code is refused in the lab | The router has no codes until StaySuite issues them. Test with `/ip hotspot user add name=TEST1234 password="" profile=ss-standard server=hs-guest`, remove it afterwards. |
+| Phones must log in again after every disconnect | Remembered phones are off (router set up before 5 December 2026): `/ip hotspot profile set hsprof-guest login-by=http-chap,http-pap,mac-cookie mac-cookie-timeout=7d` |
 | iPhones show no login page | The hotspot profile has a `.local` name (scripts before 5 December 2026): `/ip hotspot profile set hsprof-guest dns-name=""`. StaySuite then uses http://10.20.0.1 (`ZC_HOTSPOT_DNS`). |
 
 ### 6. Check-in to Wi-Fi with the demo
@@ -201,12 +202,13 @@ Then run the test:
 | 1 | Check in a guest in the demo (Front desk > Arrivals > Check in) | The guest's Wi-Fi code and QR appear. On the router, **IP > Hotspot > Users** has the code, with a profile ss-… and a comment starting `zc:` and the booking. |
 | 2 | On the phone, join **ROYAL-GUEST** | The login page opens on its own, with the hotel name and one "Wi-Fi code" box. |
 | 3 | Type the code | Connected, and the phone is on the internet. **IP > Hotspot > Active** shows the phone. |
-| 4 | With a second phone still on mobile data, scan QR 1 on the guest card with the camera | The phone offers to join ROYAL-GUEST; after joining, the login page opens and the code from the card gets it online. |
+| 4 | With a second phone still on mobile data, scan QR 1 on the guest card with the camera, join, then scan QR 2 | QR 1 offers to join ROYAL-GUEST. QR 2 logs the phone in with no typing; it is online. In the lab the guest app may not open after login, because the demo laptop is not on the guest network's allowed list. |
+| 4b | Turn that phone's Wi-Fi off and on again | It reconnects and is online without the login page (remembered phone). |
 | 5 | Run a speed test on the phone | It stops near the profile speed, for example 10 Mbps for Classic. |
 | 6 | Sign in on more devices than the profile allows | The extra device is refused. |
 | 7 | Try to open 10.10.0.5, 10.30.0.1 or another guest's address from the phone | Nothing opens. |
 | 8 | Move the guest to a suite in the demo | The code stays the same and its profile changes to ss-suite. |
-| 9 | Check the guest out | The code disappears from the router and the phone loses the internet within a minute. |
+| 9 | Check the guest out | The code and its remembered phones disappear from the router (IP > Hotspot > Users and Cookies), and the phone loses the internet within a minute. |
 | 10 | Unplug the internet from ether1 for a minute, then plug it back | Phones come back without signing in again. |
 | 11 | Restart the router | The configuration, codes and certificate survive, and StaySuite's check passes again. |
 | 12 | From a guest phone, try Winbox or https://10.20.0.1 | Refused. Only the login page answers. |
