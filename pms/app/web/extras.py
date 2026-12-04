@@ -262,7 +262,8 @@ def print_wifi(request: Request, res_id: int, db=Depends(db_session), user=Depen
     until = datetime.fromisoformat(v["valid_until"]).astimezone(request.app.state.settings.timezone)
     print_slip(request, db, user, "frontdesk", "wifi", f"Wi-Fi {r.code}",
                lambda w: docs.wifi_card(r.code, r.room.number if r.room else None, v["username"], v["password"],
-                                        v["login_url"], f"{until:%d %b %Y %H:%M}", w))
+                                        docs.wifi_join(request.app.state.settings.wifi_ssid),
+                                        f"{until:%d %b %Y %H:%M}", w))
     return back(f"/reservations/{res_id}")
 
 
@@ -277,7 +278,6 @@ def print_cashup(request: Request, d: str = Form(""), db=Depends(db_session), us
 
 # --- guest app: staff side ------------------------------------------------------------
 import io
-from urllib.parse import quote as _quote
 
 import segno
 
@@ -287,11 +287,6 @@ from ..services import guestapp as ga
 def guest_url(request: Request, token: str) -> str:
     base = request.app.state.settings.guest_app_url or str(request.base_url).rstrip("/")
     return f"{base}/g/{token}"
-
-
-def wifi_login_then_app(login_url: str, app_url: str) -> str:
-    """Hotspot login link that opens the guest app straight after login (MikroTik 'dst' parameter)."""
-    return f"{login_url}&dst={_quote(app_url, safe='')}"
 
 
 def qr_svg(data: str, scale: int = 5) -> str:
@@ -313,7 +308,7 @@ def guest_link(request: Request, res_id: int, db=Depends(db_session), user=Depen
 
 @router.get("/reservations/{res_id}/guest-card", response_class=HTMLResponse)
 def guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depends(allow(DESK))):
-    """A5/80 mm card for the browser printer: Wi-Fi QR (opens the app after login) and app QR."""
+    """80 mm card for the browser printer: Wi-Fi join QR, the code to type, and the app QR."""
     r = db.get(Reservation, res_id)
     link = ga.current_link(db, r) if r else None
     if not link:
@@ -322,8 +317,9 @@ def guest_card(request: Request, res_id: int, db=Depends(db_session), user=Depen
     v = request.app.state.wifi.voucher(r.code)
     wifi_block = ""
     if v:
-        wifi_block = (f"<h2>1 · Connect to Wi-Fi</h2>{qr_svg(wifi_login_then_app(v['login_url'], app_url))}"
-                      f"<p>Network <b>{request.app.state.settings.wifi_ssid}</b><br>"
+        ssid = request.app.state.settings.wifi_ssid
+        wifi_block = (f"<h2>1 · Connect to Wi-Fi</h2>{qr_svg(docs.wifi_join(ssid))}"
+                      f"<p>Scan with the phone camera to join <b>{escape(ssid)}</b>, then enter this on the page that opens:<br>"
                       + (f"User <code>{v['username']}</code> · Password <code>{v['password']}</code>" if v["password"]
                          else f"Wi-Fi code <code style='font-size:18px;letter-spacing:2px'>{v['username']}</code>") + "</p>")
     html = f"""<!doctype html><meta charset=utf-8><title>Guest card {r.code}</title>
@@ -349,7 +345,7 @@ def print_guest_card(request: Request, res_id: int, db=Depends(db_session), user
     print_slip(request, db, user, "frontdesk", "wifi", f"Guest card {r.code}",
                lambda w: docs.guest_card(r.code, r.room.number if r.room else None, r.guest.full_name, app_url,
                                          v and v["username"], v and v["password"],
-                                         v and wifi_login_then_app(v["login_url"], app_url), until, w))
+                                         v and docs.wifi_join(request.app.state.settings.wifi_ssid), until, w))
     return back(f"/reservations/{res_id}")
 
 

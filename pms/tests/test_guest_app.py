@@ -155,9 +155,10 @@ def test_checkin_creates_link_and_booking_page_shows_qr(app):
     assert "Guest app ready" in r.text and "/g/" in r.text and "<svg" in r.text
     card = c.get(url + "/guest-card")
     assert card.status_code == 200 and card.text.count("<svg") == 2            # Wi-Fi QR + app QR
-    from app.web.extras import wifi_login_then_app
-    link = wifi_login_then_app("http://wifi.hotel.local/login?username=a&password=b", "https://pms/g/tok")
-    assert link.endswith("&dst=https%3A%2F%2Fpms%2Fg%2Ftok")                  # opens the app after Wi-Fi login
+    assert "to join <b>ROYAL-GUEST</b>" in card.text                           # QR 1 joins the network
+    from app.printing.documents import wifi_join
+    assert wifi_join("ROYAL-GUEST") == "WIFI:T:nopass;S:ROYAL-GUEST;;"
+    assert wifi_join('A;B:"C"') == 'WIFI:T:nopass;S:A\\;B\\:\\"C\\";;'      # special characters escaped
 
 
 def test_requests_page_for_housekeeping(app, fd, db):

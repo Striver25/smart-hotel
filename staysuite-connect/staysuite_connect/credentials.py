@@ -41,6 +41,13 @@ def login_url(hotspot_dns: str, username: str, password: str = "") -> str:
     return f"http://{hotspot_dns}/login?" + urlencode({"username": username, "password": password})
 
 
+def wifi_join(ssid: str) -> str:
+    """Standard Wi-Fi QR text: the phone camera offers to join the open guest network, then the hotspot login page
+    opens and the guest types the code. (A login-link QR fails when the phone is not on the Wi-Fi yet.)"""
+    esc = "".join("\\" + ch if ch in '\\;,:"' else ch for ch in ssid)
+    return f"WIFI:T:nopass;S:{esc};;"
+
+
 def qr_svg(data: str) -> str:
     buf = io.BytesIO()
     segno.make(data, error="m").save(buf, kind="svg", scale=6, border=2)

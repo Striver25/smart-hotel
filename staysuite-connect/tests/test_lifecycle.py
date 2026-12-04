@@ -115,6 +115,9 @@ def test_staff_daypass_and_card(client, router):
     assert user["profile"] == "ss-daypass"
     card = client.get("/api/vouchers/daypass:GOLF-0042/card", headers=h)
     assert card.status_code == 200 and "<svg" in card.text and "ROYAL-GUEST" in card.text
+    assert "join the Wi-Fi" in card.text
+    from staysuite_connect.credentials import wifi_join
+    assert wifi_join("ROYAL-GUEST") == "WIFI:T:nopass;S:ROYAL-GUEST;;"
     assert "Wi-Fi code" in card.text and "Password" not in card.text
 
 

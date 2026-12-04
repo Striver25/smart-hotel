@@ -3,7 +3,7 @@
   POST /webhooks/pms                     PMS events (HMAC-signed)
   POST /api/vouchers                     staff: issue day-pass / conference voucher
   GET  /api/vouchers/{reservation_id}    staff: current code
-  GET  /api/vouchers/{reservation_id}/qr.svg
+  GET  /api/vouchers/{reservation_id}/qr.svg   Wi-Fi join QR
   GET  /api/vouchers/{reservation_id}/card   printable card with QR
   DELETE /api/vouchers/{reservation_id}  staff: revoke now
   POST /api/sweep                        run the safety-net sweep
@@ -20,7 +20,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from .config import Settings
-from .credentials import qr_svg
+from .credentials import qr_svg, wifi_join
 from .db import Database
 from .mikrotik import RouterError, RouterOSClient
 from .notify import Notifier, notifier_from_env
@@ -113,7 +113,8 @@ def create_app(settings: Settings | None = None, router: RouterOSClient | None =
 
     @app.get("/api/vouchers/{reservation_id}/qr.svg")
     def get_qr(reservation_id: str, who: str = Depends(staff)):
-        return Response(qr_svg(_voucher_or_404(reservation_id).login_url), media_type="image/svg+xml")
+        _voucher_or_404(reservation_id)
+        return Response(qr_svg(wifi_join(s.ssid)), media_type="image/svg+xml")
 
     @app.get("/api/vouchers/{reservation_id}/card")
     def get_card(reservation_id: str, who: str = Depends(staff)):
@@ -123,7 +124,7 @@ def create_app(settings: Settings | None = None, router: RouterOSClient | None =
 <style>body{{font-family:sans-serif;width:80mm;margin:8mm auto;text-align:center}}
 h1{{font-size:18px;margin:0 0 4px}}p{{margin:4px 0}}code{{font-size:20px;letter-spacing:2px}}</style>
 <h1>{html.escape(s.hotel_name)} Wi-Fi</h1><p>Network: <b>{html.escape(s.ssid)}</b></p>
-{qr_svg(v.login_url)}<p>Scan to connect, or enter</p>
+{qr_svg(wifi_join(s.ssid))}<p>1. Scan with the phone camera to join the Wi-Fi<br>2. On the page that opens, enter</p>
 {f'<p>Wi-Fi code <code>{html.escape(v.username)}</code></p>' if not v.password else
   f'<p>User <code>{html.escape(v.username)}</code></p><p>Password <code>{html.escape(v.password)}</code></p>'}
 <p style="font-size:12px">Valid until {local}</p>"""

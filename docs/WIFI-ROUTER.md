@@ -201,7 +201,7 @@ Then run the test:
 | 1 | Check in a guest in the demo (Front desk > Arrivals > Check in) | The guest's Wi-Fi code and QR appear. On the router, **IP > Hotspot > Users** has the code, with a profile ss-… and a comment starting `zc:` and the booking. |
 | 2 | On the phone, join **ROYAL-GUEST** | The login page opens on its own, with the hotel name and one "Wi-Fi code" box. |
 | 3 | Type the code | Connected, and the phone is on the internet. **IP > Hotspot > Active** shows the phone. |
-| 4 | Scan the guest's Wi-Fi QR with a second phone | It joins and signs in without typing. |
+| 4 | With a second phone still on mobile data, scan QR 1 on the guest card with the camera | The phone offers to join ROYAL-GUEST; after joining, the login page opens and the code from the card gets it online. |
 | 5 | Run a speed test on the phone | It stops near the profile speed, for example 10 Mbps for Classic. |
 | 6 | Sign in on more devices than the profile allows | The extra device is refused. |
 | 7 | Try to open 10.10.0.5, 10.30.0.1 or another guest's address from the phone | Nothing opens. |

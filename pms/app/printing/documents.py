@@ -7,6 +7,13 @@ from .escpos import Receipt, naira_plain
 
 RESORT = "MY HOTEL"          # set from PMS_HOTEL_NAME when the app starts
 SSID = __import__("os").getenv("PMS_WIFI_SSID", "ROYAL-GUEST")   # guest Wi-Fi network name
+
+
+def wifi_join(ssid: str | None = None) -> str:
+    """Standard Wi-Fi QR text: the phone camera offers to join the open guest network. Our login page then
+    opens and the guest types the code. (A login-link QR fails when the phone is not on the Wi-Fi yet.)"""
+    esc = "".join("\\" + ch if ch in '\\;,:"' else ch for ch in (ssid or SSID))
+    return f"WIFI:T:nopass;S:{esc};;"
 ADDRESS = "KM6 Abuja-Kaduna Expressway, Suleja"
 
 
@@ -96,20 +103,21 @@ def folio(res, width: int, when: datetime, title: str = "GUEST BILL") -> Receipt
     return _footer(r, "Front desk", when)
 
 
-def wifi_card(code: str, room: str | None, username: str, password: str, login_url: str,
+def wifi_card(code: str, room: str | None, username: str, password: str, qr_data: str,
               valid_until: str, width: int) -> Receipt:
     r = Receipt(width)
     r.title("GUEST WI-FI")
     r.center(f"Network: {SSID}", bold=True)
     if room:
         r.center(f"Room {room}  -  {code}")
-    r.feed().qr(login_url, size=6 if width >= 42 else 4).feed()
+    r.feed().qr(qr_data, size=6 if width >= 42 else 4).feed()
+    r.center("1. Scan to join the Wi-Fi")
     if password:
-        r.center("Scan to connect, or log in with")
+        r.center("2. On the page that opens, log in with")
         r.pair("User", username, bold=True)
         r.pair("Password", password, bold=True)
     else:
-        r.center("Scan to connect, or enter this code")
+        r.center("2. On the page that opens, enter")
         r.title(username)                          # large type: easy to read and type
     r.center(f"Valid until {valid_until}")
     return r.cut()
@@ -167,7 +175,7 @@ def test_page(printer_name: str, station: str, width: int, when: datetime) -> Re
 
 def guest_card(code: str, room: str | None, guest_name: str, app_url: str, username: str | None, password: str | None,
                wifi_url: str | None, valid_until: str, width: int) -> Receipt:
-    """Card handed over at check-in: Wi-Fi QR (opens the guest app after login) and the guest app QR."""
+    """Card handed over at check-in: Wi-Fi join QR (then the code on the login page) and the guest app QR."""
     r = Receipt(width)
     r.title("WELCOME")
     r.center(guest_name, bold=True)
@@ -177,6 +185,7 @@ def guest_card(code: str, room: str | None, guest_name: str, app_url: str, usern
     if wifi_url:
         r.rule().center("1. CONNECT TO WI-FI", bold=True).center(f"Network: {SSID}")
         r.qr(wifi_url, size=size)
+        r.center("Scan to join, then enter on the page that opens:")
         if password:
             r.pair("User", username or "", bold=True).pair("Password", password, bold=True)
         else:
