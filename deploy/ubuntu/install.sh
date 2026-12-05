@@ -178,6 +178,9 @@ setenv "$PMS_ENV" PMS_WIFI_URL "$( [ "$WIFI_ON" = 1 ] && echo http://127.0.0.1:8
 setenv "$PMS_ENV" PMS_WIFI_WEBHOOK_SECRET "$WIFI_HOOK"; setenv "$PMS_ENV" PMS_WIFI_STAFF_KEY "$WIFI_KEY"
 setenv "$PMS_ENV" PMS_ROOM_URL "$( [ "$ROOM_ON" = 1 ] && echo http://127.0.0.1:8090 )"
 setenv "$PMS_ENV" PMS_ROOM_WEBHOOK_SECRET "$ROOM_HOOK"; setenv "$PMS_ENV" PMS_ROOM_STAFF_KEY "$ROOM_KEY"
+# Channel manager (Channex): off until the key and property ID from channex.io are filled in. See docs/CHANNEX.md.
+write_env "$PMS_ENV" "PMS_CHANNEX_URL=https://staging.channex.io/api/v1" "PMS_CHANNEX_API_KEY=" "PMS_CHANNEX_PROPERTY_ID=" \
+  "PMS_CHANNEX_DAYS=500"
 write_env "$LEDGER_ENV" "LEDGER_DATABASE_URL=$LEDGER_URL" "LEDGER_SECRET_KEY=$(secret)" "LEDGER_SECURE_COOKIES=1" \
   "LEDGER_TZ=Africa/Lagos" "LEDGER_COMPANY_NAME=${HOTEL_NAME:-My Hotel}" "LEDGER_HMS_API_KEY=$HMS_KEY" "LEDGER_HMS_SECRET=$HMS_SECRET"
 sed -i "s#^PMS_DATABASE_URL=.*#PMS_DATABASE_URL=$PMS_URL#; s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#; s#^RESTORE_TEST_URL=.*#RESTORE_TEST_URL=$RESTORE_URL#" "$BACKUP_ENV" 2>/dev/null || true
@@ -214,11 +217,11 @@ say "7/9 Installing the services"
 if [ "$SKIP_SYSTEMD" != 1 ]; then
   for unit in staysuite-pms.service staysuite-ledger.service staysuite-backup.service staysuite-backup.timer staysuite-report.service \
               staysuite-report.timer staysuite-connect.service staysuite-connect-sweep.service staysuite-connect-sweep.timer \
-              staysuite-room.service; do
+              staysuite-room.service staysuite-channex.service staysuite-channex.timer; do
     sed "s#/opt/staysuite#$STAYSUITE_HOME#g" "$CODE/deploy/linux/$unit" > "/etc/systemd/system/$unit"
   done
   systemctl daemon-reload
-  systemctl enable staysuite-pms staysuite-ledger staysuite-backup.timer staysuite-report.timer >/dev/null
+  systemctl enable staysuite-pms staysuite-ledger staysuite-backup.timer staysuite-report.timer staysuite-channex.timer >/dev/null
   if [ "$WIFI_ON" = 1 ]; then
     systemctl enable staysuite-connect staysuite-connect-sweep.timer >/dev/null
     systemctl restart staysuite-connect; systemctl start staysuite-connect-sweep.timer
@@ -231,7 +234,7 @@ if [ "$SKIP_SYSTEMD" != 1 ]; then
     systemctl disable --now staysuite-room >/dev/null 2>&1 || true
   fi
   systemctl restart staysuite-pms staysuite-ledger
-  systemctl start staysuite-backup.timer staysuite-report.timer
+  systemctl start staysuite-backup.timer staysuite-report.timer staysuite-channex.timer
 else
   warn "SKIP_SYSTEMD=1: starting the servers directly (testing only)"
   (cd "$CODE/pms" && nohup runuser -u staysuite -- "$VENV/bin/uvicorn" app.main:create_app --factory --host 127.0.0.1 --port 8000 >"$STAYSUITE_HOME/pms.log" 2>&1 &)

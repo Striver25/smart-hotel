@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync with Channex every minute (does nothing until PMS_CHANNEX_API_KEY is set)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

@@ -18,11 +18,11 @@ echo "==> Database changes and new standard records (stores, ledger accounts and
 (cd "$CODE/ledger" && runuser -u staysuite -- "$PY" -m staysuite_ledger.seed >/dev/null)
 for unit in staysuite-pms.service staysuite-ledger.service staysuite-backup.service staysuite-backup.timer staysuite-report.service \
             staysuite-report.timer staysuite-connect.service staysuite-connect-sweep.service staysuite-connect-sweep.timer \
-            staysuite-room.service; do
+            staysuite-room.service staysuite-channex.service staysuite-channex.timer; do
   sed "s#/opt/staysuite#$STAYSUITE_HOME#g" "$CODE/deploy/linux/$unit" > "/etc/systemd/system/$unit"
 done
 systemctl daemon-reload
-systemctl enable --now staysuite-report.timer >/dev/null 2>&1 || true
+systemctl enable --now staysuite-report.timer staysuite-channex.timer >/dev/null 2>&1 || true
 echo "==> Restarting"
 systemctl restart staysuite-pms staysuite-ledger
 PORTS="8000 8100"

@@ -73,4 +73,9 @@ class Settings:
     # AI concierge and staff assistant (Claude). Needs ANTHROPIC_API_KEY in the environment; empty = built-in answers only.
     ai_model: str = field(default_factory=lambda: os.getenv("PMS_AI_MODEL", "claude-opus-5-5"))
     ai_enabled: bool = field(default_factory=lambda: os.getenv("PMS_AI", "1") == "1" and bool(os.getenv("ANTHROPIC_API_KEY")))
+    # Channel manager (Channex): Booking.com, Expedia and other OTAs. Empty key = off. Staging until certified.
+    channex_url: str = field(default_factory=lambda: os.getenv("PMS_CHANNEX_URL", "https://staging.channex.io/api/v1").rstrip("/"))
+    channex_api_key: str = field(default_factory=lambda: os.getenv("PMS_CHANNEX_API_KEY", ""))
+    channex_property_id: str = field(default_factory=lambda: os.getenv("PMS_CHANNEX_PROPERTY_ID", ""))
+    channex_days: int = field(default_factory=lambda: int(os.getenv("PMS_CHANNEX_DAYS", "500")))
     secure_cookies: bool = field(default_factory=lambda: os.getenv("PMS_SECURE_COOKIES", "1") == "1")

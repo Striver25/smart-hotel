@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% block title %}Channels{% endblock %}{% block body %}
+<h1>Channels</h1>
+<p class="muted">Booking.com, Expedia, Airbnb and other sites connect to StaySuite through <b>Channex</b>. Each minute StaySuite
+collects new, changed and cancelled bookings, then sends Channex the free rooms and the rate for every day in the next {{ days }} days.
+StaySuite starts every connection, so the server needs no public IP address and no port forward.</p>
+{% if not enabled %}
+<div class="panel"><h2>Not set up yet</h2>
+<ol><li>Open an account at <b>channex.io</b> (try it first on <b>staging.channex.io</b>), create the property, its room types and rate plans.</li>
+<li>In Channex, create an API key (Profile › API keys) and copy the property ID.</li>
+<li>On the server, put them in <code>/opt/staysuite/smart-hotel/pms/.env</code> (the lines are already there, empty):<br><code>PMS_CHANNEX_API_KEY=…</code><br><code>PMS_CHANNEX_PROPERTY_ID=…</code><br>
+<code>PMS_CHANNEX_URL=https://app.channex.io/api/v1</code> (leave it out to use staging)</li>
+<li>Restart: <code>sudo systemctl restart staysuite-pms</code>. Then come back here to link the room types.</li></ol>
+<p class="muted">Full steps: docs/CHANNEX.md.</p></div>
+{% else %}
+{% if staging %}<div class="flash warn">Connected to Channex <b>staging</b> (test). Bookings here are test bookings. Set PMS_CHANNEX_URL to go live.</div>{% endif %}
+{% if problem %}<div class="flash error">{{ problem }}</div>{% endif %}
+{% if status.last_error %}<div class="flash error">Last sync failed: {{ status.last_error }}</div>{% endif %}
+<div class="panel" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+<div><b>Last sync:</b> {{ status.last_sync[:16].replace('T', ' ') ~ ' UTC' if status.last_sync else 'never' }}{% if status.last_result %}<br><span class="muted">{{ status.last_result }}</span>{% endif %}
+<br><span class="muted">Property {{ property_id }}</span></div>
+<form method="post" action="/channels/sync" style="display:flex;gap:8px;flex-wrap:wrap"><input type="hidden" name="csrf" value="{{ csrf }}">
+<button style="margin:0">Sync now</button><button name="full" value="1" class="ghost" style="margin:0" title="Send every day again">Full sync</button></form></div>
+
+<h2>Bookings from the sites{% if attention %} · <span style="color:var(--err)">{{ attention }} need{{ 's' if attention == 1 }} attention</span>{% endif %}</h2>
+{% if revs %}<div class="panel" style="overflow-x:auto"><table>
+<thead><tr><th>Received</th><th>Site</th><th>Guest</th><th>Stay</th><th>What</th><th>Result</th><th></th></tr></thead>
+<tbody>{% for r in revs %}<tr>
+<td>{{ r.received_at.strftime('%d %b %H:%M') if r.received_at else '' }}</td>
+<td>{{ r.ota_name or '—' }}<br><span class="muted">{{ r.ota_code }}</span></td>
+<td>{{ r.guest or '—' }}</td>
+<td style="white-space:nowrap">{% if r.arrival %}{{ r.arrival.strftime('%d %b') }} – {{ r.departure.strftime('%d %b') if r.departure }}{% endif %}</td>
+<td><span class="tag {{ 'cancelled' if r.status == 'cancelled' else 'confirmed' if r.status == 'new' else 'tentative' }}">{{ {'new': 'New', 'modified': 'Changed', 'cancelled': 'Cancelled'}.get(r.status, r.status) }}</span></td>
+<td style="min-width:240px">{% if r.result == 'attention' %}<b style="color:var(--err)">Needs attention</b><br>{% endif %}<span class="{{ '' if r.result == 'attention' else 'muted' }}">{{ r.message }}</span>
+{% for code in (r.reservations or '').split(', ') if code %}<br><a href="/reservations?q={{ code }}">{{ code }}</a>{% endfor %}</td>
+<td style="white-space:nowrap"><a href="/channels/revision/{{ r.id }}" class="small">Details</a>
+{% if r.result == 'attention' %}<form method="post" action="/channels/revision/{{ r.id }}" style="display:flex;gap:6px;margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}">
+<button name="action" value="retry" style="margin:0" class="small">Retry</button><button name="action" value="handled" class="ghost small" style="margin:0">Mark handled</button></form>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="panel muted">No bookings from the sites yet.</div>{% endif %}
+
+<h2>Link room types</h2>
+<form method="post" action="/channels/rooms"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="titles" value="{{ titles|tojson|forceescape }}">
+<div class="panel" style="overflow-x:auto"><p class="muted">Each StaySuite room type sells as one Channex room type. Free rooms are sent for linked room types only.</p>
+<table><thead><tr><th>StaySuite room type</th><th>Room rate</th><th>Channex room type</th></tr></thead><tbody>
+{% for t in types %}<tr><td><b>{{ t.name }}</b>{% if not t.sellable %}<br><span class="muted">not for sale (sends 0)</span>{% endif %}</td>
+<td>{{ t.base_rate_kobo|naira }}</td>
+<td><select name="room_{{ t.id }}"><option value="">— not on the sites —</option>
+{% set cur = linked_room.get(t.id) %}{% for c in cx_rooms %}<option value="{{ c.id }}" {{ 'selected' if cur and cur.cx_room_type_id == c.id }}>{{ c.title }}</option>{% endfor %}
+{% if cur and cur.cx_room_type_id not in cx_rooms|map(attribute='id')|list %}<option value="{{ cur.cx_room_type_id }}" selected>{{ cur.title or cur.cx_room_type_id }} (not found in Channex)</option>{% endif %}
+</select></td></tr>{% endfor %}</tbody></table></div>
+
+<div class="panel" style="overflow-x:auto"><p class="muted">Each Channex rate plan gets its price from a StaySuite room type: the room rate × the percentage
+(e.g. 100% for the standard rate, 90% for a non-refundable rate). Prices are sent in naira.</p>
+<table><thead><tr><th>Channex rate plan</th><th>Price from StaySuite room type</th><th>%</th></tr></thead><tbody>
+{% for p in cx_rates %}{% set cur = linked_rate.get(p.id) %}<tr>
+<td><b>{{ p.title }}</b>{% if p.room_type_id and room_title.get(p.room_type_id) %}<br><span class="muted">{{ room_title[p.room_type_id] }}</span>{% endif %}{% if p.gone %}<br><span class="tag cancelled">not found in Channex</span>{% endif %}</td>
+<td><select name="rate_{{ p.id }}"><option value="">— not sent —</option>
+{% set suggest = cur.room_type_id if cur else by_cx_room.get(p.room_type_id) %}
+{% for t in types %}<option value="{{ t.id }}" {{ 'selected' if suggest == t.id }}>{{ t.name }}</option>{% endfor %}</select>
+{% if not cur and suggest %}<br><span class="muted">suggested; press Save to link</span>{% endif %}</td>
+<td><input name="pct_{{ p.id }}" type="number" min="10" max="300" value="{{ cur.percent if cur else 100 }}" style="width:80px"></td></tr>
+{% else %}<tr><td colspan="3" class="muted">No rate plans in Channex yet.</td></tr>{% endfor %}</tbody></table>
+<button>Save links</button></div></form>
+{% endif %}
+{% endblock %}

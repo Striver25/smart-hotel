@@ -84,6 +84,7 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
     app.state.Session = make_session_factory(engine)
     app.state.wifi = wifi or WifiGateway(s)
     app.state.rooms = rooms or RoomGateway(s)
+    app.state.channex_http = None                # tests put a fake Channex (httpx client) here
     add_security_headers(app)
     app.add_middleware(SessionMiddleware, secret_key=s.secret_key,
                        session_cookie="ss_pms", max_age=12 * 3600, same_site="strict",
@@ -108,8 +109,10 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
     add_module_gate(app)
     branding.START_NAME = s.hotel_name
     from .web.settings_page import router as settings_router
+    from .web.channels import router as channels_router
     app.include_router(router)
     app.include_router(settings_router)
+    app.include_router(channels_router)
     app.include_router(modules_router)
     app.include_router(extras_router)
     app.include_router(cashier_router)

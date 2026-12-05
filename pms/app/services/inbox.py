@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import (CashierShift, KitchenTicket, PurchaseOrder, PurchaseRequest, Reservation, ResStatus, Role, Room,
+from ..models import (CashierShift, ChannexRevision, KitchenTicket, PurchaseOrder, PurchaseRequest, Reservation, ResStatus, Role, Room,
                       RoomStatus, ServiceRequest, StockCount, StoreRequisition, TableBooking)
 
 MANAGERS = {Role.ADMIN, Role.MANAGER}
@@ -58,6 +58,8 @@ def items(db: Session, role: Role, today: date) -> list[dict]:
         add(_n(db, select(func.count(Reservation.id)).where(Reservation.source == "website",
                                                            Reservation.status == ResStatus.TENTATIVE)),
             "website bookings waiting for a deposit", "/reservations?status=tentative", True)
+        add(_n(db, select(func.count(ChannexRevision.id)).where(ChannexRevision.result == "attention")),
+            "OTA bookings that need attention", "/channels", True)
     if role in MANAGERS | {Role.FRONT_DESK, Role.HOUSEKEEPING}:
         add(_n(db, select(func.count(ServiceRequest.id)).where(ServiceRequest.status.in_(["open", "in_progress"]))),
             "guest requests open", "/requests", True)

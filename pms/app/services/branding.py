@@ -25,6 +25,7 @@ MODULES: dict[str, tuple[str, str]] = {
     "fnb": ("Restaurants and bars, kitchen screens, room service", "professional"),
     "stores": ("Stores and procurement", "professional"),
     "hr": ("HR, staff clock and payroll", "professional"),
+    "channels": ("Channel manager: Booking.com, Expedia, Airbnb through Channex", "professional"),
     "club": ("Tables, VIP and club nights", "resort"),
     "golf": ("Golf", "resort"),
     "spa": ("Spa", "resort"),
@@ -54,7 +55,7 @@ _STAFF_PATHS = [
     ("/tables", "club"), ("/door", "club"),
     ("/golf", "golf"), ("/spa", "spa"), ("/gym", "gym"), ("/events", "events"),
     ("/site", "website"), ("/book", "website"), ("/assistant", "ai"), ("/wifi", "wifi"),
-    ("/room-control", "smartroom"),
+    ("/room-control", "smartroom"), ("/channels", "channels"),
 ]
 _GUEST_PATHS = {"room": ("smartroom",), "dine": ("fnb",), "order": ("fnb",), "ask": ("ai",), "book": ("spa", "golf")}
 

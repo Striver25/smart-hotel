@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}OTA booking{% endblock %}{% block body %}
+<p><a href="/channels">← Channels</a></p>
+<h1>{{ rev.ota_name or 'OTA' }} {{ rev.ota_code }}</h1>
+<div class="panel">
+<p><b>{{ {'new': 'New booking', 'modified': 'Changed booking', 'cancelled': 'Cancellation'}.get(rev.status, rev.status) }}</b>
+· received {{ rev.received_at.strftime('%d %b %Y %H:%M') if rev.received_at }}{% if rev.resolved_by %} · handled by {{ rev.resolved_by }}{% endif %}</p>
+<p>{% if rev.result == 'attention' %}<b style="color:var(--err)">Needs attention:</b> {% endif %}{{ rev.message }}</p>
+{% for code in (rev.reservations or '').split(', ') if code %}<a href="/reservations?q={{ code }}">{{ code }}</a> {% endfor %}
+</div>
+<div class="panel"><table>
+<tr><th>Guest</th><td>{{ (data.customer or {}).name }} {{ (data.customer or {}).surname }}{% if (data.customer or {}).mail %}<br>{{ data.customer.mail }}{% endif %}{% if (data.customer or {}).phone %}<br>{{ data.customer.phone }}{% endif %}{% if (data.customer or {}).country %}<br>{{ data.customer.country }}{% endif %}</td></tr>
+<tr><th>Stay</th><td>{{ data.arrival_date }} → {{ data.departure_date }}{% if data.arrival_hour %} · arrives about {{ data.arrival_hour }}{% endif %}</td></tr>
+<tr><th>Total</th><td>{{ data.amount }} {{ data.currency }}{% if data.ota_commission %} · commission {{ data.ota_commission }}{% endif %}{% if data.payment_collect %} · {{ 'prepaid to the site' if data.payment_collect == 'ota' else 'guest pays at the hotel' }}{% endif %}</td></tr>
+{% for room in data.rooms or [] %}<tr><th>Room {{ loop.index }}</th><td>{{ room.checkin_date }} → {{ room.checkout_date }} · {{ room.amount }} {{ data.currency }}
+· {{ (room.occupancy or {}).adults or 0 }} adult(s){% if (room.occupancy or {}).children %}, {{ room.occupancy.children }} child(ren){% endif %}
+<br><span class="muted">Channex room type {{ room.room_type_id }} · rate plan {{ room.rate_plan_id }}</span></td></tr>{% endfor %}
+{% if data.notes %}<tr><th>Guest notes</th><td>{{ data.notes }}</td></tr>{% endif %}
+</table><p class="muted">Card details sent by the site are never stored in StaySuite.</p></div>
+{% if rev.result == 'attention' %}<form method="post" action="/channels/revision/{{ rev.id }}" style="display:flex;gap:8px"><input type="hidden" name="csrf" value="{{ csrf }}">
+<button name="action" value="retry">Retry</button><button name="action" value="handled" class="ghost">Mark handled</button></form>{% endif %}
+{% endblock %}

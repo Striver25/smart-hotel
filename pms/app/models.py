@@ -1235,3 +1235,70 @@ class AppSetting(Base):
     __tablename__ = "app_settings"
     key: Mapped[str] = mapped_column(String(40), primary_key=True)
     value: Mapped[str | None] = mapped_column(Text)
+
+
+# --- Channel manager (Channex): Booking.com, Expedia and other OTAs ----------------------------------
+class ChannexRoom(Base):
+    """A PMS room type and the Channex room type it is sold as (availability is sent per room type)."""
+    __tablename__ = "channex_rooms"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_type_id: Mapped[int] = mapped_column(ForeignKey("room_types.id"), unique=True)
+    cx_room_type_id: Mapped[str] = mapped_column(String(40), unique=True)
+    title: Mapped[str] = mapped_column(String(120), default="")
+    room_type: Mapped[RoomType] = relationship()
+
+
+class ChannexRatePlan(Base):
+    """A Channex rate plan priced from a PMS room type's rate: percent 100 = the same rate, 90 = 10% less."""
+    __tablename__ = "channex_rate_plans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_type_id: Mapped[int] = mapped_column(ForeignKey("room_types.id"))
+    cx_rate_plan_id: Mapped[str] = mapped_column(String(40), unique=True)
+    title: Mapped[str] = mapped_column(String(120), default="")
+    percent: Mapped[int] = mapped_column(Integer, default=100)
+    room_type: Mapped[RoomType] = relationship()
+
+
+class ChannexBooking(Base):
+    """One room of an OTA booking and the PMS reservation made for it (a booking can hold several rooms)."""
+    __tablename__ = "channex_bookings"
+    __table_args__ = (UniqueConstraint("cx_booking_id", "room_index"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cx_booking_id: Mapped[str] = mapped_column(String(40), index=True)
+    room_index: Mapped[int] = mapped_column(Integer)
+    reservation_id: Mapped[int] = mapped_column(ForeignKey("reservations.id"))
+    ota_name: Mapped[str] = mapped_column(String(60), default="")
+    ota_code: Mapped[str] = mapped_column(String(80), default="")
+    reservation: Mapped[Reservation] = relationship()
+
+
+class ChannexRevision(Base):
+    """Every booking message received from Channex (new, modified, cancelled) and what the PMS did with it.
+    Card details are never stored: the guarantee part is removed before saving."""
+    __tablename__ = "channex_revisions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cx_revision_id: Mapped[str] = mapped_column(String(40), unique=True)
+    cx_booking_id: Mapped[str] = mapped_column(String(40), index=True)
+    status: Mapped[str] = mapped_column(String(12))                  # new | modified | cancelled
+    ota_name: Mapped[str] = mapped_column(String(60), default="")
+    ota_code: Mapped[str] = mapped_column(String(80), default="")
+    guest: Mapped[str] = mapped_column(String(120), default="")
+    arrival: Mapped[date | None] = mapped_column(Date)
+    departure: Mapped[date | None] = mapped_column(Date)
+    result: Mapped[str] = mapped_column(String(12))                  # done | attention
+    message: Mapped[str] = mapped_column(Text, default="")
+    reservations: Mapped[str] = mapped_column(String(200), default="")   # PMS booking codes
+    payload: Mapped[str] = mapped_column(Text)                       # JSON, without card details
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    resolved_by: Mapped[str | None] = mapped_column(String(60))
+
+
+class ChannexSent(Base):
+    """What was last sent to Channex for one day, so only changes are sent (kind: avail or rate)."""
+    __tablename__ = "channex_sent"
+    __table_args__ = (UniqueConstraint("kind", "cx_id", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(6))
+    cx_id: Mapped[str] = mapped_column(String(40))
+    day: Mapped[date] = mapped_column(Date)
+    value: Mapped[int] = mapped_column(BigInteger)

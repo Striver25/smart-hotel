@@ -112,8 +112,8 @@ def test_editions_switch_modules_off_everywhere(app, fd, db):
     assert branding.current(app).modules == set(branding.MODULES) and c.get("/spa").status_code == 200
 
 
-def test_professional_adds_outlets_stores_and_hr():
-    assert branding.edition_modules("professional") == {"maintenance", "laundry", "fnb", "stores", "hr"}
+def test_professional_adds_outlets_stores_hr_and_channels():
+    assert branding.edition_modules("professional") == {"maintenance", "laundry", "fnb", "stores", "hr", "channels"}
     assert branding.edition_modules("resort") == set(branding.MODULES)
 
 
