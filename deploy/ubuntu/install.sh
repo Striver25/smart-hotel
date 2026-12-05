@@ -253,6 +253,11 @@ if [[ "$GUEST_HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   printf '\n# Staff on phones before DNS (test only)\n%s:8443 {\n\ttls internal\n\treverse_proxy 127.0.0.1:8000\n}\n' \
     "$GUEST_HOST" >> "$CADDYFILE"
 fi
+# Staff app installer kit (iPhone profile, Windows zip, Android certificate) on plain HTTP, port 8081, so a device
+# can fetch the certificate before it trusts the server. It holds nothing secret (docs/STAFF-APP.md).
+STAFF_KIT=/var/www/staysuite-staff
+printf '\n# Staff app installer page: phones and PCs fetch the certificate and icons here\nhttp://:8081 {\n\troot * %s\n\t@profile path *.mobileconfig\n\theader @profile Content-Type application/x-apple-aspen-config\n\t@cert path *.crt\n\theader @cert Content-Type application/x-x509-ca-cert\n\tfile_server\n}\n' \
+  "$STAFF_KIT" >> "$CADDYFILE"
 if command -v caddy >/dev/null; then
   caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1 || die "Caddyfile is not valid: caddy validate --config $CADDYFILE"
   if [ "$SKIP_SYSTEMD" != 1 ]; then
@@ -262,9 +267,18 @@ if command -v caddy >/dev/null; then
       || warn "Caddy's root certificate is not there yet; run this script again in a minute"
   fi
 fi
+STAFF_APP_URL="${STAFF_TEST_URL:-https://$PMS_HOST}"
+if [ -f "$STAYSUITE_HOME/staysuite-root.crt" ]; then
+  [ "$SKIP_SYSTEMD" = 1 ] && STAFF_KIT="$STAYSUITE_HOME/staff-kit"
+  install -d -m 755 "$STAFF_KIT"
+  python3 "$CODE/ops/staff_app_kit.py" --cert "$STAYSUITE_HOME/staysuite-root.crt" --url "$STAFF_APP_URL" \
+    --hotel "$(envget "$PMS_ENV" PMS_HOTEL_NAME)" --out "$STAFF_KIT" | sed 's/^/  /' || warn "The staff app installer page was not built"
+  chmod -R a+rX "$STAFF_KIT"
+fi
 if [ "$SKIP_FIREWALL" != 1 ] && command -v ufw >/dev/null; then
   ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
   if [ -n "$STAFF_TEST_URL" ]; then ufw allow 8443/tcp >/dev/null; else ufw delete allow 8443/tcp >/dev/null 2>&1 || true; fi
+  ufw allow 8081/tcp >/dev/null      # staff app installer page
   ufw default deny incoming >/dev/null; ufw --force enable >/dev/null
 fi
 
@@ -293,7 +307,8 @@ cat <<EOF
    PMS            https://$PMS_HOST
    StaySuite Ledger    https://$LEDGER_HOST
    Guest app      https://$GUEST_HOST
-$( [ -n "$STAFF_TEST_URL" ] && echo "   Staff phones   $STAFF_TEST_URL/app   (test only, until the router's DNS is set up)" )
+$( [ -n "$STAFF_TEST_URL" ] && echo "   Staff phones   $STAFF_TEST_URL   (test only, until the router's DNS is set up)" )
+   Staff app      http://$IP:8081   install page for iPhone, Android and Windows: open it on each device
    First logins   $LOGINS   (read it with: sudo cat $LOGINS)
    Guest Wi-Fi    $( [ "$WIFI_ON" = 1 ] && echo "ON: StaySuite Connect is linked to the router at $(envget "$CONNECT_ENV" ZC_ROUTER_URL)" \
                      || echo "OFF until the router is ready: set ZC_ROUTER_PASSWORD in $CONNECT_ENV, then run this script again" )
@@ -305,8 +320,8 @@ $( [ -n "$STAFF_TEST_URL" ] && echo "   Staff phones   $STAFF_TEST_URL/app   (te
         /ip dns static add name=$PMS_HOST address=$IP
         /ip dns static add name=$LEDGER_HOST address=$IP
 $( [[ "$GUEST_HOST" =~ ^[0-9.]+$ ]] || echo "        /ip dns static add name=$GUEST_HOST address=$IP" )
-   2. Install $STAYSUITE_HOME/staysuite-root.crt on every staff PC and tablet
-      (Windows: double-click > Install Certificate > Local Machine > Trusted Root Certification Authorities)
+   2. On every staff phone, tablet and PC open http://$IP:8081 and follow the steps: it installs the
+      certificate and the StaySuite icon (iPhone profile, Windows installer, Android steps)
    3. $( [ -n "$BACKUP_OFFSITE_DIR" ] && echo "Off-site backups go to $BACKUP_OFFSITE_DIR" || echo "Set an off-site backup folder: sudo BACKUP_OFFSITE_DIR=/mnt/nas/staysuite bash install.sh" )
    4. Turn on Proxmox backups of this VM (snapshot mode, nightly)
  Updates later:  sudo bash $CODE/deploy/ubuntu/update.sh
