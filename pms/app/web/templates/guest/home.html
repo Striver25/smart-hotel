@@ -5,6 +5,7 @@
 {% else %}<div class="row"><span class="muted">Wi-Fi code</span><span class="code">{{ wifi.username }}</span></div>{% endif %}
 <p class="muted">Up to the device limit for your room. Valid until check-out.</p></div>{% endif %}
 <div class="tiles">
+{% if in_house and smart_room and brand.on('smartroom') %}<a class="tile" href="/g/{{ token }}/room"><b>My room</b><span>Lights, curtains and AC</span></a>{% endif %}
 {% if brand.on('fnb') %}<a class="tile" href="/g/{{ token }}/dine"><b>Room service</b><span>Order to your room</span></a>{% endif %}
 <a class="tile" href="/g/{{ token }}/bill"><b>My bill</b><span>Live charges and payments</span></a>
 {% if brand.on('spa', 'golf') %}<a class="tile" href="/g/{{ token }}/book"><b>{{ 'Spa and golf' if brand.on('spa') and brand.on('golf') else 'Spa' if brand.on('spa') else 'Golf' }}</b><span>Book a time</span></a>{% endif %}

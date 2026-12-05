@@ -19,6 +19,10 @@
 # Guest Wi-Fi: StaySuite Connect is always installed, but stays off until the router is ready. To switch it on, put the
 # router's API password in /etc/staysuite-connect.env (ZC_ROUTER_PASSWORD=...), save the router's certificate as
 # /etc/staysuite-connect/router-ca.pem, and run this script again. See docs/WIFI-ROUTER.md.
+#
+# Smart rooms: StaySuite Room is always installed but stays off. To try it without hardware (simulated devices in
+# three rooms):  sudo SMART_ROOM=sim bash install.sh    With Zigbee2MQTT installed:  sudo SMART_ROOM=mqtt bash install.sh
+# Switch off again:  sudo SMART_ROOM=off bash install.sh    See docs/SMART-ROOM.md.
 set -euo pipefail
 shopt -s inherit_errexit          # a failure inside $(...) stops the script too
 
@@ -63,7 +67,8 @@ fi
 # 2. Service account and folders --------------------------------------------------------------------------
 say "2/9 Creating the staysuite service account and folders under $STAYSUITE_HOME"
 id staysuite >/dev/null 2>&1 || useradd --system --home-dir "$STAYSUITE_HOME" --shell /usr/sbin/nologin staysuite
-install -d -o staysuite -g staysuite -m 750 "$STAYSUITE_HOME" "$STAYSUITE_HOME/backup" "$STAYSUITE_HOME/backups" "$STAYSUITE_HOME/connect"
+install -d -o staysuite -g staysuite -m 750 "$STAYSUITE_HOME" "$STAYSUITE_HOME/backup" "$STAYSUITE_HOME/backups" "$STAYSUITE_HOME/connect" \
+  "$STAYSUITE_HOME/room"
 install -d -o root -g staysuite -m 750 /etc/staysuite-connect
 [ -n "$BACKUP_OFFSITE_DIR" ] && install -d -o staysuite -g staysuite "$BACKUP_OFFSITE_DIR"
 
@@ -79,7 +84,8 @@ fi
 say "4/9 Installing Python packages"
 [ -x "$PY" ] || as_staysuite python3 -m venv "$VENV"
 as_staysuite "$PY" -m pip install -q --upgrade pip
-as_staysuite "$PY" -m pip install -q -r "$CODE/pms/requirements.txt" -r "$CODE/ledger/requirements.txt" -r "$CODE/staysuite-connect/requirements.txt"
+as_staysuite "$PY" -m pip install -q -r "$CODE/pms/requirements.txt" -r "$CODE/ledger/requirements.txt" -r "$CODE/staysuite-connect/requirements.txt" \
+  -r "$CODE/staysuite-room/requirements.txt"
 
 # 5. Databases and settings ---------------------------------------------------------------------------------------
 say "5/9 Databases and settings"
@@ -145,6 +151,22 @@ setenv "$CONNECT_ENV" ZC_WEBHOOK_SECRET "$WIFI_HOOK"; setenv "$CONNECT_ENV" ZC_S
 WIFI_ON=0; [ -n "$(envget "$CONNECT_ENV" ZC_ROUTER_PASSWORD)" ] && WIFI_ON=1
 [ "$WIFI_ON" = 1 ] && [ ! -f "$(envget "$CONNECT_ENV" ZC_ROUTER_CA_FILE)" ] && \
   warn "Router certificate $(envget "$CONNECT_ENV" ZC_ROUTER_CA_FILE) is missing: Wi-Fi codes will fail until it is there"
+# StaySuite Room (smart rooms). Off until SMART_ROOM=sim (simulated devices) or SMART_ROOM=mqtt (Zigbee2MQTT).
+ROOM_ENV=/etc/staysuite-room.env
+ROOM_HOOK=$(envget "$ROOM_ENV" RM_WEBHOOK_SECRET); ROOM_HOOK=${ROOM_HOOK:-$(secret 48)}
+ROOM_KEY=$(envget "$ROOM_ENV" RM_STAFF_API_KEY); ROOM_KEY=${ROOM_KEY:-$(secret 32)}
+write_env "$ROOM_ENV" "RM_BUS=off" "RM_MQTT_HOST=127.0.0.1" "RM_MQTT_PORT=1883" "RM_MQTT_USER=" "RM_MQTT_PASSWORD=" \
+  "RM_BASE_TOPIC=zigbee2mqtt" "RM_SIM_ROOMS=" "RM_DB_PATH=$STAYSUITE_HOME/room/staysuite_room.db" "RM_TZ=Africa/Lagos" \
+  "RM_CHECKOUT_HOUR=12" "RM_GRACE_HOURS=2" "RM_WELCOME_SETPOINT=24" "RM_ECO_SETPOINT=27" "RM_AWAY_MINUTES=10" \
+  "RM_DOOR_OPEN_MINUTES=2"
+setenv "$ROOM_ENV" RM_WEBHOOK_SECRET "$ROOM_HOOK"; setenv "$ROOM_ENV" RM_STAFF_API_KEY "$ROOM_KEY"
+case "${SMART_ROOM:-}" in
+  "") ;;
+  off|sim|mqtt) setenv "$ROOM_ENV" RM_BUS "$SMART_ROOM" ;;
+  *) die "SMART_ROOM must be off, sim or mqtt" ;;
+esac
+ROOM_BUS=$(envget "$ROOM_ENV" RM_BUS); ROOM_ON=0
+case "$ROOM_BUS" in sim|mqtt) ROOM_ON=1 ;; esac
 sed -i "s#^PMS_DATABASE_URL=.*#PMS_DATABASE_URL=$PMS_URL#" "$PMS_ENV" 2>/dev/null || true
 sed -i "s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#" "$LEDGER_ENV" 2>/dev/null || true
 write_env "$PMS_ENV" "PMS_DATABASE_URL=$PMS_URL" "PMS_SECRET_KEY=$(secret)" "PMS_SECURE_COOKIES=1" "PMS_TZ=Africa/Lagos" \
@@ -154,11 +176,14 @@ setenv "$PMS_ENV" PMS_GUEST_APP_URL "https://$GUEST_HOST"     # always the name 
 [ -n "$BACKUP_OFFSITE_DIR" ] && setenv "$BACKUP_ENV" BACKUP_OFFSITE_DIR "$BACKUP_OFFSITE_DIR" 2>/dev/null || true
 setenv "$PMS_ENV" PMS_WIFI_URL "$( [ "$WIFI_ON" = 1 ] && echo http://127.0.0.1:8080 )"
 setenv "$PMS_ENV" PMS_WIFI_WEBHOOK_SECRET "$WIFI_HOOK"; setenv "$PMS_ENV" PMS_WIFI_STAFF_KEY "$WIFI_KEY"
+setenv "$PMS_ENV" PMS_ROOM_URL "$( [ "$ROOM_ON" = 1 ] && echo http://127.0.0.1:8090 )"
+setenv "$PMS_ENV" PMS_ROOM_WEBHOOK_SECRET "$ROOM_HOOK"; setenv "$PMS_ENV" PMS_ROOM_STAFF_KEY "$ROOM_KEY"
 write_env "$LEDGER_ENV" "LEDGER_DATABASE_URL=$LEDGER_URL" "LEDGER_SECRET_KEY=$(secret)" "LEDGER_SECURE_COOKIES=1" \
   "LEDGER_TZ=Africa/Lagos" "LEDGER_COMPANY_NAME=${HOTEL_NAME:-My Hotel}" "LEDGER_HMS_API_KEY=$HMS_KEY" "LEDGER_HMS_SECRET=$HMS_SECRET"
 sed -i "s#^PMS_DATABASE_URL=.*#PMS_DATABASE_URL=$PMS_URL#; s#^LEDGER_DATABASE_URL=.*#LEDGER_DATABASE_URL=$LEDGER_URL#; s#^RESTORE_TEST_URL=.*#RESTORE_TEST_URL=$RESTORE_URL#" "$BACKUP_ENV" 2>/dev/null || true
 write_env "$BACKUP_ENV" "PMS_DATABASE_URL=$PMS_URL" "LEDGER_DATABASE_URL=$LEDGER_URL" "BACKUP_DIR=$STAYSUITE_HOME/backups" \
-  "BACKUP_KEEP_DAYS=30" "BACKUP_OFFSITE_DIR=$BACKUP_OFFSITE_DIR" "RESTORE_TEST_URL=$RESTORE_URL"
+  "BACKUP_KEEP_DAYS=30" "BACKUP_OFFSITE_DIR=$BACKUP_OFFSITE_DIR" "RESTORE_TEST_URL=$RESTORE_URL" \
+  "ZC_DB_PATH=$STAYSUITE_HOME/connect/staysuite_connect.db" "RM_DB_PATH=$STAYSUITE_HOME/room/staysuite_room.db"
 
 # 6. Tables, rooms and first accounts ------------------------------------------------------------------------------
 say "6/9 Creating tables, loading the room list and the first accounts"
@@ -179,12 +204,17 @@ else
   (cd "$CODE/pms" && as_staysuite "$PY" -m app.seed >/dev/null)
   (cd "$CODE/ledger" && as_staysuite "$PY" -m staysuite_ledger.seed >/dev/null)
 fi
+if [ "$ROOM_BUS" = sim ] && [ -z "$(envget "$ROOM_ENV" RM_SIM_ROOMS)" ]; then   # simulate the first three rooms
+  SIM=$(psql_admin -d staysuite_pms -c "SELECT string_agg(number, ',' ORDER BY id) FROM (SELECT id, number FROM rooms ORDER BY id LIMIT 3) t")
+  setenv "$ROOM_ENV" RM_SIM_ROOMS "$SIM"
+fi
 
 # 7. Services ----------------------------------------------------------------------------------------------------
 say "7/9 Installing the services"
 if [ "$SKIP_SYSTEMD" != 1 ]; then
   for unit in staysuite-pms.service staysuite-ledger.service staysuite-backup.service staysuite-backup.timer staysuite-report.service \
-              staysuite-report.timer staysuite-connect.service staysuite-connect-sweep.service staysuite-connect-sweep.timer; do
+              staysuite-report.timer staysuite-connect.service staysuite-connect-sweep.service staysuite-connect-sweep.timer \
+              staysuite-room.service; do
     sed "s#/opt/staysuite#$STAYSUITE_HOME#g" "$CODE/deploy/linux/$unit" > "/etc/systemd/system/$unit"
   done
   systemctl daemon-reload
@@ -195,12 +225,18 @@ if [ "$SKIP_SYSTEMD" != 1 ]; then
   else
     systemctl disable --now staysuite-connect staysuite-connect-sweep.timer >/dev/null 2>&1 || true
   fi
+  if [ "$ROOM_ON" = 1 ]; then
+    systemctl enable staysuite-room >/dev/null; systemctl restart staysuite-room
+  else
+    systemctl disable --now staysuite-room >/dev/null 2>&1 || true
+  fi
   systemctl restart staysuite-pms staysuite-ledger
   systemctl start staysuite-backup.timer staysuite-report.timer
 else
   warn "SKIP_SYSTEMD=1: starting the servers directly (testing only)"
   (cd "$CODE/pms" && nohup runuser -u staysuite -- "$VENV/bin/uvicorn" app.main:create_app --factory --host 127.0.0.1 --port 8000 >"$STAYSUITE_HOME/pms.log" 2>&1 &)
   (cd "$CODE/ledger" && nohup runuser -u staysuite -- "$VENV/bin/uvicorn" staysuite_ledger.main:create_app --factory --host 127.0.0.1 --port 8100 >"$STAYSUITE_HOME/ledger.log" 2>&1 &)
+  [ "$ROOM_ON" = 1 ] && (set -a; . "$ROOM_ENV"; cd "$CODE/staysuite-room" && nohup runuser -u staysuite -- "$VENV/bin/uvicorn" staysuite_room.main:create_app --factory --host 127.0.0.1 --port 8090 >"$STAYSUITE_HOME/room.log" 2>&1 &)
 fi
 
 # 8. HTTPS and firewall -------------------------------------------------------------------------------------------
@@ -236,6 +272,7 @@ fi
 say "9/9 Checking the servers, taking the first backup and testing that it restores"
 ok=1
 PORTS="8000 8100"; [ "$WIFI_ON" = 1 ] && [ "$SKIP_SYSTEMD" != 1 ] && PORTS="$PORTS 8080"
+[ "$ROOM_ON" = 1 ] && PORTS="$PORTS 8090"
 for port in $PORTS; do
   for i in $(seq 30); do curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1 && break; sleep 1; done
   if curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1; then echo "  port $port: healthy"; else echo "  port $port: NOT answering"; ok=0; fi
@@ -260,6 +297,9 @@ $( [ -n "$STAFF_TEST_URL" ] && echo "   Staff phones   $STAFF_TEST_URL/app   (te
    First logins   $LOGINS   (read it with: sudo cat $LOGINS)
    Guest Wi-Fi    $( [ "$WIFI_ON" = 1 ] && echo "ON: StaySuite Connect is linked to the router at $(envget "$CONNECT_ENV" ZC_ROUTER_URL)" \
                      || echo "OFF until the router is ready: set ZC_ROUTER_PASSWORD in $CONNECT_ENV, then run this script again" )
+   Smart rooms    $( case "$ROOM_BUS" in sim) echo "SIMULATOR: rooms $(envget "$ROOM_ENV" RM_SIM_ROOMS) have simulated devices (testing)";;
+                     mqtt) echo "ON: Zigbee2MQTT on $(envget "$ROOM_ENV" RM_MQTT_HOST):$(envget "$ROOM_ENV" RM_MQTT_PORT)";;
+                     *) echo "OFF (try it with simulated devices: sudo SMART_ROOM=sim bash install.sh)";; esac )
  Still to do:
    1. DNS on the MikroTik (management network):
         /ip dns static add name=$PMS_HOST address=$IP

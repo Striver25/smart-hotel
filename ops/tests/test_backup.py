@@ -25,7 +25,7 @@ def make_pms_db(url):
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    for k in ("PMS_DATABASE_URL", "LEDGER_DATABASE_URL", "ZC_DB_PATH", "BACKUP_OFFSITE_DIR", "PG_BIN"):
+    for k in ("PMS_DATABASE_URL", "LEDGER_DATABASE_URL", "ZC_DB_PATH", "RM_DB_PATH", "BACKUP_OFFSITE_DIR", "PG_BIN"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("BACKUP_DIR", str(tmp_path / "backups"))
     monkeypatch.setenv("BACKUP_OFFSITE_DIR", str(tmp_path / "offsite"))
@@ -78,3 +78,17 @@ def test_postgres_backup_and_restore_test(env, monkeypatch):
     assert backup.main(["--env", str(env / "none")]) == 0
     assert list((env / "backups").glob("pms-*.dump"))
     assert backup.main(["--test", "--env", str(env / "none")]) == 0
+
+
+def test_wifi_and_room_files_backed_up_once_they_exist(env, monkeypatch):
+    import sqlite3
+    url = f"sqlite:///{env / 'pms.db'}"
+    make_pms_db(url)
+    monkeypatch.setenv("PMS_DATABASE_URL", url)
+    monkeypatch.setenv("ZC_DB_PATH", str(env / "zc.db"))          # Wi-Fi never switched on: no file yet
+    monkeypatch.setenv("RM_DB_PATH", str(env / "rm.db"))
+    with sqlite3.connect(env / "rm.db") as c:
+        c.execute("CREATE TABLE devices(id INTEGER)")
+    assert backup.main(["--env", str(env / "none")]) == 0
+    names = {p.name.split("-2")[0] for p in (env / "backups").glob("*.gz")}
+    assert names == {"pms", "staysuite-room"}

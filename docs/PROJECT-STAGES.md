@@ -16,7 +16,7 @@ not mean tested on the resort's real hardware yet (that is stage 7).
 | 9 | Pilot | One 22-room block for 10 weeks; go / no-go | Later |
 | 10 | Rollout | Blocks 1–6 and 8 (129 units, from the room list); block 7 and chalets as they open | Later |
 | 11 | Partner integrations | Paystack links, Booking.com / Expedia channel manager, WhatsApp, door locks with mobile key | Later |
-| 12 | Smart room | Energy management, in-room control, guest app | Later |
+| 12 | Smart room | Energy management, in-room control, guest app. Software ready (StaySuite Room, simulator mode, docs/SMART-ROOM.md); next: pilot hardware in 2 rooms | Software ready |
 | 13 | Support & improvement | Monitoring, updates, help desk, quarterly review | Ongoing |
 
 ## Stage 4 deliverables

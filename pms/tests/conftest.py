@@ -44,11 +44,17 @@ def wifi(tmp_path, router):
 
 
 @pytest.fixture
-def app(tmp_path, wifi):
+def rooms():
+    """StaySuite Room gateway; None = smart rooms off. tests/test_smart_room.py provides a real one."""
+    return None
+
+
+@pytest.fixture
+def app(tmp_path, wifi, rooms):
     from tests.dburl import fresh_url
     s = Settings(database_url=fresh_url(tmp_path, "pms"), secret_key="test", secure_cookies=False,
                  wifi_url="http://zc")
-    application = create_app(s, wifi=wifi)
+    application = create_app(s, wifi=wifi, rooms=rooms)
     with application.state.Session() as db:
         seed(db)
         seed_leisure(db)

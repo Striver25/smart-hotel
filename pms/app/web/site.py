@@ -35,7 +35,8 @@ def _page(request: Request, name: str, **ctx):
 
 
 def _fd(request: Request, db) -> FrontDesk:
-    return FrontDesk(db, request.app.state.wifi, actor="website", hold_hours=request.app.state.settings.hold_hours)
+    return FrontDesk(db, request.app.state.wifi, actor="website", hold_hours=request.app.state.settings.hold_hours,
+                     rooms=request.app.state.rooms)
 
 
 def _dates(arrival: str, departure: str, today: date) -> tuple[date, date]:

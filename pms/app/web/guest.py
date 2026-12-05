@@ -36,7 +36,7 @@ def _page(request: Request, name: str, token: str, r, tab: str, **ctx):
     s = request.app.state.settings
     ctx.update(request=request, token=token, r=r, tab=tab, msg=request.query_params.get("m", "")[:160],
                err=request.query_params.get("e", "")[:160], today=_today(request), desk_whatsapp=s.desk_whatsapp,
-               in_house=r.status == ResStatus.CHECKED_IN)
+               in_house=r.status == ResStatus.CHECKED_IN, smart_room=request.app.state.rooms.enabled)
     return templates.TemplateResponse(request, name, ctx)
 
 
@@ -162,6 +162,47 @@ def make_request(request: Request, token: str, kind: str = Form(...), message: s
     except GuestAppError as e:
         return _go(token, "/help", err=str(e))
     return _go(token, "/help", ok="Request sent. The team has been notified.")
+
+
+@router.get("/{token}/room", response_class=HTMLResponse)
+def room_page(request: Request, token: str, db=Depends(db_session)):
+    """My room: lights, curtains and AC of the guest's own room, during the stay only."""
+    from ..services.room import RoomUnavailable
+    r = resolve(db, token, _today(request))
+    if not r:
+        return _expired(request)
+    view, problem = None, ""
+    if r.status == ResStatus.CHECKED_IN:
+        try:
+            view = request.app.state.rooms.guest_view(r.code)
+        except RoomUnavailable as e:
+            problem = str(e)
+    groups = {"light": [], "curtain": [], "ac": []}
+    for d in (view or {}).get("devices", []):
+        groups["ac" if d["kind"] in ("climate", "ir_ac") else "light" if d["kind"] in ("light", "switch")
+               else "curtain"].append(d)
+    return _page(request, "room.html", token, r, "home", view=view, groups=groups, problem=problem)
+
+
+@router.post("/{token}/room")
+def room_command(request: Request, token: str, device_id: int = Form(0), do: str = Form(""), scene: str = Form(""),
+                 db=Depends(db_session)):
+    from ..services.room import RoomUnavailable
+    r = resolve(db, token, _today(request))
+    if not r:
+        return _expired(request)
+    if r.status != ResStatus.CHECKED_IN:
+        return _go(token, "/room", err="Room controls open when you check in.")
+    rooms = request.app.state.rooms
+    try:
+        if scene:
+            rooms.guest_scene(r.code, scene[:20])
+        else:
+            action, _, value = do.partition(":")
+            rooms.guest_command(r.code, device_id, action[:12], int(value) if value.lstrip("-").isdigit() else None)
+    except RoomUnavailable as e:
+        return _go(token, "/room", err=str(e))
+    return RedirectResponse(f"/g/{token}/room", status_code=303)
 
 
 @router.get("/{token}/ask", response_class=HTMLResponse)

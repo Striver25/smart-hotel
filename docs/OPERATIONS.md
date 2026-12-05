@@ -21,7 +21,7 @@ It does steps 2 to 7 below in one go (PostgreSQL, databases with random password
 list, first logins in `/root/staysuite-first-logins.txt`, services, HTTPS, firewall, nightly backup), then checks
 both systems, takes the first backup and proves it restores. Safe to run again. Mount the NAS share at
 `/mnt/nas/staysuite` first (e.g. in `/etc/fstab`). Updates: `sudo bash /opt/staysuite/smart-hotel/deploy/ubuntu/update.sh`.
-Logs: `journalctl -u staysuite-pms -u staysuite-ledger -u staysuite-connect`. Add `HOTEL_NAME="Zuma Rock Resort"` and
+Logs: `journalctl -u staysuite-pms -u staysuite-ledger -u staysuite-connect -u staysuite-room`. Add `HOTEL_NAME="Zuma Rock Resort"` and
 `WIFI_SSID=ROYAL-GUEST` before `bash install.sh` on the first run to set the hotel name and the guest Wi-Fi name.
 
 **Testing before the router's DNS is ready:** staff open `https://pms.hotel.internal` and
@@ -41,6 +41,10 @@ normally and check-ins simply issue no Wi-Fi code. To switch it on once the Mikr
    runs a read-only router check. The summary shows **Guest Wi-Fi ON**.
 
 The server must have the fixed address 10.10.0.5: the router accepts StaySuite's API account only from there.
+
+**Smart rooms (StaySuite Room)** are installed too, also **off**. Try them with simulated devices in the first three
+rooms: `sudo SMART_ROOM=sim bash install.sh` (the **Smart rooms** page in the PMS then has Simulate buttons). With
+Zigbee hardware: `SMART_ROOM=mqtt`. Off again: `SMART_ROOM=off`. Everything else: [SMART-ROOM.md](SMART-ROOM.md).
 
 The rest of this guide describes the Windows set-up.
 

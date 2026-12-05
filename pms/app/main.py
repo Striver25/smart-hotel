@@ -12,6 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .services.wifi import WifiGateway
+from .services.room import RoomGateway
 from .api.pos_interface import router as pos_api_router
 from .web.cashier import router as cashier_router
 from .web.stores import router as stores_router
@@ -73,7 +74,8 @@ def require_secret(secret: str, var: str) -> None:
         raise RuntimeError(f"Set {var} to a long random value (see docs/OPERATIONS.md); the server will not start without it")
 
 
-def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None,
+               rooms: RoomGateway | None = None) -> FastAPI:
     s = settings or Settings()
     require_secret(s.secret_key, "PMS_SECRET_KEY")
     app = FastAPI(title="StaySuite PMS", version="0.2.0", docs_url="/api/docs", redoc_url=None)
@@ -81,6 +83,7 @@ def create_app(settings: Settings | None = None, wifi: WifiGateway | None = None
     app.state.settings, app.state.engine = s, engine
     app.state.Session = make_session_factory(engine)
     app.state.wifi = wifi or WifiGateway(s)
+    app.state.rooms = rooms or RoomGateway(s)
     add_security_headers(app)
     app.add_middleware(SessionMiddleware, secret_key=s.secret_key,
                        session_cookie="ss_pms", max_age=12 * 3600, same_site="strict",

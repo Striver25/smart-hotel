@@ -38,6 +38,10 @@ class Settings:
     wifi_url: str = field(default_factory=lambda: os.getenv("PMS_WIFI_URL", ""))
     wifi_webhook_secret: str = field(default_factory=lambda: os.getenv("PMS_WIFI_WEBHOOK_SECRET", ""))
     wifi_staff_key: str = field(default_factory=lambda: os.getenv("PMS_WIFI_STAFF_KEY", ""))
+    # StaySuite Room (lights, curtains and AC from the guest app). Empty URL = smart rooms off.
+    room_url: str = field(default_factory=lambda: os.getenv("PMS_ROOM_URL", ""))
+    room_webhook_secret: str = field(default_factory=lambda: os.getenv("PMS_ROOM_WEBHOOK_SECRET", ""))
+    room_staff_key: str = field(default_factory=lambda: os.getenv("PMS_ROOM_STAFF_KEY", ""))
     # Address guests' phones use to reach the guest app (on the guest Wi-Fi). Empty = the address staff use.
     guest_app_url: str = field(default_factory=lambda: os.getenv("PMS_GUEST_APP_URL", "").rstrip("/"))
     wifi_ssid: str = field(default_factory=lambda: os.getenv("PMS_WIFI_SSID", "ROYAL-GUEST"))

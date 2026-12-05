@@ -26,8 +26,15 @@ class CheckInResult:
 
 
 class FrontDesk:
-    def __init__(self, db: Session, wifi: WifiGateway, actor: str, hold_hours: int = 24):
+    def __init__(self, db: Session, wifi: WifiGateway, actor: str, hold_hours: int = 24, rooms=None):
         self.db, self.wifi, self.actor, self.hold_hours = db, wifi, actor, hold_hours
+        self.rooms = rooms              # StaySuite Room (smart rooms), optional
+
+    def _room_event(self, type_: str, r: Reservation) -> None:
+        if self.rooms is not None and self.rooms.enabled:
+            res = self.rooms.send(type_, r)
+            if not res.get("ok") and type_ == "reservation.checked_in":
+                self._audit("smart-room", "reservation", r.code, res.get("status", ""))
 
     # --- helpers -------------------------------------------------------
     def _audit(self, action: str, entity: str, entity_id, detail: str = "") -> None:
@@ -204,6 +211,7 @@ class FrontDesk:
         self.db.commit()
         wifi = self.wifi.send("reservation.checked_in", r)
         self._audit("wifi", "reservation", r.code, wifi.get("status", ""))
+        self._room_event("reservation.checked_in", r)
         self.db.commit()
         return CheckInResult(r, wifi)
 
@@ -219,6 +227,7 @@ class FrontDesk:
         r.room, r.room_type = room, room.room_type
         self._audit("move", "reservation", r.code, f"{old.number if old else '-'} -> {room.number}")
         self.db.commit()
+        self._room_event("reservation.room_moved", r)
         return self.wifi.send("reservation.room_moved", r)
 
     def extend(self, r: Reservation, new_departure: date) -> WifiResult | None:
@@ -236,7 +245,10 @@ class FrontDesk:
         r.departure = new_departure
         self._audit("extend", "reservation", r.code, f"{old} -> {new_departure}")
         self.db.commit()
-        return self.wifi.send("reservation.extended", r) if r.status == ResStatus.CHECKED_IN else None
+        if r.status != ResStatus.CHECKED_IN:
+            return None
+        self._room_event("reservation.extended", r)
+        return self.wifi.send("reservation.extended", r)
 
     def post_room_nights(self, r: Reservation, up_to: date) -> int:
         """Post one room charge per night stayed from arrival to up_to (exclusive), skipping posted nights."""
@@ -294,6 +306,7 @@ class FrontDesk:
             r.departure = today if today > r.arrival else r.arrival + timedelta(days=1)
         self._audit("check-out", "reservation", r.code, f"balance={r.balance_kobo}")
         self.db.commit()
+        self._room_event("reservation.checked_out", r)
         return self.wifi.send("reservation.checked_out", r)
 
     def set_room_status(self, room: Room, status: RoomStatus) -> None:

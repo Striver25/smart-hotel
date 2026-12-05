@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}Smart rooms{% endblock %}{% block body %}
+<h1>Smart rooms</h1>
+{% if not enabled %}<div class="flash warn">StaySuite Room is not connected (PMS_ROOM_URL not set). See docs/SMART-ROOM.md.</div>
+{% elif problem %}<div class="flash error">{{ problem }}</div>{% endif %}
+{% if rooms %}
+<p class="muted">{{ rooms|length }} rooms with smart devices · {{ rooms|selectattr('guest')|list|length }} in-house ·
+{% if alerts %}<b style="color:var(--err)">{{ alerts }} need maintenance</b>{% else %}no device problems{% endif %}.
+Guests control their own room from the guest app during their stay.</p>
+<div class="panel" style="overflow-x:auto"><table>
+<thead><tr><th>Room</th><th>Guest</th><th>Mode</th><th>AC</th><th>Lights on</th><th>Devices</th><th>Set the room</th></tr></thead>
+<tbody>{% for r in rooms %}<tr>
+<td><b>{{ r.room }}</b></td>
+<td>{{ r.guest or '—' }}</td>
+<td><span class="tag {{ 'checked_in' if r.mode == 'occupied' else 'tentative' if r.mode == 'away' else '' }}">{{ {'occupied': 'In room', 'away': 'Away (eco)', 'vacant': 'Vacant'}[r.mode] }}</span>
+{% if r.door_open %}<br><span class="muted">Balcony door open{{ ', AC paused' if r.ac_paused }}</span>{% endif %}</td>
+<td>{% if r.ac == 'off' %}Off{% elif r.ac %}{{ r.ac }}°{% else %}—{% endif %}{% if r.temperature is not none %}<br><span class="muted">room {{ r.temperature }}°</span>{% endif %}</td>
+<td>{{ r.lights_on }}</td>
+<td>{{ r.devices }}{% for d in r.offline %}<br><span class="tag cancelled">{{ d }} offline</span>{% endfor %}{% for b in r.battery_low %}<br><span class="tag tentative">battery {{ b }}</span>{% endfor %}</td>
+<td><form method="post" action="/room-control/{{ r.room }}" style="display:flex;gap:6px;flex-wrap:wrap"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for key, label in scenes.items() %}<button name="scene" value="{{ key }}" class="{{ '' if key == 'ready' else 'ghost' }}" style="margin:0">{{ label }}</button>{% endfor %}</form>
+{% if simulator %}<form method="post" action="/room-control/{{ r.room }}/simulate" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}">
+<span class="muted" style="align-self:center">Simulate:</span>
+<button name="what" value="{{ 'card-out' if r.card_in else 'card-in' }}" class="ghost" style="margin:0">{{ 'Take card out' if r.card_in else 'Put card in' }}</button>
+<button name="what" value="{{ 'door-closed' if r.door_open else 'door-open' }}" class="ghost" style="margin:0">{{ 'Close balcony door' if r.door_open else 'Open balcony door' }}</button></form>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% if simulator %}<div class="flash warn">Simulator mode: these rooms have simulated devices for testing. Nothing in the building is switched.</div>{% endif %}
+<p class="muted"><b>Room ready</b>: lights on, curtains open, AC to 24° before a guest arrives or for an inspection. <b>Vacant</b>: everything off, curtains closed (done automatically at check-out).</p>
+{% elif enabled and not problem %}<div class="panel"><p>No smart devices found yet. In Zigbee2MQTT, name each device <code>room/&lt;room number&gt;/&lt;device&gt;</code>, e.g. <code>room/101/ceiling-light</code>.</p></div>{% endif %}
+{% endblock %}

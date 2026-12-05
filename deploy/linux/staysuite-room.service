@@ -1,0 +1,15 @@
+[Unit]
+Description=StaySuite Room (guest control of lights, curtains and AC; energy rules)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=staysuite
+WorkingDirectory=/opt/staysuite/smart-hotel/staysuite-room
+EnvironmentFile=/etc/staysuite-room.env
+ExecStart=/opt/staysuite/venv/bin/uvicorn staysuite_room.main:create_app --factory --host 127.0.0.1 --port 8090
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

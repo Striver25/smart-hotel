@@ -1,4 +1,4 @@
-"""Backups for iVision StaySuite: PMS, StaySuite Ledger and StaySuite Connect (Wi-Fi).
+"""Backups for iVision StaySuite: PMS, StaySuite Ledger, StaySuite Connect (Wi-Fi) and StaySuite Room.
 
     python ops/backup.py            # back up every database now (run nightly from Task Scheduler or cron)
     python ops/backup.py --test     # restore the newest backups into scratch databases and check them (monthly)
@@ -6,6 +6,7 @@
 Settings (environment variables or a .env file in the folder you run it from):
     PMS_DATABASE_URL, LEDGER_DATABASE_URL   database addresses, as the servers use them
     ZC_DB_PATH                              StaySuite Connect's SQLite file (optional)
+    RM_DB_PATH                              StaySuite Room's SQLite file (optional)
     BACKUP_DIR                              where backups go            (default: backups)
     BACKUP_OFFSITE_DIR                      second copy: another disk, a network share or a cloud-synced folder
     BACKUP_KEEP_DAYS                        how long to keep backups    (default: 30)
@@ -35,6 +36,7 @@ CHECKS = {  # tables that must exist and hold rows in a usable backup
     "pms": ["alembic_version", "rooms", "room_types", "staff_users"],
     "ledger": ["alembic_version", "accounts", "users"],
     "staysuite-connect": [],
+    "staysuite-room": [],
 }
 
 
@@ -78,8 +80,10 @@ def targets() -> list[tuple[str, str]]:
     for name, var in (("pms", "PMS_DATABASE_URL"), ("ledger", "LEDGER_DATABASE_URL")):
         if os.getenv(var):
             out.append((name, os.environ[var]))
-    if os.getenv("ZC_DB_PATH"):
-        out.append(("staysuite-connect", "sqlite:///" + os.environ["ZC_DB_PATH"]))
+    for name, var in (("staysuite-connect", "ZC_DB_PATH"), ("staysuite-room", "RM_DB_PATH")):
+        # These services create their file when first switched on; until then there is nothing to back up.
+        if os.getenv(var) and Path(os.environ[var]).exists():
+            out.append((name, "sqlite:///" + os.environ[var]))
     return out
 
 

@@ -110,7 +110,7 @@ def _needs_shift(request: Request, user: StaffUser) -> bool:
 
 
 def desk(request: Request, db, user: StaffUser) -> FrontDesk:
-    return FrontDesk(db, request.app.state.wifi, actor=user.username,
+    return FrontDesk(db, request.app.state.wifi, actor=user.username, rooms=request.app.state.rooms,
                      hold_hours=request.app.state.settings.hold_hours)
 
 
@@ -437,6 +437,59 @@ def wifi_daypass_card(request: Request, reference: str, user=Depends(allow(DESK)
     if not html:
         raise HTTPException(404, "No active Wi-Fi code")
     return HTMLResponse(html)
+
+
+# --- smart rooms (StaySuite Room) ------------------------------------------
+ROOM_CONTROL = {Role.ADMIN, Role.MANAGER, Role.FRONT_DESK, Role.HOUSEKEEPING, Role.MAINTENANCE}
+STAFF_SCENES = {"ready": "Room ready", "vacant": "Vacant", "all_off": "Lights off"}
+
+
+@router.get("/room-control", response_class=HTMLResponse)
+def room_control(request: Request, user=Depends(allow(ROOM_CONTROL))):
+    from ..services.room import RoomUnavailable
+    rooms, problem = [], ""
+    try:
+        rooms = request.app.state.rooms.overview()
+    except RoomUnavailable as e:
+        problem = str(e)
+    alerts = sum(1 for r in rooms if r["offline"] or r["battery_low"])
+    return render(request, "room_control.html", user, rooms=rooms, problem=problem, alerts=alerts,
+                  scenes=STAFF_SCENES, enabled=request.app.state.rooms.enabled,
+                  simulator=bool(rooms) and request.app.state.rooms.simulator())
+
+
+SIMULATE = {"card-in": ("card", {"contact": True}), "card-out": ("card", {"contact": False}),
+            "door-open": ("balcony-door", {"contact": False}), "door-closed": ("balcony-door", {"contact": True}),
+            "someone": ("presence", {"occupancy": True})}
+
+
+@router.post("/room-control/{room}/simulate", dependencies=[Depends(csrf)])
+def room_control_simulate(request: Request, room: str, what: str = Form(...), user=Depends(allow(ROOM_CONTROL))):
+    """Simulator only: pretend a sensor changed, to see the energy rules work before hardware is installed."""
+    from ..services.room import RoomUnavailable
+    if what not in SIMULATE:
+        raise HTTPException(400, "Unknown")
+    device, state = SIMULATE[what]
+    try:
+        request.app.state.rooms.simulate(room, device, **state)
+        flash(request, f"Room {room}: simulated {what.replace('-', ' ')}. Rules run every 30 seconds "
+                       "(Away after the card is out 10 minutes; AC off after the door is open 2 minutes).")
+    except RoomUnavailable as e:
+        flash(request, str(e), "error")
+    return back("/room-control")
+
+
+@router.post("/room-control/{room}", dependencies=[Depends(csrf)])
+def room_control_scene(request: Request, room: str, scene: str = Form(...), user=Depends(allow(ROOM_CONTROL))):
+    from ..services.room import RoomUnavailable
+    if scene not in STAFF_SCENES:
+        raise HTTPException(400, "Unknown scene")
+    try:
+        n = request.app.state.rooms.staff_scene(room, scene)["devices"]
+        flash(request, f"Room {room}: {STAFF_SCENES[scene]} ({n} devices)")
+    except RoomUnavailable as e:
+        flash(request, str(e), "error")
+    return back("/room-control")
 
 
 # --- manager ------------------------------------------------------------

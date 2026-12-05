@@ -33,6 +33,7 @@ MODULES: dict[str, tuple[str, str]] = {
     "website": ("Website and booking engine", "resort"),
     "ai": ("AI concierge and staff assistant", "resort"),
     "wifi": ("Guest Wi-Fi automation", "resort"),
+    "smartroom": ("Smart rooms: lights, curtains and AC from the guest app", "resort"),
 }
 EDITIONS = {"essentials": "Essentials", "professional": "Professional", "resort": "Resort", "custom": "Custom"}
 _ORDER = ["essentials", "professional", "resort"]
@@ -53,8 +54,9 @@ _STAFF_PATHS = [
     ("/tables", "club"), ("/door", "club"),
     ("/golf", "golf"), ("/spa", "spa"), ("/gym", "gym"), ("/events", "events"),
     ("/site", "website"), ("/book", "website"), ("/assistant", "ai"), ("/wifi", "wifi"),
+    ("/room-control", "smartroom"),
 ]
-_GUEST_PATHS = {"dine": ("fnb",), "order": ("fnb",), "ask": ("ai",), "book": ("spa", "golf")}
+_GUEST_PATHS = {"room": ("smartroom",), "dine": ("fnb",), "order": ("fnb",), "ask": ("ai",), "book": ("spa", "golf")}
 
 
 def modules_for(path: str) -> tuple[str, ...]:

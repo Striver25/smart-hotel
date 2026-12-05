@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% block title %}My room{% endblock %}{% block heading %}My room{% endblock %}{% block body %}
+<style>
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ctl button{width:auto;flex:1;margin:0;padding:11px 8px;font-weight:600}
+.ctl button.off{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}.ctl button.sel{outline:3px solid var(--gold);outline-offset:1px}
+.dev{padding:10px 0;border-bottom:1px solid var(--line)}.dev:last-child{border:0}.dev .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.temp{display:flex;align-items:center;justify-content:space-between;gap:12px}.temp .big{font-size:40px}.temp form button{width:56px;height:56px;font-size:26px;margin:0;padding:0;border-radius:50%}
+.scenes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.scenes button{margin:0}
+button[disabled]{opacity:.45}
+</style>
+{% if not in_house %}<div class="card"><h2>Opens at check-in</h2><p class="muted">Control the lights, curtains and air conditioning of your room from here once you have checked in.</p></div>
+{% elif problem %}<div class="card"><h2>Room controls</h2><p class="muted">{{ problem }}</p><p class="muted">The switches in the room work as normal.</p></div>
+{% elif view %}
+{% if view.ac_paused %}<div class="msg err" role="status">The AC is off while the balcony door is open. Close the door and it comes back on.</div>{% endif %}
+<div class="card"><h2>Moods</h2><form method="post" class="scenes js">
+{% for s in view.scenes %}<button name="scene" value="{{ s.key }}" class="ghost btn">{{ s.label }}</button>{% endfor %}</form></div>
+
+{% if groups.ac %}<div class="card"><h2>Air conditioning</h2>
+{% for d in groups.ac %}<div class="dev" id="d{{ d.id }}">
+{% if groups.ac|length > 1 %}<div class="top"><b>{{ d.name }}</b></div>{% endif %}
+{% set on = d.state.on %}{% set sp = d.state.setpoint or 24 %}
+<div class="temp"><form method="post" class="js"><input type="hidden" name="device_id" value="{{ d.id }}">
+<button name="do" value="setpoint:{{ sp - 1 }}" aria-label="Cooler" {{ 'disabled' if not d.available or sp <= d.min or view.ac_paused }}>−</button></form>
+<div style="text-align:center"><div class="big">{{ sp if on else 'Off' }}{% if on %}°{% endif %}</div>
+<div class="muted">{% if d.state.temperature is not none %}Room {{ d.state.temperature }}°{% endif %}{% if not d.available %} · not responding{% endif %}</div></div>
+<form method="post" class="js"><input type="hidden" name="device_id" value="{{ d.id }}">
+<button name="do" value="setpoint:{{ sp + 1 }}" aria-label="Warmer" {{ 'disabled' if not d.available or sp >= d.max or view.ac_paused }}>+</button></form></div>
+<form method="post" class="ctl js"><input type="hidden" name="device_id" value="{{ d.id }}">
+<button name="do" value="on" class="{{ 'sel' if on }}" {{ 'disabled' if not d.available or view.ac_paused }}>On</button>
+<button name="do" value="off" class="off {{ 'sel' if not on }}" {{ 'disabled' if not d.available }}>Off</button></form>
+</div>{% endfor %}</div>{% endif %}
+
+{% if groups.light %}<div class="card"><h2>Lights</h2>
+{% for d in groups.light %}<div class="dev" id="d{{ d.id }}"><div class="top"><b>{{ d.name }}</b>
+<span class="tag {{ 'ok' if d.state.on }}">{% if not d.available %}not responding{% elif d.state.on %}On{% if d.dimmable and d.state.brightness %} · {{ d.state.brightness }}%{% endif %}{% else %}Off{% endif %}</span></div>
+<form method="post" class="ctl js"><input type="hidden" name="device_id" value="{{ d.id }}">
+{% if d.dimmable %}{% for p in (25, 50, 100) %}<button name="do" value="brightness:{{ p }}" class="{{ 'sel' if d.state.on and d.state.brightness == p }}" {{ 'disabled' if not d.available }}>{{ p }}%</button>{% endfor %}
+{% else %}<button name="do" value="on" class="{{ 'sel' if d.state.on }}" {{ 'disabled' if not d.available }}>On</button>{% endif %}
+<button name="do" value="off" class="off {{ 'sel' if not d.state.on }}" {{ 'disabled' if not d.available }}>Off</button></form></div>{% endfor %}</div>{% endif %}
+
+{% if groups.curtain %}<div class="card"><h2>Curtains</h2>
+{% for d in groups.curtain %}<div class="dev" id="d{{ d.id }}"><div class="top"><b>{{ d.name }}</b>
+<span class="tag">{% if not d.available %}not responding{% elif d.state.position is not none %}{{ 'Open' if d.state.position >= 95 else 'Closed' if d.state.position <= 5 else d.state.position ~ '% open' }}{% endif %}</span></div>
+<form method="post" class="ctl js"><input type="hidden" name="device_id" value="{{ d.id }}">
+<button name="do" value="open" {{ 'disabled' if not d.available }}>Open</button>
+<button name="do" value="stop" class="off" {{ 'disabled' if not d.available }}>Stop</button>
+<button name="do" value="close" class="off" {{ 'disabled' if not d.available }}>Close</button></form></div>{% endfor %}</div>{% endif %}
+
+{% if not view.devices %}<div class="card"><p class="muted">This room has no smart controls yet.</p></div>{% endif %}
+<p class="muted">The switches in the room always work too. Something not working? <a href="/g/{{ token }}/help">Tell us</a>.</p>
+<script>
+// Send a control without leaving the page, then refresh the controls in place.
+document.addEventListener('submit', function (e) {
+  var f = e.target; if (!f.classList.contains('js') || !window.fetch) return;
+  e.preventDefault();
+  var fd = new FormData(f); if (e.submitter && e.submitter.name) fd.append(e.submitter.name, e.submitter.value);
+  f.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+  fetch(f.action || location.href, {method: 'POST', body: fd, credentials: 'same-origin'})
+    .then(function (r) { return r.text(); })
+    .then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      document.querySelector('main').innerHTML = doc.querySelector('main').innerHTML;
+    })
+    .catch(function () { f.submit(); });
+});
+</script>
+{% endif %}
+{% endblock %}
