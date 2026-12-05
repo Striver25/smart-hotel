@@ -4,6 +4,8 @@ The staff app is the PMS itself, opened from an icon instead of a browser addres
 each device needs **the server's certificate** (so the connection is trusted) and **a StaySuite icon**. The installer
 builds both into a download page on the server:
 
+Printable steps for staff and IT: `docs/Staff-App-Install-Steps.pdf`.
+
 **http://SERVER_IP:8081**: open it on each staff phone, tablet or PC (staff Wi-Fi or office network). The page
 shows only the steps for the device it is opened on.
 
