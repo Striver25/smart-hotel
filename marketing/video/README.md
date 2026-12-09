@@ -1,4 +1,4 @@
-# iVision StaySuite video adverts
+# StaySuite video adverts
 
 Five short adverts for social media, plus a longer showreel for screens at events, the reception and the office.
 They are MP4 (H.264, 30 frames a second), which every platform and TV accepts. Each comes with a `-poster.jpg` to use as the
@@ -30,14 +30,23 @@ The videos have a silent soundtrack. Social media videos mostly play muted, so a
 pick a track from the platform's own music library when you post (Instagram, TikTok and Facebook music is licensed for
 use there), or use a royalty-free track in CapCut. Do not add commercial songs you have not licensed.
 
+## Contact on the end card
+
+The end card shows the StaySuite logo, a one-line description and **Book a demo**, with no web address or phone number.
+To add one (for example a WhatsApp number or a StaySuite web address), render again with it:
+
+```bash
+STAYSUITE_CONTACT="WhatsApp +234 000 000 0000" node src/render.js all all .
+```
+
 ## Captions to post with them
 
 Swap in your WhatsApp number or contact link where it says [contact].
 
 **Ad1: One system for the whole hotel**
-> Front desk, restaurants and bars, guest app, stores, payroll and accounts, all in one system. iVision StaySuite is hotel
+> Front desk, restaurants and bars, guest app, stores, payroll and accounts, all in one system. StaySuite is hotel
 > management software made in Nigeria: priced in naira, and it keeps working when the internet drops.
-> Book a 30-minute demo with your own room types: [contact] · i-visionsmart.com
+> Book a 30-minute demo with your own room types: [contact]
 > #HotelManagement #HotelSoftware #Hospitality #Nigeria #Abuja #Lagos #PMS #StaySuite
 
 **Ad2: Guest app**
@@ -57,7 +66,7 @@ Swap in your WhatsApp number or contact link where it says [contact].
 
 **Ad5: Built for Nigeria**
 > Internet down? Your hotel keeps running. StaySuite runs on a server in your hotel, with naira, 7.5% VAT, PAYE and pension
-> built in. From demo to go-live with local training and support from iVision Smart Resources.
+> built in. From demo to go-live with local training and support.
 > #MadeInNigeria #HotelSoftware #Hospitality #Abuja #Lagos #StaySuite
 
 ## About the pictures

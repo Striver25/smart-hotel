@@ -48,6 +48,7 @@ h1{font-family:"Inter Display",Inter;font-weight:800;letter-spacing:-.02em;line-
 <script>
 const q = new URLSearchParams(location.search);
 const AD = ADS[q.get("ad") || "1-one-system"], FMT = q.get("fmt") || "v";
+const CONTACT = q.get("contact") || window.CONTACT || "";   // web address or WhatsApp number for the end card
 const SIZE = { v: [1080, 1920], s: [1080, 1080], h: [1920, 1080] }[FMT];
 const [W, H] = SIZE, U = Math.min(W, H) / 40;            // one unit: 27 px at 1080
 document.documentElement.style.cssText = `--W:${W}px;--H:${H}px;--u:${U}px`;
@@ -81,11 +82,11 @@ for (const sc of AD.scenes) {
         if (FMT === "s" && sc.lines.length > 2) h.style.fontSize = U * 4 + "px"; });
       add(c.appendChild(el("div", "rule")), 0.5 + sc.lines.length * 0.28, "grow");
     } else if (sc.type === "end") {
-      add(c.appendChild(el("img", "logo")), 0.1, "pop").src = "img/staysuite-logo-on-dark.svg";
+      add(c.appendChild(el("img", "logo")), 0.1, "pop").src = "img/staysuite-wordmark-on-dark.svg";
       add(c.appendChild(el("div", "tag", "Bookings, front desk, restaurants, stores, payroll and accounts in one system. Made in Nigeria.")), 0.5);
       add(c.appendChild(el("div", "cta", "Book a demo")), 0.9, "pop");
-      add(c.appendChild(el("div", "url", "i-visionsmart.com")), 1.1);
-      add(s.appendChild(el("div", "own", "iVision StaySuite is a product of iVision Smart Resources · © 2026")), 1.3, "fade");
+      if (CONTACT) add(c.appendChild(el("div", "url", CONTACT)), 1.1);
+      add(s.appendChild(el("div", "own", "StaySuite · Hotel management software · © 2026")), 1.3, "fade");
     } else if (sc.type === "facts") {
       add(c.appendChild(el("h1", "", sc.head)), 0.1).style.fontSize = U * 3.4 + "px";
       const g = c.appendChild(el("div", "facts"));
@@ -99,7 +100,7 @@ for (const sc of AD.scenes) {
       sc.steps.forEach((t, i) => add(ul.appendChild(el("li", "", `<i>${i + 1}</i>${t}`)), 0.45 + i * 0.3, "left"));
     }
   } else {
-    const br = s.appendChild(el("div", "brand", `<img src="img/staysuite-icon.svg">iVision StaySuite`));
+    const br = s.appendChild(el("div", "brand", `<img src="img/staysuite-icon.svg">StaySuite`));
     Object.assign(br.style, { left: LAY.brand[0] + "px", top: LAY.brand[1] + "px" });
     const cap = s.appendChild(el("div", "cap")); box(cap, LAY.cap); cap.style.position = "absolute";
     if (FMT === "h") Object.assign(cap.style, { display: "flex", flexDirection: "column", justifyContent: "center" });

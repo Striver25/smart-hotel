@@ -1,4 +1,5 @@
 // Render StaySuite adverts to MP4:  node render.js <ad|all> <v|s|h|all> [outdir] [--stills]
+//   Contact on the end card (optional):  STAYSUITE_CONTACT="WhatsApp +234 ..." node render.js all all .
 //   v = 9:16 (Reels, TikTok, Status, Shorts)   s = 1:1 (feed posts)   h = 16:9 (YouTube, LinkedIn, screens)
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -17,7 +18,7 @@ const FPS = 30;
     if (ad === 'showreel' && f !== 'h') continue;          // the showreel is for 16:9 screens only
     const [w, h] = SIZES[f];
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-    await page.goto('file://' + path.join(__dirname, 'index.html') + `?ad=${ad}&fmt=${f}`);
+    await page.goto('file://' + path.join(__dirname, 'index.html') + `?ad=${ad}&fmt=${f}&contact=${encodeURIComponent(process.env.STAYSUITE_CONTACT || '')}`);
     const dur = await page.evaluate(() => window.ready);
     const name = `StaySuite-${ad.replace(/^(\d)-/, 'Ad$1-')}-${LABEL[f]}`;
     if (flag === '--stills') {                              // one frame near the end of each scene, for checking

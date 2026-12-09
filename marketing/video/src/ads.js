@@ -1,4 +1,4 @@
-// iVision StaySuite video adverts: the words and pictures of every advert.
+// StaySuite video adverts: the words and pictures of every advert.
 // Scene types: title, screen (desktop picture in a browser frame), phones (1–3 phone screens), facts, steps, end.
 // Times are in seconds. "focus" zooms the picture towards a point: [x, y, scale] with x and y from 0 to 1.
 // Pictures come from the StaySuite demo for a made-up hotel; no real hotel, guest or price is shown.
@@ -29,7 +29,7 @@ window.ADS = {
   "2-guest-app": {
     name: "Guest app",
     scenes: [
-      { type: "title", dur: 3.0, eyebrow: "iVision StaySuite guest app",
+      { type: "title", dur: 3.0, eyebrow: "StaySuite guest app",
         lines: ["Your hotel,", "in every guest's pocket."] },
       { type: "phones", dur: 3.4, imgs: ["guest-app-phone.jpg"], eyebrow: "Scan the QR at check-in",
         head: "No download. No password.", chips: ["Opens in the browser", "Ends at check-out"] },
@@ -84,7 +84,7 @@ window.ADS = {
   "5-built-for-nigeria": {
     name: "Built for Nigeria",
     scenes: [
-      { type: "title", dur: 3.2, eyebrow: "iVision StaySuite",
+      { type: "title", dur: 3.2, eyebrow: "StaySuite",
         lines: ["Internet down?", "Your hotel keeps running."] },
       { type: "screen", dur: 3.6, img: "pos.jpg", eyebrow: "On your own server",
         head: "Desk, tills, kitchen screens and printers carry on offline.", focus: [0.5, 0.4, 1.2] },
