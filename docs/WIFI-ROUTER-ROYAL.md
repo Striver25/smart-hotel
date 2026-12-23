@@ -53,20 +53,21 @@ cut-over (step 6): only a laptop and, for the internet, a spare cable.
    ```
 4. Login page: open `staysuite-connect/deploy/hotspot/login.html` in Notepad, replace `HOTEL NAME`, and upload it
    into the **hotspot** folder, replacing MikroTik's page. `/file print where name~"login"` should show
-   `hotspot/login.html` of about 3.3 KiB. The same page shows a code box on ROYAL_GUEST and a username box
+   `hotspot/login.html` of about 3.2 KiB. The same page shows a code box on ROYAL_GUEST and a username box
    on ROYAL_STAFF. Neither asks for a password.
 5. Download **router-ca.crt** from Files to the laptop: the server needs it in step 5.
 
 ## 3. Staff Wi-Fi accounts
 
 One account per person, so a leaver can be switched off alone. There is no password, so the username is the
-key: make it hard to guess (initials and four random digits, for example `jd4821`), not a plain name, and give it
-to the person privately.
+key: make it hard to guess (initials and four random digits, for example `JD4821`), not a plain name, and give it
+to the person privately. Create usernames in **CAPITALS**: the login page sends what staff type in capitals, and the
+router matches letter for letter.
 ```
-/ip hotspot user add server=hs-staff profile=staff name=jd4821 password="" comment="John Doe, front desk"
+/ip hotspot user add server=hs-staff profile=staff name=JD4821 password="" comment="John Doe, front desk"
 ```
 Each account works on two devices at once; a phone stays signed in for 30 days. To remove a leaver:
-`/ip hotspot user remove [find name=jd4821]` and `/ip hotspot cookie remove [find user=jd4821]`.
+`/ip hotspot user remove [find name=JD4821]` and `/ip hotspot cookie remove [find user=JD4821]`.
 
 Devices that should never see the login page (POS tablets, kitchen screens, the staff clock tablet):
 ```

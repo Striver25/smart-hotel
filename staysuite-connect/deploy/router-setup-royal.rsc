@@ -230,8 +230,8 @@ set www-ssl disabled=no certificate=ss-https address=10.2.1.0/24,10.1.3.89/32,19
 # AFTER IMPORT (type these yourself; passwords never go in this file):
 #   /user set admin password="<a long admin password>"
 #   /user set staysuite-connect password="<a long API password>" disabled=no
-#   Staff Wi-Fi accounts, one per person, username only (make it hard to guess, e.g. initials + 4 digits):
-#     /ip hotspot user add server=hs-staff profile=staff name=jd4821 password="" comment="John Doe, front desk"
+#   Staff Wi-Fi accounts, one per person, username only (CAPITALS, hard to guess, e.g. initials + 4 digits):
+#     /ip hotspot user add server=hs-staff profile=staff name=JD4821 password="" comment="John Doe, front desk"
 #   Fixed staff devices that should never see the login page (POS tablet, kitchen screen):
 #     /ip hotspot ip-binding add server=hs-staff mac-address=AA:BB:CC:DD:EE:FF type=bypassed comment="POS bar"
 #   Files > router-ca.crt: download it; on the StaySuite server save it as /etc/staysuite-connect/router-ca.pem

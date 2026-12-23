@@ -1,35 +1,38 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Guest Wi-Fi</title>
-<!-- MikroTik hotspot login page. Guests (any hotspot but hs-staff): code-only Wi-Fi, the code is the username,
-     no password. Staff (hotspot hs-staff): username only, also no password.
-     Upload to the router's hotspot folder, replacing login.html. Requires login-by=http-pap on the hotspot profile.
+<!-- MikroTik hotspot login page for both hotspots; the username is the only thing typed, the password is empty.
+     Guests (ROYAL_GUEST, 10.6.1.1) type the Wi-Fi code on their card; staff (ROYAL_STAFF, 10.4.1.1) their staff
+     Wi-Fi username. The page tells them apart in the browser by the hotspot's address (STAFF_HOTSPOT below), so it
+     needs no RouterOS conditions. Usernames are always sent in CAPITALS: create staff accounts in capitals.
+     Upload to the router's hotspot folder, replacing login.html. Requires login-by=http-pap on both profiles.
      $(...) variables are filled in by RouterOS. -->
 <style>
 body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F6F7F5;color:#16221E;display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box}
 .c{width:100%;max-width:380px;background:#fff;border:1px solid #E1E6E3;border-radius:16px;padding:24px}
 small{color:#C9A227;font-weight:700;letter-spacing:.08em}h1{margin:4px 0 14px;font-size:22px;color:#1F5C4A}
 label{display:block;font-size:14px;color:#5F6B66;margin-bottom:6px}
-input.u{width:100%;box-sizing:border-box;font:17px system-ui,sans-serif;padding:12px;border:1.5px solid #B9C4BF;border-radius:12px}
 #code{width:100%;box-sizing:border-box;font:600 24px/1.2 ui-monospace,monospace;letter-spacing:4px;text-transform:uppercase;text-align:center;padding:12px;border:1.5px solid #B9C4BF;border-radius:12px}
 button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#1F5C4A;color:#fff;font:700 17px system-ui,sans-serif}
 .err{background:#FBE7E7;color:#A32020;padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:14px}p{font-size:14px;color:#5F6B66}
 </style></head><body><div class="c">
 <small>HOTEL NAME</small><!-- put the hotel name here before uploading to the router -->
-$(if server-name == hs-staff)<h1>Staff Wi-Fi</h1>
-$(if error)<div class="err">That username did not work. Ask IT to check your Wi-Fi account.</div>$(endif)
-<form name="login" action="$(link-login-only)" method="post" onsubmit="this.username.value=this.username.value.trim().toLowerCase()">
+<h1 id="t">Guest Wi-Fi</h1>
+$(if error)<div class="err" id="e">That code did not work. Check it on your card, or ask the front desk.</div>$(endif)
+<form name="login" action="$(link-login-only)" method="post" onsubmit="this.username.value=this.username.value.replace(/\s+/g,'').toUpperCase()">
 <input type="hidden" name="dst" value="$(link-orig)"><input type="hidden" name="popup" value="true">
 <input type="hidden" name="password" value="">
-<label for="u">Your staff Wi-Fi username</label><input type="text" class="u" id="u" name="username" value="$(username)" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+<label for="code" id="l">Enter the Wi-Fi code on your card</label>
+<input type="text" id="code" name="username" value="$(username)" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required>
 <button type="submit">Connect</button></form>
-<p>Your staff Wi-Fi username comes from IT. Keep it to yourself. This phone stays connected for 30 days.</p>
-$(else)<h1>Guest Wi-Fi</h1>
-$(if error)<div class="err">That code did not work. Check it on your card, or ask the front desk.</div>$(endif)
-<form name="login" action="$(link-login-only)" method="post" onsubmit="this.username.value=this.username.value.trim().toUpperCase()">
-<input type="hidden" name="dst" value="$(link-orig)"><input type="hidden" name="popup" value="true">
-<input type="hidden" name="password" value="">
-<label for="code">Enter the Wi-Fi code on your card</label>
-<input type="text" id="code" name="username" value="$(username)" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
-<button type="submit">Connect</button></form>
-<p>The code is on the card you were given at check-in. Lost it? Ask the front desk.</p>$(endif)</div></body></html>
+<p id="h">The code is on the card you were given at check-in. Lost it? Ask the front desk.</p></div>
+<script>
+var STAFF_HOTSPOT = '10.4.1.1';
+if ('$(link-login-only)'.indexOf('//' + STAFF_HOTSPOT + '/') >= 0 || location.hostname === STAFF_HOTSPOT) {
+  document.title = 'Staff Wi-Fi';
+  document.getElementById('t').textContent = 'Staff Wi-Fi';
+  document.getElementById('l').textContent = 'Your staff Wi-Fi username';
+  document.getElementById('h').textContent = 'Your staff Wi-Fi username comes from IT. Keep it to yourself. This phone stays connected for 30 days.';
+  var e = document.getElementById('e'); if (e) e.textContent = 'That username did not work. Ask IT to check your Wi-Fi account.';
+}
+</script></body></html>
