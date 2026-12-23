@@ -1,5 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Ledger{% endblock %} · StaySuite Ledger</title><link rel="stylesheet" href="/static/app.css"></head><body>
+<title>{% block title %}Ledger{% endblock %} · StaySuite Ledger</title><link rel="stylesheet" href="/static/app.css">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1D3E6E">
+<link rel="icon" href="/static/ledger-48.png" sizes="48x48"><link rel="apple-touch-icon" href="/static/ledger-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Accounts">
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})}</script></head><body>
 {% if user %}<header><div class="bar"><strong>StaySuite Ledger</strong>
 <nav>{% set cur = request.url.path %}{% set myrole = user.role.value %}
 {% set R = ['controller','accountant','ap_clerk','credit_controller','gm','director','auditor'] %}

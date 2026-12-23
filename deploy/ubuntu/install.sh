@@ -249,11 +249,14 @@ CADDYFILE=/etc/caddy/Caddyfile
 sed "s#pms.hotel.internal#$PMS_HOST#; s#accounts.hotel.internal#$LEDGER_HOST#; s#guest.hotel.internal#$GUEST_HOST#" \
   "$CODE/deploy/Caddyfile" > "$CADDYFILE"
 # Test mode (GUEST_HOST is an IP address): phones can't use a hosts file, so staff also get the PMS at
-# https://<IP>:8443 until the router's DNS is set up. Rerun with a name as GUEST_HOST to remove it.
-STAFF_TEST_URL=""
+# https://<IP>:8443 and the finance team the Ledger at https://<IP>:8444 until the router's DNS is set up.
+# Rerun with a name as GUEST_HOST to remove them.
+STAFF_TEST_URL=""; LEDGER_TEST_URL=""
 if [[ "$GUEST_HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  STAFF_TEST_URL="https://$GUEST_HOST:8443"
+  STAFF_TEST_URL="https://$GUEST_HOST:8443"; LEDGER_TEST_URL="https://$GUEST_HOST:8444"
   printf '\n# Staff on phones before DNS (test only)\n%s:8443 {\n\ttls internal\n\treverse_proxy 127.0.0.1:8000\n}\n' \
+    "$GUEST_HOST" >> "$CADDYFILE"
+  printf '\n# Accounts app on phones before DNS (test only)\n%s:8444 {\n\ttls internal\n\treverse_proxy 127.0.0.1:8100\n}\n' \
     "$GUEST_HOST" >> "$CADDYFILE"
 fi
 # Staff app installer kit (iPhone profile, Windows zip, Android certificate) on plain HTTP, port 8081, so a device
@@ -271,16 +274,19 @@ if command -v caddy >/dev/null; then
   fi
 fi
 STAFF_APP_URL="${STAFF_TEST_URL:-https://$PMS_HOST}"
+LEDGER_APP_URL="${LEDGER_TEST_URL:-https://$LEDGER_HOST}"
 if [ -f "$STAYSUITE_HOME/staysuite-root.crt" ]; then
   [ "$SKIP_SYSTEMD" = 1 ] && STAFF_KIT="$STAYSUITE_HOME/staff-kit"
   install -d -m 755 "$STAFF_KIT"
   python3 "$CODE/ops/staff_app_kit.py" --cert "$STAYSUITE_HOME/staysuite-root.crt" --url "$STAFF_APP_URL" \
-    --hotel "$(envget "$PMS_ENV" PMS_HOTEL_NAME)" --out "$STAFF_KIT" | sed 's/^/  /' || warn "The staff app installer page was not built"
+    --ledger-url "$LEDGER_APP_URL" --hotel "$(envget "$PMS_ENV" PMS_HOTEL_NAME)" --out "$STAFF_KIT" | sed 's/^/  /' || warn "The staff app installer page was not built"
   chmod -R a+rX "$STAFF_KIT"
 fi
 if [ "$SKIP_FIREWALL" != 1 ] && command -v ufw >/dev/null; then
   ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
-  if [ -n "$STAFF_TEST_URL" ]; then ufw allow 8443/tcp >/dev/null; else ufw delete allow 8443/tcp >/dev/null 2>&1 || true; fi
+  for p in 8443 8444; do      # test-mode staff and accounts apps
+    if [ -n "$STAFF_TEST_URL" ]; then ufw allow $p/tcp >/dev/null; else ufw delete allow $p/tcp >/dev/null 2>&1 || true; fi
+  done
   ufw allow 8081/tcp >/dev/null      # staff app installer page
   ufw default deny incoming >/dev/null; ufw --force enable >/dev/null
 fi
@@ -311,7 +317,8 @@ cat <<EOF
    StaySuite Ledger    https://$LEDGER_HOST
    Guest app      https://$GUEST_HOST
 $( [ -n "$STAFF_TEST_URL" ] && echo "   Staff phones   $STAFF_TEST_URL   (test only, until the router's DNS is set up)" )
-   Staff app      http://$IP:8081   install page for iPhone, Android and Windows: open it on each device
+$( [ -n "$LEDGER_TEST_URL" ] && echo "   Accounts app   $LEDGER_TEST_URL   (finance phones, test only, until the router's DNS is set up)" )
+   Staff app      http://$IP:8081   install page for the staff and accounts apps: open it on each device
    First logins   $LOGINS   (read it with: sudo cat $LOGINS)
    Guest Wi-Fi    $( [ "$WIFI_ON" = 1 ] && echo "ON: StaySuite Connect is linked to the router at $(envget "$CONNECT_ENV" ZC_ROUTER_URL)" \
                      || echo "OFF until the router is ready: set ZC_ROUTER_PASSWORD in $CONNECT_ENV, then run this script again" )

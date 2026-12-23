@@ -33,3 +33,20 @@ install the new one: on iPhones the app then stops opening while Android only sh
 profile or certificate first.
 
 Build the kit by hand: `python3 ops/staff_app_kit.py --cert /opt/staysuite/staysuite-root.crt --url https://pms.hotel.internal --hotel "Hotel name" --out /var/www/staysuite-staff`
+
+## Accounts app (StaySuite Ledger) for the finance team
+
+The same page also installs the **accounts app**: StaySuite Ledger opened from a navy **Accounts** icon, full screen.
+Only people with a Ledger account (controller, accountant, AP clerk, credit controller, GM, director, auditor) can
+sign in; the staff app's PMS accounts do not work there. It caches only its look and a "No connection" page:
+journals, invoices, bank lines and reports are never stored on the device.
+
+| Device | Download | What it does |
+|---|---|---|
+| iPhone, iPad | `StaySuite-Accounts.mobileconfig` | The certificate and the Accounts icon. If the staff app is already on the phone, the certificate is already trusted. |
+| Windows | `StaySuite-Accounts-Windows.zip` | Extract, double-click **Install StaySuite Accounts**. Adds **StaySuite Accounts** to the desktop and Start menu. |
+| Android | none | With the certificate installed, open the address below in Chrome and choose **⋮ › Install app**. |
+
+The icon opens `https://accounts.hotel.internal`, or `https://SERVER_IP:8444` in test mode (the installer adds that
+port to Caddy and the firewall alongside 8443). The installer passes it to the kit with `--ledger-url`; without it
+the page has no accounts section.

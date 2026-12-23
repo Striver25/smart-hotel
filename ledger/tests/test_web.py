@@ -166,3 +166,26 @@ def test_goods_received_billed_from_the_bills_page(app):
         acc = {a.code: a.id for a in db.scalars(select(Account))}
         assert L.balance(db, acc["2410"]) == 0 and L.balance(db, acc["7960"]) == -10_000_00   # cheaper than ordered
         assert L.balance(db, acc["5000"]) == 120_000_00
+
+
+def test_accounts_app_installable(app):
+    c = TestClient(app)
+    m = c.get("/manifest.webmanifest")
+    assert m.status_code == 200 and m.headers["content-type"].startswith("application/manifest+json")
+    man = m.json()
+    assert man["display"] == "standalone" and man["short_name"] == "Accounts" and man["start_url"] == "/?app=1"
+    for icon in man["icons"]:
+        r = c.get(icon["src"])
+        assert r.status_code == 200 and r.content[:4] == b"\x89PNG"
+    sw = c.get("/sw.js")
+    assert sw.status_code == 200 and "javascript" in sw.headers["content-type"] and sw.headers["cache-control"] == "no-cache"
+    assert "'/offline'" in sw.text and "respondWith" in sw.text
+    off = c.get("/offline")                                             # open before sign-in: the app shows it offline
+    assert off.status_code == 200 and "No connection" in off.text and "Sign out" not in off.text
+    page = c.get("/login").text
+    assert 'rel="manifest"' in page and "serviceWorker.register('/sw.js'" in page and "ledger-apple-180.png" in page
+    assert c.get("/static/ledger-apple-180.png").status_code == 200
+    # signed in, the app's start page works and nothing money-related is cacheable
+    c = login(app, "fc")
+    home = c.get("/?app=1")
+    assert home.status_code == 200 and home.headers["cache-control"] == "no-store"

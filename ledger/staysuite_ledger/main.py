@@ -12,6 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from .api import router as api_router
 from .config import Settings
 from .db import make_engine, make_session_factory
+from .web.app import router as app_router
 from .web.books import router as books_router
 from .web.common import LoginRequired
 from .web.ledgers import router as ledgers_router
@@ -57,7 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(SessionMiddleware, secret_key=s.secret_key,
                        session_cookie="ss_ledger", max_age=10 * 3600, same_site="strict", https_only=s.secure_cookies)
     app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "web" / "static")), name="static")
-    for r in (router, books_router, ledgers_router, reports_router, api_router):
+    for r in (router, books_router, ledgers_router, reports_router, api_router, app_router):
         app.include_router(r)
 
     @app.exception_handler(LoginRequired)
