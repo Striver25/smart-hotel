@@ -156,7 +156,7 @@ add chain=srcnat action=masquerade out-interface-list=WAN comment="internet shar
 # mac-cookie remembers each phone after its first login, so it reconnects by itself for up to 7 days;
 # StaySuite deletes the cookies at check-out.
 /ip hotspot profile add name=hsprof-guest hotspot-address=10.20.0.1 \
-    login-by=http-chap,http-pap,mac-cookie mac-cookie-timeout=7d html-directory=hotspot use-radius=no
+    login-by=http-chap,http-pap,mac-cookie http-cookie-lifetime=7d html-directory=hotspot use-radius=no
 /ip hotspot add name=hs-guest interface=vlan20-guest address-pool=pool-guest profile=hsprof-guest \
     addresses-per-mac=2 disabled=no
 /ip hotspot walled-garden ip add dst-address=10.10.0.6 action=accept comment="guest app before Wi-Fi login"

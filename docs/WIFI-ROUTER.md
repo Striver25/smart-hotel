@@ -183,7 +183,7 @@ Every line should be `[OK  ]`. The last check creates a test code on the router 
 | `Code-only login` fails | `/ip hotspot profile set hsprof-guest login-by=http-chap,http-pap` |
 | MikroTik's own login page shows | Our `login.html` is not in the hotspot folder: see step 2.5. Then forget ROYAL-GUEST on the phone and join again. |
 | Every code is refused in the lab | The router has no codes until StaySuite issues them. Test with `/ip hotspot user add name=TEST1234 password="" profile=ss-standard server=hs-guest`, remove it afterwards. |
-| Phones must log in again after every disconnect | Remembered phones are off (router set up before 5 December 2026): `/ip hotspot profile set hsprof-guest login-by=http-chap,http-pap,mac-cookie mac-cookie-timeout=7d` |
+| Phones must log in again after every disconnect | Remembered phones are off (router set up before 5 December 2026): `/ip hotspot profile set hsprof-guest login-by=http-chap,http-pap,mac-cookie http-cookie-lifetime=7d` |
 | iPhones show no login page | The hotspot profile has a `.local` name (scripts before 5 December 2026): `/ip hotspot profile set hsprof-guest dns-name=""`. StaySuite then uses http://10.20.0.1 (`ZC_HOTSPOT_DNS`). |
 
 ### 6. Check-in to Wi-Fi with the demo

@@ -170,9 +170,9 @@ add chain=srcnat action=masquerade out-interface-list=WAN comment="internet shar
 # mac-cookie remembers each phone after its first login (guests 7 days, StaySuite removes them at check-out;
 # staff 30 days).
 /ip hotspot profile
-add name=hsprof-guest hotspot-address=10.6.1.1 login-by=http-chap,http-pap,mac-cookie mac-cookie-timeout=7d \
+add name=hsprof-guest hotspot-address=10.6.1.1 login-by=http-chap,http-pap,mac-cookie http-cookie-lifetime=7d \
     html-directory=hotspot use-radius=no
-add name=hsprof-staff hotspot-address=10.4.1.1 login-by=http-chap,http-pap,mac-cookie mac-cookie-timeout=30d \
+add name=hsprof-staff hotspot-address=10.4.1.1 login-by=http-chap,http-pap,mac-cookie http-cookie-lifetime=30d \
     html-directory=hotspot use-radius=no
 /ip hotspot
 add name=hs-guest interface=vlan600-guest address-pool=pool-guest profile=hsprof-guest addresses-per-mac=2 disabled=no
