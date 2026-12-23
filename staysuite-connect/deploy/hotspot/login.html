@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Guest Wi-Fi</title>
 <!-- MikroTik hotspot login page. Guests (any hotspot but hs-staff): code-only Wi-Fi, the code is the username,
-     no password. Staff (hotspot hs-staff): username and password.
+     no password. Staff (hotspot hs-staff): username only, also no password.
      Upload to the router's hotspot folder, replacing login.html. Requires login-by=http-pap on the hotspot profile.
      $(...) variables are filled in by RouterOS. -->
 <style>
@@ -17,13 +17,13 @@ button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;backg
 </style></head><body><div class="c">
 <small>HOTEL NAME</small><!-- put the hotel name here before uploading to the router -->
 $(if server-name == hs-staff)<h1>Staff Wi-Fi</h1>
-$(if error)<div class="err">Wrong username or password. Ask IT to check your Wi-Fi account.</div>$(endif)
+$(if error)<div class="err">That username did not work. Ask IT to check your Wi-Fi account.</div>$(endif)
 <form name="login" action="$(link-login-only)" method="post" onsubmit="this.username.value=this.username.value.trim().toLowerCase()">
 <input type="hidden" name="dst" value="$(link-orig)"><input type="hidden" name="popup" value="true">
-<label for="u">Username</label><input type="text" class="u" id="u" name="username" value="$(username)" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-<label for="p" style="margin-top:12px">Password</label><input type="password" class="u" id="p" name="password" autocomplete="current-password" required>
+<input type="hidden" name="password" value="">
+<label for="u">Your staff Wi-Fi username</label><input type="text" class="u" id="u" name="username" value="$(username)" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <button type="submit">Connect</button></form>
-<p>Your staff Wi-Fi account comes from IT. This phone stays connected for 30 days.</p>
+<p>Your staff Wi-Fi username comes from IT. Keep it to yourself. This phone stays connected for 30 days.</p>
 $(else)<h1>Guest Wi-Fi</h1>
 $(if error)<div class="err">That code did not work. Check it on your card, or ask the front desk.</div>$(endif)
 <form name="login" action="$(link-login-only)" method="post" onsubmit="this.username.value=this.username.value.trim().toUpperCase()">

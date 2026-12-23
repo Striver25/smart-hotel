@@ -1,7 +1,7 @@
 # =====================================================================================================
 # iVision StaySuite - MikroTik CCR2116-12G-4S+ (RouterOS 7.12 or later), five-VLAN site plan
 # Router, firewall, VLANs and two hotspots: ROYAL_GUEST (Wi-Fi codes from StaySuite) and ROYAL_STAFF
-# (staff username and password). The StaySuite server keeps its address, 10.1.3.89, on VLAN 300.
+# (staff username only, no password). The StaySuite server keeps its address, 10.1.3.89, on VLAN 300.
 #
 # HOW TO USE (docs/WIFI-ROUTER-ROYAL.md):
 #   1. Build it OFF the live network: this router takes 10.1.3.1, which the old router has today.
@@ -13,7 +13,7 @@
 #
 # NETWORKS
 #   VLAN 600  ROYAL_GUEST   10.6.0.0/16   gateway 10.6.1.1   guest Wi-Fi, hotspot with StaySuite Wi-Fi codes
-#   VLAN 400  ROYAL_STAFF   10.4.0.0/16   gateway 10.4.1.1   staff Wi-Fi, hotspot with staff username/password
+#   VLAN 400  ROYAL_STAFF   10.4.0.0/16   gateway 10.4.1.1   staff Wi-Fi, hotspot with a staff username
 #   VLAN 200  ADMIN         10.2.1.0/24   gateway 10.2.1.1   IT, switches, access points; manages the router
 #   VLAN 300  SURVEILLANCE  10.1.3.0/24   gateway 10.1.3.1   cameras and the StaySuite server (10.1.3.89, static)
 #   VLAN 100  SURVEILLANCE  10.1.1.0/24   gateway 10.1.1.1   cameras / NVR
@@ -165,8 +165,8 @@ add chain=forward action=drop comment="fwd: drop everything else (internet canno
 add chain=srcnat action=masquerade out-interface-list=WAN comment="internet sharing"
 
 # --- 9. Hotspots -----------------------------------------------------------------------------------------
-# One login page (hotspot/login.html) serves both: guests see one "Wi-Fi code" box, staff see username and
-# password. No dns-name: a name ending in .local cannot be opened by iPhones and Macs.
+# One login page (hotspot/login.html) serves both: guests see one "Wi-Fi code" box, staff one
+# username box. Both log in with an empty password (http-pap). No dns-name: a name ending in .local cannot be opened by iPhones and Macs.
 # mac-cookie remembers each phone after its first login (guests 7 days, StaySuite removes them at check-out;
 # staff 30 days).
 /ip hotspot profile
@@ -230,8 +230,8 @@ set www-ssl disabled=no certificate=ss-https address=10.2.1.0/24,10.1.3.89/32,19
 # AFTER IMPORT (type these yourself; passwords never go in this file):
 #   /user set admin password="<a long admin password>"
 #   /user set staysuite-connect password="<a long API password>" disabled=no
-#   Staff Wi-Fi accounts, one per person:
-#     /ip hotspot user add server=hs-staff profile=staff name=jdoe password="<their password>" comment="John Doe, front desk"
+#   Staff Wi-Fi accounts, one per person, username only (make it hard to guess, e.g. initials + 4 digits):
+#     /ip hotspot user add server=hs-staff profile=staff name=jd4821 password="" comment="John Doe, front desk"
 #   Fixed staff devices that should never see the login page (POS tablet, kitchen screen):
 #     /ip hotspot ip-binding add server=hs-staff mac-address=AA:BB:CC:DD:EE:FF type=bypassed comment="POS bar"
 #   Files > router-ca.crt: download it; on the StaySuite server save it as /etc/staysuite-connect/router-ca.pem

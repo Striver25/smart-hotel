@@ -115,7 +115,7 @@ which room type uses which profile, edit `DEFAULT_PROFILES` in `staysuite_connec
 5. **Upload the login page:** first open `staysuite-connect/deploy/hotspot/login.html` in Notepad and replace
    `HOTEL NAME` with the hotel's name. Then put it **inside the hotspot folder** in Files, replacing MikroTik's own
    page (Winbox 4: open the folder, then Upload; Winbox 3: drop it on the folder's line). Check with
-   `/file print where name~"login"`: you want `hotspot/login.html` of about 3.4 KiB. If it landed at the top level:
+   `/file print where name~"login"`: you want `hotspot/login.html` of about 3.3 KiB. If it landed at the top level:
    ```
    /file remove [find name="hotspot/login.html"]
    /file set [find name="login.html"] name="hotspot/login.html"

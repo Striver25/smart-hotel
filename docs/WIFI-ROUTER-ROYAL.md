@@ -7,7 +7,7 @@ Wi-Fi codes) is in `docs/WIFI-ROUTER.md`.
 | VLAN | Name | Network | Gateway | What it is for |
 |---|---|---|---|---|
 | 600 | ROYAL_GUEST | 10.6.0.0/16 | 10.6.1.1 | Guest Wi-Fi. Hotspot: guests type the Wi-Fi code StaySuite gives them at check-in. |
-| 400 | ROYAL_STAFF | 10.4.0.0/16 | 10.4.1.1 | Staff Wi-Fi. Hotspot: each staff member signs in with their own username and password. |
+| 400 | ROYAL_STAFF | 10.4.0.0/16 | 10.4.1.1 | Staff Wi-Fi. Hotspot: each staff member signs in with their own username (no password). |
 | 200 | ADMIN | 10.2.1.0/24 | 10.2.1.1 | IT, switches and access points. The only network that can manage the router. |
 | 300 | SURVEILLANCE | 10.1.3.0/24 | 10.1.3.1 | Cameras, and the **StaySuite server at 10.1.3.89** (unchanged). |
 | 100 | SURVEILLANCE | 10.1.1.0/24 | 10.1.1.1 | Cameras / NVR. |
@@ -53,18 +53,20 @@ cut-over (step 6): only a laptop and, for the internet, a spare cable.
    ```
 4. Login page: open `staysuite-connect/deploy/hotspot/login.html` in Notepad, replace `HOTEL NAME`, and upload it
    into the **hotspot** folder, replacing MikroTik's page. `/file print where name~"login"` should show
-   `hotspot/login.html` of about 3.4 KiB. The same page shows a code box on ROYAL_GUEST and username and
-   password on ROYAL_STAFF.
+   `hotspot/login.html` of about 3.3 KiB. The same page shows a code box on ROYAL_GUEST and a username box
+   on ROYAL_STAFF. Neither asks for a password.
 5. Download **router-ca.crt** from Files to the laptop: the server needs it in step 5.
 
 ## 3. Staff Wi-Fi accounts
 
-One account per person, so a leaver can be switched off alone:
+One account per person, so a leaver can be switched off alone. There is no password, so the username is the
+key: make it hard to guess (initials and four random digits, for example `jd4821`), not a plain name, and give it
+to the person privately.
 ```
-/ip hotspot user add server=hs-staff profile=staff name=jdoe password="..." comment="John Doe, front desk"
+/ip hotspot user add server=hs-staff profile=staff name=jd4821 password="" comment="John Doe, front desk"
 ```
 Each account works on two devices at once; a phone stays signed in for 30 days. To remove a leaver:
-`/ip hotspot user remove [find name=jdoe]` and `/ip hotspot cookie remove [find user=jdoe]`.
+`/ip hotspot user remove [find name=jd4821]` and `/ip hotspot cookie remove [find user=jd4821]`.
 
 Devices that should never see the login page (POS tablets, kitchen screens, the staff clock tablet):
 ```
@@ -124,9 +126,9 @@ On the server (10.1.3.89), once, in this order. The router's address for the ser
 |---|---|---|
 | 1 | Phone joins ROYAL_GUEST | The login page opens on its own with one code box |
 | 2 | Type a guest's code from the PMS | Online; IP › Hotspot › Active shows the phone |
-| 3 | Phone joins ROYAL_STAFF | Login page with username and password |
+| 3 | Phone joins ROYAL_STAFF | Login page with one username box |
 | 4 | Staff phone, before signing in: open the staff app | It works (StaySuite is allowed before login) |
-| 5 | Sign in with a staff account | Online |
+| 5 | Type a staff username | Online |
 | 6 | From a guest phone, open https://10.1.3.89:8443 or 10.2.1.1 | Nothing opens |
 | 7 | From a staff phone, open 10.2.1.1 or a camera address | Nothing opens |
 | 8 | Check a guest out in the PMS | Their code disappears from IP › Hotspot › Users within a minute |
