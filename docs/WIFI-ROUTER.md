@@ -1,5 +1,8 @@
 # Guest Wi-Fi on the MikroTik CCR2116-12G-4S+
 
+> Site with VLANs 600 (ROYAL_GUEST), 400 (ROYAL_STAFF), 200, 300 and 100 and the server at 10.1.3.89: use
+> `docs/WIFI-ROUTER-ROYAL.md` and `router-setup-royal.rsc` instead of the plan below.
+
 This is how StaySuite Connect and the new MikroTik CCR2116-12G-4S+ work together. When a guest checks in, StaySuite
 creates a Wi-Fi code on the router. A room move or an extension updates the code, and check-out removes it.
 
@@ -112,7 +115,7 @@ which room type uses which profile, edit `DEFAULT_PROFILES` in `staysuite_connec
 5. **Upload the login page:** first open `staysuite-connect/deploy/hotspot/login.html` in Notepad and replace
    `HOTEL NAME` with the hotel's name. Then put it **inside the hotspot folder** in Files, replacing MikroTik's own
    page (Winbox 4: open the folder, then Upload; Winbox 3: drop it on the folder's line). Check with
-   `/file print where name~"login"`: you want `hotspot/login.html` of about 2.3 KiB. If it landed at the top level:
+   `/file print where name~"login"`: you want `hotspot/login.html` of about 3.4 KiB. If it landed at the top level:
    ```
    /file remove [find name="hotspot/login.html"]
    /file set [find name="login.html"] name="hotspot/login.html"
